@@ -27,14 +27,14 @@ export class PgDataExplorer implements DataExplorerRepository {
          SELECT code,sector,area FROM matches
          ORDER BY CASE WHEN lower(code)=lower($4::text) THEN 0
            WHEN starts_with(lower(code),lower($4::text)) THEN 1 ELSE 2 END,
-           code,sector,area LIMIT 21`,
+           code,sector,area LIMIT 101`,
         [...scopeTuple(this.profiles.source), search],
       );
       return {
-        values: result.rows.slice(0, 20).map(row => ({
+        values: result.rows.slice(0, 100).map(row => ({
           code: String(row.code), sector: String(row.sector), area: String(row.area),
         })),
-        more: result.rows.length > 20,
+        more: result.rows.length > 100,
       };
     });
   }

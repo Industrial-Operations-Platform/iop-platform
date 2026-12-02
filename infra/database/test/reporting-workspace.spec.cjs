@@ -935,7 +935,7 @@ test("administrator file rows sort across pages and catalog choices include ever
     expect(submitted.outcome).toBe("succeeded");
     const q={importId:submitted.importId,page:1,sort:[]};
     const equipment = await ref.explorer.equipment("demo-a", { search: "=eq-" });
-    expect(equipment.values).toHaveLength(20);
+    expect(equipment.values).toHaveLength(100);
     expect(equipment.more).toBe(true);
     expect(await ref.explorer.equipment("demo-a", { search: "=eq-234" })).toEqual({
       values: [{ code: "=EQ-234", sector: "Preparation", area: "Area A" }], more: false,
@@ -1031,7 +1031,7 @@ test("administrator file rows sort across pages and catalog choices include ever
     expect(duplicates.values.map(value => value.area).sort()).toEqual(["Area A", "Area B"]);
     expect(duplicates.values.every(value => value.code === "=EQ-234")).toBe(true);
     const shortCode = await ref.explorer.equipment("demo-a", {search:"=eq-2"});
-    expect(shortCode.more).toBe(true);
+    expect(shortCode.more).toBe(false);
     expect(shortCode.values[0].code).toBe("=EQ-2");
     await selectUser("demo-b");
     await api("post","/analytics/source-rows").send(q).expect(403);

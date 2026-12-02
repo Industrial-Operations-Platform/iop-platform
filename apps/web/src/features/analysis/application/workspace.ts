@@ -16,6 +16,7 @@ import type {
 } from "../domain/models";
 import { AnalysisReportCache, reportKey } from "./report-cache";
 import { needsDailyTimeline } from "../domain/single-equipment";
+import { equipmentSelectionLimit, sameEquipmentLocation } from "../domain/equipment-selection";
 
 export interface AnalysisGateway {
   equipment(search: string): Promise<import("../domain/models").EquipmentSearchResult>;
@@ -300,15 +301,19 @@ export function drillInto(
 /** Quick access starts a complete equipment analysis within the current months. */
 export function equipmentAnalysisSelection(
   current: ReportRequest,
-  equipment: import("../domain/models").EquipmentChoice,
+  equipment: import("../domain/models").EquipmentChoice[],
   availableMonths: string[] = [],
 ): ReportRequest {
+  const location = equipment[0];
+  if (!location || equipment.length > equipmentSelectionLimit ||
+      equipment.some(choice => !sameEquipmentLocation(location, choice)))
+    throw new Error("Select between 1 and 100 equipment items in the same location.");
   return changeSelection(selectView(current, 5, availableMonths), {
     period: "day",
     filters: {
-      sector: [equipment.sector],
-      area: [equipment.area],
-      equipment: [equipment.code],
+      sector: [location.sector],
+      area: [location.area],
+      equipment: [...new Set(equipment.map(choice => choice.code))],
     },
   });
 }

@@ -1,4 +1,7 @@
 /* Analysis-specific arrangements; shared appearance belongs to design/components. */
+.analysis-equipment-prefix {
+  overflow-wrap: anywhere;
+}
 .analysis-equipment-results {
   list-style: none;
   padding: 0;
@@ -11,14 +14,19 @@
   padding: 12px;
   border-bottom: 1px solid var(--iop-line);
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
-.analysis-equipment-results > li[aria-selected="true"] {
+.analysis-equipment-results > li[data-selected="true"] {
   background: var(--iop-activeSurface);
-  outline: 2px solid var(--iop-focus);
-  outline-offset: -2px;
 }
-.analysis-equipment-results > li > span {
+.analysis-equipment-results .iop-field {
+  cursor: pointer;
+  min-width: 0;
+}
+.analysis-equipment-results .iop-field > span {
+  min-width: 0;
+}
+.analysis-equipment-results small {
+  display: block;
   color: var(--iop-muted);
   font-size: var(--iop-captionSize);
 }

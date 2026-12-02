@@ -38,6 +38,27 @@ For an installation with imports from May through September:
 Eligible imported days with no matching alarms count as zero; missing dates and
 excluded weekdays do not count. Details show the historical coverage and date range.
 
+## Find equipment by code or shared prefix
+
+**Find equipment** searches imported identifiers across the authorized source
+history. Mark several checkboxes manually, or enter the shared start of their
+codes and use **Select prefix**. Prefix matching is literal and case insensitive;
+it includes only codes starting with that text. You can unmark individual results.
+
+The first marked item fixes its exact Halle / Bereich. If the same prefix occurs
+in several locations, mark one item in the intended location before selecting
+the prefix. Other locations are disabled until the selection is cleared. Codes
+stay selected while searching for additional sensors or motors; expand the
+selection summary to inspect or remove them.
+
+Select up to 100 equipment items. Search returns at most 100 tuples; when more
+exist, narrow the code before using prefix selection so the family is complete.
+**Open analysis** applies the selected exact codes to **Daily / monthly**, retaining
+the selected months and replacing other dimension filters. Multiple codes use
+the existing group comparison; one code uses the focused view below. Closing the
+dialog discards the draft. Prefix selection does not register a physical location
+or create asset relationships.
+
 ## One equipment identifier
 
 On **Data Analysis → Daily / monthly**, selecting exactly one

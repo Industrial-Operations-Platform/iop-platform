@@ -14,12 +14,24 @@ test("quick equipment access keeps nonconsecutive months and replaces conflictin
     ...historySelection(["2024-05-01", "2026-11-20"])!,
     months: ["2024-05", "2026-11"], filters: { sector: ["Old hall"], message: ["Jam"], duration: ["60"] },
     search: "Old", period: "week", page: 3, revision: "old",
-  }, { code: "=S, 01", sector: "Hall B", area: "Area B" });
+  }, [{ code: "=S, 01", sector: "Hall B", area: "Area B" }]);
   expect(selection).toEqual({
     from: "2024-05-01", toExclusive: "2026-12-01", months: ["2024-05", "2026-11"],
     executive: false, dimension: "area", period: "day", metric: "frequency", search: "", page: 1,
     filters: { sector: ["Hall B"], area: ["Area B"], equipment: ["=S, 01"] },
   });
+});
+
+test("quick analysis applies exact codes in one location and rejects ambiguous sets", () => {
+  const current = historySelection(["2026-11-20"])!;
+  const sensor = { code: "=SPACE-S01", sector: "Hall B", area: "Area B" };
+  const motor = { ...sensor, code: "=SPACE-M01" };
+  expect(equipmentAnalysisSelection(current, [sensor, motor, sensor]).filters).toEqual({
+    sector: ["Hall B"], area: ["Area B"], equipment: ["=SPACE-S01", "=SPACE-M01"],
+  });
+  for (const choices of [[], [sensor, { ...motor, area: "Other" }],
+    [sensor, { ...motor, sector: "Other" }], Array(101).fill(sensor)])
+    expect(() => equipmentAnalysisSelection(current, choices)).toThrow("same location");
 });
 
 test("quick lookup uses only the equipment port without requesting reports", async () => {
