@@ -107,7 +107,7 @@ export function validComponent(value: unknown): Component {
   exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note']);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
-  const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, 0, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
+  const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
   if (result.verification === 'surveyed' && (!result.note || result.elevation === null || !result.assetId))
     throw new LocatorError('invalid_locator');
   return result;

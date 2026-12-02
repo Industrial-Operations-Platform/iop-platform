@@ -82,6 +82,17 @@ than overwriting another user's revision. Revisions and former placements remain
 immutable. Changing a scene's reference starts an empty draft so old coordinates are
 not silently reinterpreted on another drawing.
 
+**Filter components** isolates one type with **Show only**; check additional types
+to combine motors, conveyors, photoelectric sensors or other templates. The 3D
+view and accessible list show the same matches. Use list checkboxes, Shift/Ctrl-click
+in 3D, or **Select all visible** for a group. Hiding a type removes its components
+from the selection. **Clear selection** leaves the visibility filter intact.
+Position controls move the selected group in 0.01 schematic-unit steps, preserving
+relative offsets, or apply one explicit elevation. A move beyond any coordinate
+limit is rejected for the entire group. Group edits retain labels, identities,
+asset links and notes, and mark changed placements provisional. Saving always
+includes the full draft, including hidden components; filters themselves are not saved.
+
 Search registered assets by code/name or source aliases. Multiple results are shown
 explicitly, with placement navigation and an unplaced filter. No source label or
 colored screenshot symbol creates a canonical asset automatically. Searches return
@@ -94,6 +105,9 @@ Coordinates are normalized to a specific reference: origin top-left, x right and
 image y down. Rendering maps image y to depth and optional elevation to the vertical
 axis. Unit sizes are schematic, not meters. A surveyed placement needs an explicit
 registered asset, elevation and evidence; scene calibration needs its own evidence.
+Elevation accepts -1 to 1 relative to the schematic base plane; negative values
+allow motors below belts and below zero. An empty elevation remains unknown.
+Vertical group movement starts an unknown elevation at the displayed zero base.
 Exact heights, scale, sensor positions and whole-plant alignment remain plant input.
 Curves use centered, independently sized footprints and smooth continuous surfaces;
 the S-curve template represents opposing bends. Width/depth describe the unrotated
@@ -147,7 +161,13 @@ never overwrites an existing classification automatically.
 The renderer uses Three.js behind an adapter, including
 [OrbitControls](https://threejs.org/docs/pages/OrbitControls.html). Drag to orbit,
 right-drag to pan and scroll to zoom. The focused scene region also supports arrow
-keys to rotate, plus/minus to zoom, Home to reset and T for top view. Devices without
+keys to rotate, plus/minus to zoom, Home to reset and T for top view. To inspect
+the model from underneath, use
+**Bottom view** (B), or orbit freely below zero. Bottom view unchecks **Show base
+plane**; this control also hides the guide surface and grid. The base automatically
+stops occluding geometry when the camera is below it. Camera pose is retained
+through filters and selection changes. **Focus selected components** explicitly
+frames a multiple selection while retaining its viewing direction. Devices without
 [WebGL 2](https://threejs.org/docs/pages/WebGLRenderer.html) keep the same accessible
 list/editor workflow. Rendering is on demand; resize and controls trigger updates,
 and unmounting disposes textures, geometry, materials and the graphics context.

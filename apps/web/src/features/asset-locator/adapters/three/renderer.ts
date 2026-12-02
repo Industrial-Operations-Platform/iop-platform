@@ -15,10 +15,11 @@ export interface CameraControls {
   snapshot(): CameraState;
   reset(): void;
   top(): void;
+  bottom(): void;
   zoom(factor: number): void;
   rotate(delta: number): void;
-  focus(id: string): void;
-  select(id: string): void;
+  focus(ids: string | readonly string[]): void;
+  select(ids: string | readonly string[]): void;
   dispose(): void;
 }
 const SCALE = 100;
@@ -173,8 +174,10 @@ export function createSceneRenderer(container: HTMLElement, input: {
   referenceUrl?: string;
   palette: Identity;
   selectedId: string;
+  selectedIds?: readonly string[];
+  showBase?: boolean;
   problemAssetIds: Set<string>;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, additive?: boolean) => void;
   onHover?: (target: HoverTarget | null) => void;
   onPlace?: (point: {
     x: number;
@@ -203,7 +206,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   controls.enableDamping = false;
   controls.minDistance = 8;
   controls.maxDistance = 500;
-  controls.maxPolarAngle = Math.PI / 2 - 0.01;
+  controls.maxPolarAngle = Math.PI - 0.01;
   if (input.cameraState) {
     camera.position.fromArray(input.cameraState.position);
     controls.target.fromArray(input.cameraState.target);
@@ -213,7 +216,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const light = new THREE.DirectionalLight(input.palette.onPrimary, 2.5);
   light.position.set(30, 90, 40);
   scene.add(light);
-  let disposed = false;
+  let disposed = false, referenceLoaded = false;
   const contextLost = (event: Event) => { event.preventDefault(); if (!disposed) { input.onHover?.(null); input.onContextLost?.(); } };
   renderer.domElement.addEventListener('webglcontextlost', contextLost);
   const prepareTexture = (texture: THREE.Texture, maxDimension = 2048) => {
@@ -223,6 +226,9 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const render = () => {
     if (disposed) return;
     input.onHover?.(null);
+    // A reference plane is a drawing aid, not a physical slab hiding the underside.
+    floor.visible = input.showBase !== false && camera.position.y >= floor.position.y;
+    grid.visible = floor.visible && !referenceLoaded;
     renderer.render(scene, camera);
     input.onCameraChange?.({ position: camera.position.toArray(), target: controls.target.toArray() });
   };
@@ -230,7 +236,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const objects = input.scene.content.components.map((c, index) => {
     const tile = input.tiles?.[index];
     if (!tile)
-      return componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), c.id === input.selectedId, depth);
+      return componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth);
     const group = new THREE.Group();
     group.position.set((c.x - 0.5) * SCALE, 0, (c.y - 0.5) * depth);
     const tileWidth = c.width * SCALE, tileDepth = c.depth * depth;
@@ -274,7 +280,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     new THREE.TextureLoader().load(input.referenceUrl, texture => { if (disposed) {
       texture.dispose();
       return;
-    } if (!prepareTexture(texture)) return; const mat = floor.material as THREE.MeshStandardMaterial; mat.map = texture; mat.color.set(input.palette.onPrimary); mat.needsUpdate = true; grid.visible = false; render(); }, undefined, () => { if (!disposed)
+    } if (!prepareTexture(texture)) return; const mat = floor.material as THREE.MeshStandardMaterial; mat.map = texture; mat.color.set(input.palette.onPrimary); mat.needsUpdate = true; referenceLoaded = true; render(); }, undefined, () => { if (!disposed)
       input.onReferenceError?.(); });
   const resize = () => { const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1); camera.aspect = width / height; camera.updateProjectionMatrix(); renderer.setSize(width, height); render(); };
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
@@ -300,8 +306,8 @@ export function createSceneRenderer(container: HTMLElement, input: {
   };
   const press = (event: PointerEvent) => { clearHover(); down = { x: event.clientX, y: event.clientY }; };
   const select = (event: PointerEvent) => { if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5)
-    return; const hit = hitsAt(event)[0]; if (hit) {
-    input.onSelect(hit.object.userData.componentId as string);
+    return; if (event.button !== 0) return; const hit = hitsAt(event).find(hit => (hit.object as THREE.Mesh).isMesh); if (hit) {
+    input.onSelect(hit.object.userData.componentId as string, event.shiftKey || event.ctrlKey || event.metaKey);
     return;
   } const point = raycaster.intersectObject(floor)[0]?.point; if (point && input.onPlace)
     input.onPlace({ x: Math.max(0, Math.min(1, point.x / SCALE + 0.5)), y: Math.max(0, Math.min(1, point.z / depth + 0.5)) }); };
@@ -311,14 +317,24 @@ export function createSceneRenderer(container: HTMLElement, input: {
   renderer.domElement.addEventListener('pointerleave', clearHover);
   renderer.domElement.addEventListener('pointercancel', clearHover);
   resize();
-  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { camera.position.set(0, 140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, focus(id) { const object = objects.find(o => o.userData.componentId === id); if (!object)
-      return; const offset = camera.position.clone().sub(controls.target).normalize().multiplyScalar(45); controls.target.copy(object.position); camera.position.copy(object.position).add(offset); controls.update(); render(); }, select(id) {
+  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { camera.position.set(0, 140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, bottom() { camera.position.set(0, -140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, focus(ids) {
+    const selected = new Set(typeof ids === 'string' ? [ids] : ids), targets = objects.filter(object => selected.has(object.userData.componentId as string));
+    if (!targets.length) return;
+    const bounds = new THREE.Box3();
+    targets.forEach(object => bounds.expandByObject(object));
+    const center = targets.length === 1 ? targets[0].position : bounds.getCenter(new THREE.Vector3());
+    const halfAngle = Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
+    const distance = targets.length === 1 ? 45 : Math.min(500, Math.max(8, bounds.getSize(new THREE.Vector3()).length() / 2 / Math.sin(halfAngle) * 1.3));
+    const offset = camera.position.clone().sub(controls.target).normalize().multiplyScalar(distance);
+    controls.target.copy(center); camera.position.copy(center).add(offset); controls.update(); render();
+  }, select(ids) {
+    const selected = new Set(typeof ids === 'string' ? [ids] : ids);
     objects.forEach(object => object.traverse(child => {
       const mesh = child as THREE.Mesh;
       if (!mesh.material) return;
       (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(material => {
         const base = material.userData.selectionBaseColor;
-        if (typeof base === 'string') (material as THREE.MeshStandardMaterial).color.set(object.userData.componentId === id ? input.palette.focus : base);
+        if (typeof base === 'string') (material as THREE.MeshStandardMaterial).color.set(selected.has(object.userData.componentId as string) ? input.palette.focus : base);
       });
     }));
     render();

@@ -5,6 +5,16 @@ import * as THREE from 'three';
 jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: class {
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
+
+test('negative elevations place a solid motor below the belt and make its underside pickable', () => {
+  const motor = componentGeometry({ ...base, kind: 'motor', x: .5, y: .5, elevation: -.2 }, identity, false, false);
+  const belt = componentGeometry({ ...base, x: .5, y: .5, elevation: 0 }, identity, false, false);
+  const bounds = new THREE.Box3().setFromObject(motor), beltBounds = new THREE.Box3().setFromObject(belt);
+  expect(bounds.max.y).toBeLessThan(0); expect(bounds.max.y).toBeLessThan(beltBounds.min.y);
+  motor.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(new THREE.Vector3(0, -30, 0), new THREE.Vector3(0, 1, 0));
+  expect(ray.intersectObject(motor, true).length).toBeGreaterThan(0);
+});
 test('true 3D geometry uses image-local orientation and unknown schematic elevation', () => { const object = componentGeometry(base, identity, false, false, 60); expect(object.position.x).toBe(25); expect(object.position.z).toBe(-15); expect(object.rotation.y).toBe(-Math.PI / 2); const box = new THREE.Box3().setFromObject(object); expect(box.max.y - box.min.y).toBeGreaterThan(0); expect(box.max.x - box.min.x).toBeGreaterThan(0); expect(box.max.z - box.min.z).toBeGreaterThan(0); object.traverse(child => expect(child.userData.componentId).toBe('part')); });
 test('every reusable primitive renders solid depth without any live-state inference', () => { for (const kind of ['conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const) {
   const object = componentGeometry({ ...base, kind }, identity, false, false);

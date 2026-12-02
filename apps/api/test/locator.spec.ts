@@ -51,3 +51,19 @@ test('S-curve templates save and return with stable component identity and provi
   expect(detail.scene.content.components).toEqual([component]);
   expect(h.revisions[0].scene.content.components[0]).toMatchObject({ kind: 's-curve', assetId: '', elevation: null, verification: 'provisional' });
 });
+
+test('negative schematic elevations round trip without weakening bounds or surveyed-placement evidence', async () => {
+  const h = harness(), content = demonstration();
+  content.components[0].elevation = -.2;
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Position a provisional drive below the reference plane', content });
+  expect((await h.app.detail('manager', saved.id)).scene.content.components[0].elevation).toBe(-.2);
+  expect(h.revisions[0].scene.content.components[0].elevation).toBe(-.2);
+  for (const elevation of [-1, 0, 1, null]) {
+    expect(validContent({ ...content, components: [{ ...content.components[0], elevation }] }).components[0].elevation).toBe(elevation);
+  }
+  for (const elevation of [-1.001, 1.001, NaN, Infinity, -Infinity]) {
+    await expect(h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Invalid height', content: { ...content, components: [{ ...content.components[0], elevation }] } })).rejects.toMatchObject({ code: 'invalid_locator' });
+  }
+  expect(h.revisions).toHaveLength(1);
+  expect(() => validContent({ ...content, components: [{ ...content.components[0], verification: 'surveyed', assetId: '', note: '' }] })).toThrow(LocatorError);
+});

@@ -40,3 +40,8 @@
 .locator-legend span { width: .8rem; height: .8rem; border-radius: var(--iop-inputRadius); flex-shrink: 0; }
 .locator-photoelectric-swatch { background: var(--iop-chartTeal); }
 .locator-equipment-swatch { background: var(--iop-chartDuration); }
+.locator-component-filters { min-inline-size: 0; margin-bottom: var(--iop-sectionGap); }
+.locator-type-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.locator-type-filter { display: flex; align-items: center; gap: 4px; padding-left: 8px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); max-width: 100%; }
+.locator-type-filter label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
+.locator-component-row > input { min-width: 24px; min-height: 24px; }
