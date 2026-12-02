@@ -9,7 +9,7 @@ export function selectedEquipment(selection: ReportRequest): string | undefined 
 
 export function needsDailyTimeline(selection: ReportRequest): boolean {
   return selection.period === "week" ||
-    (selection.period === "month" && selectedEquipment(selection) !== undefined);
+    (selection.period === "month" && (selection.filters?.equipment?.length ?? 0) > 0);
 }
 
 export interface EquipmentDay {
@@ -27,9 +27,7 @@ function peak(days: EquipmentDay[], metric: "frequency" | "minutes") {
 }
 
 /** Describes the complete filtered server snapshot, never bounded groups or source pages. */
-export function singleEquipmentAnalysis(report: Report) {
-  const equipment = selectedEquipment(report.selection);
-  if (equipment === undefined) return undefined;
+export function equipmentActivity(report: Report) {
   const dates = eligibleImportedDates(report);
   const dailyTimeline = report.selection.period === "day" ? report.timeline : report.dailyTimeline;
   const at = new Map(dailyTimeline?.map(point => [point.period, point]));
@@ -40,13 +38,21 @@ export function singleEquipmentAnalysis(report: Report) {
   }));
   const activeDays = days?.filter(day => day.frequency > 0 || day.minutes > 0);
   return {
-    equipment,
-    ...reportSummary(report),
     days,
     activeDays: activeDays?.length ?? null,
     lastActivity: activeDays?.at(-1)?.date ?? null,
     peakFrequency: days ? peak(days, "frequency") : null,
     peakMinutes: days ? peak(days, "minutes") : null,
+  };
+}
+
+/** Describes the complete filtered server snapshot, never bounded groups or source pages. */
+export function singleEquipmentAnalysis(report: Report) {
+  const equipment = selectedEquipment(report.selection);
+  return equipment === undefined ? undefined : {
+    equipment,
+    ...reportSummary(report),
+    ...equipmentActivity(report),
     leadingMessage: report.executive.find(leader => leader.dimension === "message"),
   };
 }

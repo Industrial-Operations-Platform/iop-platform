@@ -17,6 +17,7 @@ import type {
 import { AnalysisReportCache, reportKey } from "./report-cache";
 import { needsDailyTimeline } from "../domain/single-equipment";
 import { equipmentSelectionLimit, sameEquipmentLocation } from "../domain/equipment-selection";
+import { completeFamilyBreakdown, familyBreakdownSelection, selectedEquipmentFamily } from "../domain/equipment-family";
 
 export interface AnalysisGateway {
   equipment(search: string): Promise<import("../domain/models").EquipmentSearchResult>;
@@ -93,9 +94,21 @@ export class AnalysisWorkspace {
 
   cachedReport(selection: ReportRequest): Report | undefined {
     const report = this.reportCache.get(selection);
-    if (!report || !needsDailyTimeline(selection)) return report;
+    if (!report) return undefined;
+    if (selectedEquipmentFamily(selection)) {
+      const breakdown = selection.dimension === "equipment" && selection.period === "day" ? report :
+        this.reportCache.get(familyBreakdownSelection(selection, report.revision));
+      return breakdown ? this.withFamilyBreakdown(report, breakdown) : undefined;
+    }
+    if (!needsDailyTimeline(selection)) return report;
     const daily = this.reportCache.get({ ...selection, period: "day", page: 1, revision: report.revision });
     return daily?.revision === report.revision ? { ...report, dailyTimeline: daily.timeline } : undefined;
+  }
+
+  private withFamilyBreakdown(report: Report, breakdown: Report): Report {
+    if (breakdown.revision !== report.revision) return report;
+    return { ...report, dailyTimeline: breakdown.timeline,
+      ...(completeFamilyBreakdown(report, breakdown) ? { equipmentBreakdown: breakdown.groups } : {}) };
   }
 
   private readReport(selection: ReportRequest): Promise<Report> {
@@ -208,6 +221,11 @@ export class AnalysisWorkspace {
     if (!Number.isFinite(days) || days < 1 || days > 3660)
       throw new Error("Choose a reporting range between 1 and 3660 days.");
     const report = await this.readReport(selection);
+    if (selectedEquipmentFamily(selection)) {
+      const breakdown = selection.dimension === "equipment" && selection.period === "day" ? report :
+        await this.readReport(familyBreakdownSelection(selection, report.revision));
+      return this.withFamilyBreakdown(report, breakdown);
+    }
     if (!needsDailyTimeline(selection)) return report;
     const daily = await this.readReport({ ...selection, period: "day", page: 1, revision: report.revision });
     // Never combine averages and chart values from different import/profile snapshots.

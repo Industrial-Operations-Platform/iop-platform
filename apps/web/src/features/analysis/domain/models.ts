@@ -195,6 +195,8 @@ export interface Report {
   timeline: ReportPoint[];
   /** Same filtered snapshot at daily resolution for averages and equipment activity. */
   dailyTimeline?: ReportPoint[];
+  /** Complete equipment groups from the same authorized revision and filters. */
+  equipmentBreakdown?: ReportRow[];
   series: ReportPoint[];
   monthly: ReportPoint[];
   options: {

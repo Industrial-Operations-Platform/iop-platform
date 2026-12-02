@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-247 — Select equipment manually or by code prefix](items/IOP-247-equipment-family-selection.md) | Completed; local implementation validated, publication pending |
+| [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; selection and focused family analysis validated locally, publication pending |
 
 ## Owner-requested same-date import replacement
 

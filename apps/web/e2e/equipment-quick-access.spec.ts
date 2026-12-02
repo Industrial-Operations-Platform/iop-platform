@@ -30,10 +30,12 @@ for (const scenario of [
     reports.push(selection);
     const row = { key: "Area B", frequency: 12, seconds: 1800, minutes: 30, records: 20 };
     const timeline = [{ ...row, period: "2026-11-02" }];
+    const groups = selection.dimension === "equipment" && selection.filters?.equipment?.length === 2 ?
+      selection.filters.equipment.map(code => ({ ...row, key: code, frequency: 6, seconds: 900, minutes: 15, records: 10 })) : [row];
     const report: Report = {
       selection, revision: "r1", profileVersion: "1", totals: row,
       executive: [{ ...row, dimension: "area", metric: "frequency" }],
-      groups: [row], frequencyGroups: [row], durationGroups: [row], groupCount: 1,
+      groups, frequencyGroups: groups, durationGroups: groups, groupCount: groups.length,
       timeline, series: timeline, monthly: [], excludedWeekdays: [7],
       options: { sector: ["Hall A", "Hall B"], area: ["Area A", "Area B"],
         equipment: ["SENSOR-001", "SENSOR-M01", "OTHER-SENSOR"], message: ["Jam", "Guard blocked"] },
@@ -105,7 +107,7 @@ for (const scenario of [
   await expect(matches.getByRole("checkbox").nth(0)).toBeDisabled();
   await dialog.getByRole("button", { name: translate("Open analysis ({0})").replace("{0}", "1"), exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  const detail = page.locator(".analysis-equipment-detail");
+  const detail = page.locator(".analysis-equipment-detail:not(.analysis-family-detail)");
   await expect(detail.getByRole("heading", { name: translate("Equipment detail") + " · SENSOR-001", exact: true })).toBeVisible();
   await expect(detail).toContainText("Area B");
   await expect.poll(() => reports.at(-1)?.filters).toEqual({ sector: ["Hall B"], area: ["Area B"], equipment: ["SENSOR-001"] });
@@ -139,6 +141,8 @@ for (const scenario of [
   await expect.poll(() => reports.at(-1)?.filters).toEqual({ sector: ["Hall B"], area: ["Area B"], equipment: ["SENSOR-001", "SENSOR-M01"] });
   expect(reports.at(-1)?.months).toEqual(["2025-01", "2026-11"]);
   await expect(detail).toHaveCount(0);
+  await expect(page.locator(".analysis-family-detail").getByRole("heading", { name: translate("Equipment family detail"), exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: translate("Group behavior by reporting period"), exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("equipment-family-analysis.png"), fullPage: true });
 
   const beforeCancel = reports.length;

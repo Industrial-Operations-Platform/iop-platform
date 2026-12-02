@@ -6,6 +6,8 @@ import { ImportWorkspace } from "./ImportWorkspace";
 import { ReportFilters } from "./ReportFilters";
 import { Plot } from "./Plot";
 import { SingleEquipmentAnalysis } from "./SingleEquipmentAnalysis";
+import { EquipmentFamilyAnalysis } from "./EquipmentFamilyAnalysis";
+import { selectedEquipmentFamily } from "../../domain/equipment-family";
 import { FocusedErrorAnalysis } from "./FocusedErrorAnalysis";
 import { EquipmentSearch } from "./EquipmentSearch";
 import { selectedEquipment } from "../../domain/single-equipment";
@@ -31,6 +33,7 @@ import {
   AnalysisWorkspace,
   executiveSelection,
   drillInto,
+  filterGroup,
   selectView,
   equipmentAnalysisSelection,
   reportViews,
@@ -168,6 +171,7 @@ export function ReportWorkspace({
   );
   const singleEquipment = template === 5 && report !== null &&
     selectedEquipment(report.selection) !== undefined;
+  const equipmentFamily = template === 5 && report !== null && !!selectedEquipmentFamily(report.selection);
   const focusedErrors = template === 4 && report !== null && hasFewErrors(report);
   return (
     <>
@@ -292,8 +296,10 @@ export function ReportWorkspace({
                   />
                 )}
                 {singleEquipment && <SingleEquipmentAnalysis report={report} />}
+                {equipmentFamily && <EquipmentFamilyAnalysis key={JSON.stringify(report.selection)} report={report} application={application}
+                  onEquipment={(code, period) => setSelection(filterGroup(period, "equipment", code))} />}
                 {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}
-                {template !== 0 && !singleEquipment && !focusedErrors && (
+                {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors && (
                   <p className="analysis-footnote">
                     {t(
                       "All eligible matching historical rows contribute to totals. Rankings show up to 100 of ",
@@ -304,7 +310,7 @@ export function ReportWorkspace({
                     )}
                   </p>
                 )}
-                {template !== 0 && !singleEquipment && !focusedErrors &&
+                {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors &&
                   (report.totals.records === 0 ? (
                     <Panel variant="empty">
                       <h2>{t("No matching records")}</h2>
@@ -375,7 +381,7 @@ export function ReportWorkspace({
                       )}
                     </div>
                   ))}
-                {!singleEquipment && <DataTables report={report} onSelect={select} />}
+                {!singleEquipment && !equipmentFamily && <DataTables report={report} onSelect={select} />}
                 <p className="analysis-footnote">
                   {t(
                     "Reporting dates come from file names; reporting windows are unknown. Missing dates are not zero activity. Monthly comparisons use only imported dates. ",

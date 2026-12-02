@@ -48,6 +48,17 @@
 .analysis-equipment-detail > .iop-metric-grid {
   margin-top: 18px;
 }
+.analysis-family-detail {
+  display: grid;
+  gap: 18px;
+}
+.analysis-family-detail > .iop-metric-grid {
+  margin-top: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr));
+}
+.analysis-family-members {
+  min-width: 760px;
+}
 .analysis-equipment-insights {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

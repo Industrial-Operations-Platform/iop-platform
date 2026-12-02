@@ -24,6 +24,7 @@ import { SVGRenderer } from "echarts/renderers";
 import type { Report, ReportRow } from "../../domain/models";
 import { eligibleImportedDates } from "../../domain/report-days";
 import { selectedEquipment } from "../../domain/single-equipment";
+import { selectedEquipmentFamily } from "../../domain/equipment-family";
 use([
   BarChart,
   LineChart,
@@ -491,7 +492,7 @@ export function options(
   if (kind === "trend") {
     const dates = calendar(r),
       at = new Map(r.timeline.map((x) => [x.period, x]));
-    const covered = new Set(selectedEquipment(r.selection) === undefined ? [] :
+    const covered = new Set(selectedEquipment(r.selection) === undefined && !selectedEquipmentFamily(r.selection) ? [] :
       eligibleImportedDates(r).map(date => {
         const anchor = new Date(date + "T00:00:00Z");
         if (r.selection.period === "week")

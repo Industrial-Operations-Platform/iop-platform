@@ -54,10 +54,33 @@ selection summary to inspect or remove them.
 Select up to 100 equipment items. Search returns at most 100 tuples; when more
 exist, narrow the code before using prefix selection so the family is complete.
 **Open analysis** applies the selected exact codes to **Daily / monthly**, retaining
-the selected months and replacing other dimension filters. Multiple codes use
-the existing group comparison; one code uses the focused view below. Closing the
-dialog discards the draft. Prefix selection does not register a physical location
+the selected months and replacing other dimension filters. Multiple codes in the
+same location use the focused family view below; one code uses the single-equipment
+view. Closing the dialog discards the draft. Prefix selection does not register a physical location
 or create asset relationships.
+
+## Equipment family analysis
+
+Selecting several equipment codes in one exact Halle / Bereich opens **Equipment
+family detail** within Daily / monthly. It shows combined frequency/alarm minutes,
+daily averages, the weighted minutes-per-occurrence ratio, equipment with activity
+and active imported days. Every selected member appears in the contribution table
+with its frequency, alarm minutes, share of both joint totals and weighted ratio;
+members with no matching activity remain visible with zero measures.
+
+Use **Inspect period** to inspect all selected months, one selected month or an
+eligible imported reporting day. Joint totals and individual contributions switch
+together, keeping all other filters and the same report revision. The monthly and
+daily joint tables also open a month/day directly. A member code opens its existing
+single-equipment detail for that inspected period. Activity highlights identify
+the largest alarm-time contributor, most frequent member, daily peaks and latest
+activity. The shared trend plots joint frequency and accumulated alarm minutes.
+
+Individual totals come from a complete server report grouped by the selected codes,
+not source-row pages or top-ten chart series. Missing imports and excluded days
+remain absent; eligible imported dates with no matching alarms count as zero.
+Overlapping component alarms are added, so these sums describe recorded alarm
+activity and cannot establish elapsed disruption or downtime for the whole zone.
 
 ## One equipment identifier
 
