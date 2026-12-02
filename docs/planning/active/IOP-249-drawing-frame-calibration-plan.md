@@ -50,5 +50,5 @@ after checking links/IDs/statuses; no implementation test is needed for this
 read-only assessment. No global A0 assumption or new calibration is performed
 while the source mapping is unresolved. On 2026-12-02 the owner separately
 approved publishing the completed metric controls and width estimate with this
-open calibration context; see the [publication execution](IOP-249-publication-plan.md).
+open calibration context; see the [verified publication](../completed/IOP-249-publication-plan.md).
 This does not supply the missing drawing or authorize a manual deployment.
