@@ -47,5 +47,8 @@ other supplied photos also use 1:100. Continue on
 Keep this execution active and IOP-249 open until the frame/crop mapping is supplied
 and the resulting dimensions are validated. Commit this documentation increment
 after checking links/IDs/statuses; no implementation test is needed for this
-read-only assessment. No global A0 assumption, new calibration, merge, push or
-deployment is performed while the source mapping is unresolved.
+read-only assessment. No global A0 assumption or new calibration is performed
+while the source mapping is unresolved. On 2026-12-02 the owner separately
+approved publishing the completed metric controls and width estimate with this
+open calibration context; see the [publication execution](IOP-249-publication-plan.md).
+This does not supply the missing drawing or authorize a manual deployment.
