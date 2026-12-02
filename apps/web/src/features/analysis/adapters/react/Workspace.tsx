@@ -295,7 +295,7 @@ export function ReportWorkspace({
                     onArea={(area) => drill("area", area)}
                   />
                 )}
-                {singleEquipment && <SingleEquipmentAnalysis report={report} />}
+                {singleEquipment && <SingleEquipmentAnalysis report={report} application={application} />}
                 {equipmentFamily && <EquipmentFamilyAnalysis key={JSON.stringify(report.selection)} report={report} application={application}
                   onEquipment={(code, period) => setSelection(filterGroup(period, "equipment", code))} />}
                 {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}

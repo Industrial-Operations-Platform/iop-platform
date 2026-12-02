@@ -3,6 +3,9 @@ import { AnalysisWorkspace, type AnalysisGateway } from "../src/features/analysi
 import { EquipmentFamilyAnalysis } from "../src/features/analysis/adapters/react/EquipmentFamilyAnalysis";
 import type { Report, ReportRequest } from "../src/features/analysis/domain/models";
 import { familyReport, familySelection } from "./fixtures/equipment-family";
+import { EquipmentGroupSummary } from "../src/features/analysis/adapters/react/EquipmentGroupSummary";
+import { SitEquipmentInterpreter } from "../src/features/analysis/adapters/hitliste/sit-designation";
+import { setLanguage } from "../src/localization/i18n";
 
 jest.mock("../src/features/analysis/adapters/react/Plot", () => ({ Plot: () => <div /> }));
 async function setup() {
@@ -14,6 +17,16 @@ async function setup() {
   return { read, onEquipment };
 }
 const contributions = () => within(screen.getByRole("table", { name: "All selected equipment · current period" }));
+
+test("unclassified component reference data is preserved even when it matches a translated UI label", () => {
+  setLanguage("de");
+  try {
+    const application = new AnalysisWorkspace({} as AnalysisGateway, undefined, new SitEquipmentInterpreter());
+    render(<EquipmentGroupSummary application={application} grouping="component" onGrouping={jest.fn()}
+      members={[{ code: "Source codes", frequency: 1, seconds: 60 }]} />);
+    expect(screen.getByRole("rowheader", { name: "Source codes" })).toBeInTheDocument();
+  } finally { setLanguage("en"); }
+});
 
 test("family period controls update full individual totals and drill into that exact reporting day", async () => {
   const { onEquipment } = await setup();

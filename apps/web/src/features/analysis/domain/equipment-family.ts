@@ -50,7 +50,7 @@ export function equipmentFamilyAnalysis(report: Report) {
   const at = new Map(report.equipmentBreakdown?.map(row => [row.key, row]));
   const members = report.equipmentBreakdown === undefined ? undefined : codes.map(code => {
     const row = at.get(code) ?? { key: code, frequency: 0, seconds: 0, minutes: 0, records: 0 };
-    return { code, ...aggregateSummary(row, summary.importedDays),
+    return { code, seconds: row.seconds, ...aggregateSummary(row, summary.importedDays),
       frequencyShare: summary.frequency > 0 ? row.frequency / summary.frequency * 100 : null,
       minutesShare: report.totals.seconds > 0 ? row.seconds / report.totals.seconds * 100 : null };
   }).sort((left, right) => right.minutes - left.minutes || right.frequency - left.frequency || left.code.localeCompare(right.code));

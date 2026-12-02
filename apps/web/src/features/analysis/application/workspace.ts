@@ -16,8 +16,9 @@ import type {
 } from "../domain/models";
 import { AnalysisReportCache, reportKey } from "./report-cache";
 import { needsDailyTimeline } from "../domain/single-equipment";
-import { equipmentSelectionLimit, sameEquipmentLocation } from "../domain/equipment-selection";
+import { equipmentSelectionLimit, sameEquipment, sameEquipmentLocation } from "../domain/equipment-selection";
 import { completeFamilyBreakdown, familyBreakdownSelection, selectedEquipmentFamily } from "../domain/equipment-family";
+import type { EquipmentInterpreter } from "./equipment-interpretation";
 
 export interface AnalysisGateway {
   equipment(search: string): Promise<import("../domain/models").EquipmentSearchResult>;
@@ -167,7 +168,29 @@ export class AnalysisWorkspace {
   constructor(
     readonly gateway: AnalysisGateway,
     private readonly reportCache = new AnalysisReportCache(),
+    private readonly equipmentInterpreter?: EquipmentInterpreter,
   ) {}
+  describeEquipment(code: string) {
+    return this.equipmentInterpreter?.describe(code);
+  }
+  get canInterpretEquipment(): boolean {
+    return this.equipmentInterpreter !== undefined;
+  }
+  async equipmentAtSamePlace(anchor: import("../domain/models").EquipmentChoice) {
+    const designation = this.describeEquipment(anchor.code);
+    if (!designation) throw new Error("This equipment code has no recognised place definition.");
+    const pages = await Promise.all(this.equipmentInterpreter!.placeSearches(designation)
+      .map(search => this.gateway.equipment(search)));
+    if (pages.some(page => page.more)) throw new Error("The place lookup is incomplete. Refine the selection manually.");
+    const values: import("../domain/models").EquipmentChoice[] = [];
+    for (const page of pages) for (const choice of page.values) {
+      if (sameEquipmentLocation(anchor, choice) && this.describeEquipment(choice.code)?.placeKey === designation.placeKey &&
+          !values.some(value => sameEquipment(value, choice))) values.push(choice);
+    }
+    if (values.length > equipmentSelectionLimit) throw new Error("This place exceeds the 100-equipment selection limit.");
+    if (!values.length) throw new Error("No imported equipment was found for this place.");
+    return values;
+  }
   /** Draft choices need one snapshot, without the extra daily read for weekly charts. */
   previewReportFilters(selection: ReportRequest): Promise<Report> {
     return this.readReport({ ...selection, period: "day" });

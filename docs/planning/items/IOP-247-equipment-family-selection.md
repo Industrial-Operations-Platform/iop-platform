@@ -1,6 +1,6 @@
 # IOP-247 — Equipment family selection and focused analysis
 
-Status: Completed; selection and focused family analysis validated locally, publication pending
+Status: Completed; family selection, analysis and source interpretation validated locally, publication pending
 
 The owner requests multiple selection in **Find equipment** so related sensors
 and motors in the same place can be analysed together, either picked manually
@@ -30,6 +30,19 @@ or selected using their common code prefix.
 - [x] Include all selected codes, including zero matching activity, without using
   paginated records or top-ten series to infer complete individual totals. Retain
   missing-import/exclusion semantics and distinguish alarm sums from zone downtime.
+- [x] Interpret the owner's SIT manual excerpts (sections 1.2.1–1.2.3): installation,
+  location, equipment class/reference and optional connection. Preserve exact source
+  codes; compare dotted/underscored place notation without rewriting identifiers.
+- [x] Select a complete exact place family within its source/sector/area; exclude
+  adjacent place codes and other installations. Keep manual/prefix selection and
+  reject truncated or over-budget place lookups rather than selecting partial data.
+- [x] Display component/place meaning in search and equipment details; summarise
+  complete family contributions by place, class and component reference. Distinguish
+  multi-letter classes, cabinet fields and terminal voltage classes. B remains the
+  manual's broad photoelectric/proximity/PPI class; unknowns remain unclassified.
+- [x] Keep source grammar/legend in an explicitly scoped Hitliste adapter under
+  Accepted ADR-0005/0032. Interpretation is descriptive source evidence, not asset
+  registration, verified physical identity, electrical advice or a new hierarchy.
 
 Extends [IOP-242](IOP-242-equipment-quick-access.md) and preserves
 [IOP-239](IOP-239-single-equipment-analysis.md). Reuses Accepted
@@ -38,5 +51,6 @@ and existing exact set-based reporting filters; no new persistence or API shape.
 
 Selection implementation: [plan](../completed/IOP-247-equipment-family-selection-plan.md).
 Focused family analysis: [plan](../completed/IOP-247-equipment-family-analysis-plan.md).
+Designation interpretation: [plan](../completed/IOP-247-equipment-designations-plan.md).
 Real PostgreSQL regression awaits a container-enabled publication CI run; no
 merge, remote publication or Railway activation has been authorized.

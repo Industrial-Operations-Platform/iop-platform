@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; selection and focused family analysis validated locally, publication pending |
+| [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; family selection, analysis and source interpretation validated locally, publication pending |
 
 ## Owner-requested same-date import replacement
 

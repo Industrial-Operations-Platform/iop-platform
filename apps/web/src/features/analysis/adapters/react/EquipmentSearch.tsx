@@ -4,6 +4,7 @@ import { t } from "../../../../localization/i18n";
 import type { AnalysisWorkspace } from "../../application/workspace";
 import type { EquipmentChoice, EquipmentSearchResult } from "../../domain/models";
 import { canSelectEquipment, equipmentPrefixSelection, sameEquipment, toggleEquipment } from "../../domain/equipment-selection";
+import { EquipmentCodeCaption } from "./EquipmentDesignation";
 
 /** Draft lookup changes the current report only after the explicit open action. */
 export function EquipmentSearch({ application, months, onSelect, onClose }: {
@@ -18,6 +19,10 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
   const [response, setResponse] = useState<{ search: string; result: EquipmentSearchResult }>();
   const [failed, setFailed] = useState<string>();
   const [retry, setRetry] = useState(0);
+  const [placePending, setPlacePending] = useState(false);
+  const [placeError, setPlaceError] = useState<string>();
+  const [inspectSelected, setInspectSelected] = useState(false);
+  const placeRequest = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const current = response?.search === search ? response.result : undefined;
@@ -25,6 +30,7 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
   const choices = current?.values ?? [];
   const prefixSelection = current && equipmentPrefixSelection(selected, choices, search, current.more);
   useEffect(() => { input.current?.focus(); }, []);
+  useEffect(() => () => { placeRequest.current++; }, []);
   useEffect(() => {
     if (!search) return;
     let live = true;
@@ -44,7 +50,7 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
       </p>
       <Field>
         {t("Equipment code")}
-        <Input ref={input} type="text" role="searchbox" autoComplete="off"
+        <Input ref={input} type="text" role="searchbox" autoComplete="off" disabled={placePending}
           maxLength={200} placeholder={t("Start typing an equipment code")}
           aria-controls={`${id}-list`} aria-describedby={`${id}-context`}
           value={query} onChange={event => {
@@ -65,37 +71,55 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
         {t("Equipment search could not be loaded. Try again.")}{" "}
         <Button variant="secondary" onClick={() => { setFailed(undefined); setRetry(value => value + 1); }}>{t("Retry")}</Button>
       </Alert>}
-      <Button variant="secondary" className="analysis-equipment-prefix" disabled={!prefixSelection}
+      <Actions>
+      <Button variant="secondary" className="analysis-equipment-prefix" disabled={!prefixSelection || placePending}
         onClick={() => { if (prefixSelection) setSelected(prefixSelection); }}>
         {t("Select prefix: {0}", [search || "…"])}
       </Button>
+      {application.canInterpretEquipment &&
+        <Button variant="secondary" disabled={placePending || !selected[0] || !application.describeEquipment(selected[0].code)}
+          onClick={() => {
+            const request = ++placeRequest.current;
+            setPlacePending(true); setPlaceError(undefined);
+            void application.equipmentAtSamePlace(selected[0]).then(values => {
+              if (request === placeRequest.current) { setSelected(values); setInspectSelected(true); }
+            }).catch(error => {
+              if (request === placeRequest.current) setPlaceError(error instanceof Error ? error.message : "Place selection could not be loaded. Try again.");
+            }).finally(() => { if (request === placeRequest.current) setPlacePending(false); });
+          }}>{t("Select same place")}</Button>}
+      </Actions>
+      {application.canInterpretEquipment && <p className="analysis-footnote">{t("Mark one equipment item, then select all imported components at its exact installation and place. Dot and underscore notation are compared together.")}</p>}
+      {placePending && <p role="status">{t("Loading the complete place family…")}</p>}
+      {placeError && <Alert>{t(placeError)}</Alert>}
       <p className="analysis-footnote">{t("The first marked item sets the Halle / Bereich. Mark one item first if the prefix occurs in several locations. Clear the selection to change location.")}</p>
       <ul className="analysis-equipment-results" id={`${id}-list`} aria-label={t("Matching equipment")}>
         {choices.map(equipment => {
           const checked = selected.some(value => sameEquipment(value, equipment));
           return <li key={JSON.stringify(equipment)} data-selected={checked}>
             <Field layout="inline">
-              <Input type="checkbox" checked={checked} disabled={!canSelectEquipment(selected, equipment)}
+              <Input type="checkbox" checked={checked} disabled={placePending || !canSelectEquipment(selected, equipment)}
                 onChange={() => setSelected(values => toggleEquipment(values, equipment))} />
-              <span><strong>{equipment.code}</strong><small>{equipment.sector || t("Unclassified")} · {equipment.area || t("Unclassified")}</small></span>
+              <span><strong>{equipment.code}</strong><small>{equipment.sector || t("Unclassified")} · {equipment.area || t("Unclassified")}</small>
+                <EquipmentCodeCaption application={application} code={equipment.code} /></span>
             </Field>
           </li>;
         })}
       </ul>
       {current?.more && <p>{t("Showing the first 100 matches. Narrow the code before selecting a prefix.")}</p>}
-      {!!selected.length && <details>
+      {!!selected.length && <details open={inspectSelected} onToggle={event => setInspectSelected(event.currentTarget.open)}>
         <summary>{t("{0} selected in {1} · {2}", [selected.length, selected[0].sector || t("Unclassified"), selected[0].area || t("Unclassified")])}</summary>
         <ul className="analysis-equipment-results" aria-label={t("Selected equipment")}>
           {selected.map(equipment => <li key={equipment.code}>
-            <Field layout="inline"><Input type="checkbox" checked
-              onChange={() => setSelected(values => toggleEquipment(values, equipment))} />{equipment.code}</Field>
+            <Field layout="inline"><Input type="checkbox" checked disabled={placePending}
+              onChange={() => setSelected(values => toggleEquipment(values, equipment))} />
+              <span>{equipment.code}<EquipmentCodeCaption application={application} code={equipment.code} /></span></Field>
           </li>)}
         </ul>
       </details>}
       <p className="analysis-footnote">{t("Select up to 100 equipment items in one location. Selections stay marked when you change the search.")}</p>
       <Actions>
-        <Button disabled={!selected.length} onClick={() => onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
-        <Button variant="secondary" disabled={!selected.length} onClick={() => setSelected([])}>{t("Clear equipment selection")}</Button>
+        <Button disabled={!selected.length || placePending} onClick={() => onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
+        <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => setSelected([])}>{t("Clear equipment selection")}</Button>
       </Actions>
     </Dialog>
   );

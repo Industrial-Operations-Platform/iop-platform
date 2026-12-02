@@ -8,6 +8,8 @@ import { equipmentFamilyAnalysis, familyPeriodSelection, type FamilyFocus } from
 import { eligibleImportedDates } from "../../domain/report-days";
 import { number } from "../echarts/charts";
 import { Plot } from "./Plot";
+import { EquipmentGroupSummary } from "./EquipmentGroupSummary";
+import type { EquipmentGrouping } from "../../domain/equipment-designation";
 
 const measure = (value: number | null) => value === null ? t("Unavailable") : number(value);
 const share = (value: number | null) => value === null ? t("Unavailable") : `${number(value)}%`;
@@ -22,6 +24,7 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment }: {
   const [focused, setFocused] = useState<{ key: string; report: Report }>();
   const [failed, setFailed] = useState<{ key: string; message: string }>();
   const [retry, setRetry] = useState(0);
+  const [equipmentGrouping, setEquipmentGrouping] = useState<EquipmentGrouping>("place");
   const key = JSON.stringify(focus);
   const dates = eligibleImportedDates(report);
   const months = report.selection.months ?? [...new Set(dates.map(date => date.slice(0, 7)))];
@@ -93,13 +96,16 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment }: {
       <p className="analysis-footnote">{t("Daily averages include imported days without matching alarms. Missing dates are excluded.")}</p>
       {!summary.importedDays && <Panel variant="empty"><h2>{t("No eligible imported days in this period")}</h2></Panel>}
       {snapshot.totals.records === 0 && <Panel variant="empty"><h2>{t("No matching records")}</h2><p>{t("Adjust the dates or dimension filters.")}</p></Panel>}
+      {application.canInterpretEquipment && summary.members && <EquipmentGroupSummary members={summary.members} application={application}
+        grouping={equipmentGrouping} onGrouping={setEquipmentGrouping} />}
       <Panel>
         <h2>{t("Individual equipment contributions")}</h2>
         {!summary.members ? <Alert>{t("Complete equipment totals are unavailable for this snapshot. Refresh the analysis.")}</Alert> :
-          <TableViewport><Table className="analysis-family-members">
+          <TableViewport><Table className={`analysis-family-members${application.canInterpretEquipment ? " analysis-family-designations" : ""}`}>
             <caption>{t("All selected equipment · current period")}</caption>
             <thead><tr>
               <th scope="col" data-align="text">{t("Equipment code")}</th>
+              {application.canInterpretEquipment && <><th scope="col" data-align="text">{t("Component class")}</th><th scope="col" data-align="text">{t("Place code")}</th></>}
               <th scope="col" data-align="number">{t("Frequency")}</th>
               <th scope="col" data-align="number">{t("Alarm minutes")}</th>
               <th scope="col" data-align="number">{t("Share of frequency")}</th>
@@ -108,11 +114,16 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment }: {
             </tr></thead>
             <tbody>{summary.members.map(member => <tr key={member.code}>
               <th scope="row" data-align="text"><Button variant="text" onClick={() => onEquipment(member.code, snapshot.selection)}><TableText>{member.code}</TableText></Button></th>
+              {application.canInterpretEquipment && <>
+                <td data-align="text">{t(application.describeEquipment(member.code)?.classLabel ?? "Unclassified")}</td>
+                <td data-align="text">{application.describeEquipment(member.code)?.placeKey ?? t("Unclassified")}</td>
+              </>}
               <td data-align="number">{number(member.frequency)}</td><td data-align="number">{number(member.minutes)}</td>
               <td data-align="number">{share(member.frequencyShare)}</td><td data-align="number">{share(member.minutesShare)}</td>
               <td data-align="number">{measure(member.minutesPerOccurrence)}</td>
             </tr>)}</tbody>
             <tfoot><tr><th scope="row" data-align="text">{t("Combined family totals")}</th>
+              {application.canInterpretEquipment && <td colSpan={2} />}
               <td data-align="number">{number(summary.frequency)}</td><td data-align="number">{number(summary.minutes)}</td>
               <td data-align="number">{share(summary.frequency > 0 ? 100 : null)}</td><td data-align="number">{share(summary.minutes > 0 ? 100 : null)}</td>
               <td data-align="number">{measure(summary.minutesPerOccurrence)}</td>

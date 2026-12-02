@@ -7,6 +7,8 @@ import { singleEquipmentAnalysis } from "../../domain/single-equipment";
 import { number } from "../echarts/charts";
 import { Plot } from "./Plot";
 import { labels } from "./labels";
+import { EquipmentDesignationDetails } from "./EquipmentDesignation";
+import type { AnalysisWorkspace } from "../../application/workspace";
 
 const noSelection = () => {};
 const measure = (value: number | null) => value === null ? t("Unavailable") : number(value);
@@ -17,7 +19,7 @@ function peakDescription(peak: { value: number; dates: string[] } | null, unit: 
     (peak.dates.length > 1 ? t(" · {0} days tied", [number(peak.dates.length)]) : "");
 }
 
-export function SingleEquipmentAnalysis({ report }: { report: Report }) {
+export function SingleEquipmentAnalysis({ report, application }: { report: Report; application: AnalysisWorkspace }) {
   const summary = singleEquipmentAnalysis(report);
   if (!summary) return null;
   const message = summary.leadingMessage;
@@ -25,6 +27,7 @@ export function SingleEquipmentAnalysis({ report }: { report: Report }) {
     <div className="analysis-equipment-detail">
       <Panel>
         <h2>{t("Equipment detail")} · {summary.equipment}</h2>
+        <EquipmentDesignationDetails application={application} code={summary.equipment} />
         <DetailFacts items={[
           { label: t("Selected months"), value: report.selection.months?.join(", ") ??
             `${report.selection.from} – ${new Date(Date.parse(report.selection.toExclusive) - 86400000).toISOString().slice(0, 10)}` },

@@ -82,6 +82,22 @@ remain absent; eligible imported dates with no matching alarms count as zero.
 Overlapping component alarms are added, so these sums describe recorded alarm
 activity and cannot establish elapsed disruption or downtime for the whole zone.
 
+For the explicitly configured Hitliste sources, the [supplied designation
+reference](equipment-designations.md) interprets installation, place, component
+class/reference, connection and documented cabinet/terminal categories. Search
+results display this evidence. Mark an equipment item and use **Select same place**
+to retrieve its complete exact installation/place family in that Halle / Bereich,
+including dot/underscore variants. The original identifiers remain unchanged.
+Incomplete lookups and families above 100 codes require manual refinement.
+
+The family view can summarise complete member totals by place, component class or
+component reference. Connection variants share a descriptive component reference
+but remain separate additive source codes. The grouping choice stays selected
+while inspecting another day/month. Individual rows show class and place; opening
+one row shows the parsed details. A `B` label retains the manual's broad
+photoelectric/proximity/PPI meaning. Unknown or unconfigured conventions stay
+unclassified; these suggestions do not register or physically verify equipment.
+
 ## One equipment identifier
 
 On **Data Analysis → Daily / monthly**, selecting exactly one

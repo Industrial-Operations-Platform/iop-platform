@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AnalysisWorkspace, type AnalysisGateway } from "../src/features/analysis/application/workspace";
 import { EquipmentSearch } from "../src/features/analysis/adapters/react/EquipmentSearch";
 import type { EquipmentSearchResult } from "../src/features/analysis/domain/models";
+import type { EquipmentInterpreter } from "../src/features/analysis/application/equipment-interpretation";
+import { SitEquipmentInterpreter } from "../src/features/analysis/adapters/hitliste/sit-designation";
 
 jest.mock("../src/design/components/components.css", () => ({}));
 const choice = { code: "SPACE-S1", sector: "Hall A", area: "Area A" };
@@ -12,14 +14,45 @@ beforeAll(() => {
 });
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
-function setup(equipment: jest.Mock) {
+function setup(equipment: jest.Mock, interpreter?: EquipmentInterpreter) {
   const onSelect = jest.fn(), onClose = jest.fn(), report = jest.fn();
-  const application = new AnalysisWorkspace({ equipment, report } as unknown as AnalysisGateway);
+  const application = new AnalysisWorkspace({ equipment, report } as unknown as AnalysisGateway, undefined, interpreter);
   render(<EquipmentSearch application={application} months={["2026-11"]} onSelect={onSelect} onClose={onClose} />);
   return { input: screen.getByRole("searchbox"), onSelect, onClose, report };
 }
 const debounce = () => act(async () => { jest.advanceTimersByTime(250); });
 const matches = () => within(screen.getByRole("list", { name: "Matching equipment" }));
+
+test("source-aware search selects a complete place family and exposes all selected component meanings", async () => {
+  const motor = { ...choice, code: "=01+11.07.01-M1:A1" };
+  const sensor = { ...choice, code: "=01+11_07_01-B130.2" };
+  const equipment = jest.fn().mockResolvedValueOnce({ values: [motor], more: false })
+    .mockResolvedValueOnce({ values: [motor], more: false }).mockResolvedValueOnce({ values: [sensor], more: false });
+  const { input, onSelect } = setup(equipment, new SitEquipmentInterpreter());
+  fireEvent.change(input, { target: { value: motor.code } }); await debounce();
+  expect(matches().getByText(/M · Motor/)).toBeInTheDocument();
+  fireEvent.click(matches().getByRole("checkbox"));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Select same place" })); });
+  const selected = within(screen.getByRole("list", { name: "Selected equipment" }));
+  expect(selected.getAllByRole("checkbox")).toHaveLength(2);
+  expect(selected.getByText(/Photoelectric \/ proximity sensor \/ PPI/)).toBeInTheDocument();
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Open analysis (2)" }));
+  expect(onSelect).toHaveBeenCalledWith([motor, sensor]);
+});
+
+test("an incomplete place lookup leaves the manual selection intact", async () => {
+  const motor = { ...choice, code: "=01+11.07.01-M1" };
+  const equipment = jest.fn().mockResolvedValueOnce({ values: [motor], more: false })
+    .mockResolvedValue({ values: [motor], more: true });
+  const { input, onSelect } = setup(equipment, new SitEquipmentInterpreter());
+  fireEvent.change(input, { target: { value: motor.code } }); await debounce();
+  fireEvent.click(matches().getByRole("checkbox"));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Select same place" })); });
+  expect(screen.getByRole("alert")).toHaveTextContent("place lookup is incomplete");
+  fireEvent.click(screen.getByRole("button", { name: "Open analysis (1)" }));
+  expect(onSelect).toHaveBeenCalledWith([motor]);
+});
 
 test("lookup debounces, selects several exact codes and applies only with the open action", async () => {
   const equipment = jest.fn().mockResolvedValue({ values: [choice, motor, { ...choice, area: "Area B" }], more: false });
