@@ -89,6 +89,12 @@ implicitly establishes scale. Same-reference saves from older clients preserve
 omitted scale metadata; explicit null clears it. Scale changes keep geometry and
 links while resetting calibration/placement verification to provisional. The
 existing JSON snapshot store and optimistic revision boundary own persistence.
+Optional `scaleEstimate` provenance records the assumed transverse belt width and
+reference component identity. Scoped private measurement configuration can supply
+an approximate belt width for previewing otherwise unscaled, unsurveyed scenes;
+no plant width is a generic default. Saving uses the existing immutable scene
+revision; estimated calibration and placements remain provisional. Explicit scales,
+explicit clearing and surveyed geometry are preserved by automatic estimation.
 
 ## Event normalization and analytical integrity
 

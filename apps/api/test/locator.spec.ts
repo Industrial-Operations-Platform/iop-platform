@@ -95,3 +95,18 @@ test('metric scale rejects invalid metadata and never turns a reference length i
   expect(saved.content.calibration).toBe('pending');
   expect(saved.content.components[0]).toMatchObject({ assetId: 'asset-a', elevation: .2, verification: 'provisional' });
 });
+
+test('assumed-width provenance is retained on legacy saves, cleared with scale, and cannot claim a survey', async () => {
+  const h = harness(), content = demonstration();
+  h.references.assumedConveyorWidthMeters = async () => .52;
+  expect((await h.app.context('manager')).assumedConveyorWidthMeters).toBe(.52);
+  const scaleEstimate = { referenceWidthMeters: .52, referenceComponentId: content.components[0].id };
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Approximate width reference', content: { ...content, widthMeters: 26, scaleEstimate, calibration: 'surveyed', surveyNote: 'This is still only an estimate' } });
+  expect(saved.content).toMatchObject({ widthMeters: 26, scaleEstimate, calibration: 'pending' });
+  const legacy = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Legacy save', content });
+  expect(legacy.content.scaleEstimate).toEqual(scaleEstimate);
+  const cleared = await h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'Clear scale', content: { ...content, widthMeters: null } });
+  expect(cleared.content.scaleEstimate).toBeNull();
+  for (const invalid of [{ referenceWidthMeters: 0, referenceComponentId: 'belt' }, { ...scaleEstimate, extra: true }]) expect(() => validContent({ ...content, widthMeters: 26, scaleEstimate: invalid })).toThrow(LocatorError);
+  await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Missing scale', content: { ...content, scaleEstimate } })).rejects.toMatchObject({ code: 'invalid_locator' });
+});

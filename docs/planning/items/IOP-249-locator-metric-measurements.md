@@ -1,6 +1,7 @@
 # IOP-249 — Metric references and component measurements
 
-Status: Completed locally; publication pending. Authorized by the owner's 2026-12-02 request for consistent
+Status: Completed locally, including the approximate-width follow-up; publication
+is pending. Authorized by the owner's 2026-12-02 request for consistent
 Locator measurements in metres, displaying centimetres below 0.4 m, following
 the conveyor resizing discussion.
 
@@ -28,3 +29,18 @@ there is no new storage or architectural pattern. Physical survey, private model
 activation and publication are separate. Schematic templates remain provisional.
 
 [Execution evidence](../completed/IOP-249-locator-metric-measurements-plan.md).
+
+## Approximate belt-width follow-up
+
+The owner supplies an approximate 0.52 m transverse belt width and requests
+estimated conveyor lengths and other sizes from that reference.
+
+- [x] Use a straight conveyor width, with aspect-ratio-correct conversions, to
+  estimate the scene scale and all component dimensions without changing geometry.
+- [x] Keep the supplied assumption in scoped configuration; show m/cm immediately
+  for eligible unscaled scenes and explicitly identify estimated dimensions.
+- [x] Preserve existing reference scales and persist estimate provenance only
+  through the usual scene revision save. Prepare private current-scene estimates
+  and verify the configured development reference without overwriting scenes.
+
+[Follow-up evidence](../completed/IOP-249-conveyor-width-estimate-plan.md).

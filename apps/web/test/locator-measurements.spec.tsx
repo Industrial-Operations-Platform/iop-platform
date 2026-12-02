@@ -1,11 +1,34 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { automaticLengthUnit, dimensionFactor, formatLength, fromMeters, metricScale, sceneUnits, toMeters, widthFromComponent, withMetricWidth } from '../src/features/asset-locator/domain/measurements';
+import { automaticLengthUnit, dimensionFactor, estimateMetricContent, formatLength, fromMeters, metricScale, sceneUnits, toMeters, widthFromComponent, widthFromConveyorWidth, withMetricWidth } from '../src/features/asset-locator/domain/measurements';
 import type { Component, Content } from '../src/features/asset-locator/domain/models';
 import { MetricLengthField } from '../src/features/asset-locator/adapters/react/MetricLengthField';
 import { SelectionEditor } from '../src/features/asset-locator/adapters/react/SelectionEditor';
 
 const component: Component = { id: 'conveyor', kind: 'conveyor', label: 'Known belt', width: .2, depth: .04, height: .02, elevation: null, x: .5, y: .5, rotation: 90, assetId: 'asset', verification: 'surveyed', note: 'Existing evidence' };
+const content: Content = { name: 'Area', group: '', referenceId: '', locationId: '', description: '', calibration: 'pending', surveyNote: '', components: [{ ...component, verification: 'provisional' }] };
 afterEach(cleanup);
+
+test.each([0, 90, 180, 270])('an assumed 52 cm transverse belt width estimates all dimensions at rotation %s', rotation => {
+  const original = { ...content, components: [{ ...content.components[0], rotation }] };
+  const estimated = estimateMetricContent(original, 2, .52), scale = metricScale(estimated.widthMeters, 2)!;
+  expect(estimated.widthMeters).toBe(26);
+  expect(estimated.scaleEstimate).toEqual({ referenceWidthMeters: .52, referenceComponentId: component.id });
+  expect(toMeters(component.depth, 'depth', scale)).toBe(.52);
+  expect(toMeters(component.width, 'width', scale)).toBe(5.2);
+  expect(toMeters(component.height, 'height', scale)).toBeCloseTo(.156);
+  expect(estimated.components).toEqual(original.components);
+  expect(original).not.toHaveProperty('widthMeters');
+  expect(widthFromConveyorWidth(.52, component, 2)).toBe(26);
+});
+
+test('automatic estimates use a median straight belt and preserve explicit scales, clearing and surveyed placements', () => {
+  const mixed = { ...content, components: [{ ...content.components[0], id: 'wide', depth: .4 }, { ...content.components[0], id: 'typical', depth: .04 }, { ...content.components[0], id: 'thin', depth: .02 }, { ...content.components[0], id: 'bend', kind: 'curve' as const, depth: .8 }] };
+  expect(estimateMetricContent(mixed, 2, .52).scaleEstimate?.referenceComponentId).toBe('typical');
+  for (const protectedContent of [{ ...content, widthMeters: 10 }, { ...content, widthMeters: null }, { ...content, calibration: 'surveyed' as const }, { ...content, components: [component] }, { ...content, components: [] }]) {
+    expect(estimateMetricContent(protectedContent, 2, .52)).toBe(protectedContent);
+  }
+  for (const invalid of [undefined, 0, -.1, Infinity, NaN, 11]) expect(estimateMetricContent(content, 2, invalid)).toBe(content);
+});
 
 test.each([.3, .5, 1, 2, 4])('metric axes match rendered proportions and round trip at aspect %s', aspect => {
   const scale = metricScale(10, aspect)!;

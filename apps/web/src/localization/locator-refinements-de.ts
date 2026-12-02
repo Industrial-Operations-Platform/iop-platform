@@ -1,4 +1,8 @@
 export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
+  'Assumed belt width': 'Angenommene Bandbreite',
+  'Estimated from assumed belt width:': 'Geschätzt anhand angenommener Bandbreite:',
+  'Estimated dimensions — assumed belt width:': 'Geschätzte Maße — angenommene Bandbreite:',
+  'Lengths and other sizes follow the model proportions; physical measurements remain pending.': 'Längen und andere Maße folgen den Modellproportionen; reale Messungen stehen noch aus.',
   'Metric scale': 'Maßstab in Metern',
   'Set the full scene width or a known component length to use metres and centimetres.': 'Die gesamte Szenenbreite oder eine bekannte Komponentenlänge angeben, um Meter und Zentimeter zu verwenden.',
   'Scene size:': 'Szenengröße:',

@@ -60,6 +60,28 @@ test('readers inspect persisted metric measurements without scale or dimension e
   expect(gateway.save).not.toHaveBeenCalled();
 });
 
+test('a scoped assumed belt width shows estimated units immediately and a normal revision persists their provenance', async () => {
+  const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
+  const belt: Component = { ...component, id: 'belt-reference', kind: 'conveyor', label: 'Reference belt', width: .2, depth: .04, height: .02, rotation: 90 };
+  jest.mocked(gateway.context).mockResolvedValue({ ...context, assumedConveyorWidthMeters: .52 });
+  jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, components: [belt] } } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Reference belt — conveyor' }));
+  expect(screen.getByText(/Estimated dimensions — assumed belt width:/)).toBeInTheDocument();
+  expect(screen.getByText('5.2 m')).toBeInTheDocument();
+  expect(screen.getByText('15.6 cm')).toBeInTheDocument();
+  expect(gateway.save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  expect(screen.getByRole('spinbutton', { name: 'Assumed belt width' })).toHaveValue(.52);
+  fireEvent.click(screen.getByRole('button', { name: 'Apply metric scale' }));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Estimate dimensions from an approximate belt width' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(1));
+  const saved = jest.mocked(gateway.save).mock.calls[0][0].content;
+  expect(saved).toMatchObject({ widthMeters: 26, scaleEstimate: { referenceWidthMeters: .52, referenceComponentId: belt.id } });
+  expect(saved.components).toEqual([belt]);
+});
+
 test('filter unions and checkboxes select visible components, and a filtered save retains the whole scene', async () => {
   const { gateway } = await editMultiple();
   fireEvent.click(screen.getByRole('button', { name: 'Show only: motor' }));

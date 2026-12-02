@@ -10,7 +10,7 @@ import { ComponentEditor } from './ComponentEditor';
 import { ComponentFilters } from './ComponentFilters';
 import { SelectionEditor } from './SelectionEditor';
 import { SceneScaleEditor } from './SceneScaleEditor';
-import { formatLength, metricScale, sceneUnits, toMeters, withMetricWidth } from '../../domain/measurements';
+import { estimateMetricContent, formatLength, metricScale, sceneUnits, toMeters, withMetricWidth } from '../../domain/measurements';
 import { PlantOverview } from './PlantOverview';
 import { ClassificationHint } from './ClassificationHint';
 import { ModelPreparation } from './ModelPreparation';
@@ -30,7 +30,12 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   onCreateAsset?: () => void;
   homeVisit?: number;
 }) {
-  const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [draft, setDraft] = useState<Content>(), [selectedIds, setSelectedIds] = useState<string[]>([]), [dirty, setDirty] = useState(false);
+  const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [baseDraft, setDraft] = useState<Content>(), [selectedIds, setSelectedIds] = useState<string[]>([]), [dirty, setDirty] = useState(false);
+  const draft = useMemo(() => {
+    if (!baseDraft) return undefined;
+    const reference = context?.referenceDimensions.find(value => value.id === baseDraft.referenceId);
+    return estimateMetricContent(baseDraft, reference ? reference.width / reference.height : sceneUnits.defaultAspect, context?.assumedConveyorWidthMeters);
+  }, [baseDraft, context]);
   const [visibleKinds, setVisibleKinds] = useState<ComponentKind[]>([...componentKinds]);
   const [metricInputValid, setMetricInputValid] = useState(true);
   const setSelected = (id: string) => setSelectedIds(id ? [id] : []);
@@ -307,7 +312,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   {canEdit && !!draft.components.length && !visibleComponents.length && <p>{t('No components match the selected types.')}</p>}
   {!draft.components.length && <p>{t("No geometry is traced yet. Add components using the reference and keep physical positions pending.")}</p>}
    </Panel><Panel>
-  {canEdit && <SceneScaleEditor key={`${detail.scene.id}:${component?.id ?? ''}:${draft.widthMeters ?? ''}`} widthMeters={draft.widthMeters} aspect={sceneAspect} component={component} pending={pending} change={width => update(withMetricWidth(draft, width))}/>}
+  {canEdit && <SceneScaleEditor key={`${detail.scene.id}:${component?.id ?? ''}:${draft.widthMeters ?? ''}`} widthMeters={draft.widthMeters} aspect={sceneAspect} component={component} pending={pending} assumedConveyorWidthMeters={context.assumedConveyorWidthMeters} estimate={draft.scaleEstimate} change={(width, estimate) => update(withMetricWidth(draft, width, estimate ?? null))}/>}
   {canEdit && <><Field>{t("Registered asset search")}<Input value={assetLookup} onChange={e => setAssetLookup(e.target.value)} maxLength={160} placeholder={t("Find an exact registered asset")}/></Field>{onCreateAsset && <Button variant="secondary" onClick={onCreateAsset}>{t('Register a new asset')}</Button>}<p className="locator-muted">{t('Reuse the registered equipment identifier and link it to the selected component. Register an identifier only for new equipment.')}</p></>}
   {canEdit && selection.length > 0 && <SelectionEditor key={!!measurements ? 'metric' : 'schematic'} count={selection.length} pending={pending} change={position} scale={measurements}/>}
   {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}`} component={component} assets={linkedAssets} pending={pending} scale={measurements} onValidityChange={setMetricInputValid} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}

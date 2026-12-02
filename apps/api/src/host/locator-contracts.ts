@@ -29,7 +29,15 @@ export class LocatorComponentDto {
   @ApiProperty()
   note!: string;
 }
+export class LocatorScaleEstimateDto {
+  @ApiProperty({ minimum: .01, maximum: 10, description: 'Assumed transverse conveyor width in metres, not a surveyed measurement.' })
+  referenceWidthMeters!: number;
+  @ApiProperty({ description: 'Identity of the straight conveyor used as the proportional reference.' })
+  referenceComponentId!: string;
+}
 export class LocatorContentDto {
+  @ApiPropertyOptional({ type: LocatorScaleEstimateDto, nullable: true, description: 'Provenance for an approximate scale. Estimated dimensions and placements remain provisional.' })
+  scaleEstimate?: LocatorScaleEstimateDto | null;
   @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0.1, maximum: 10000, description: 'Full scene/reference width in metres, supplied explicitly for a uniform metric scale. Omit to preserve existing scale on the same reference; null clears it. Normalized component fields keep their existing meaning.' })
   widthMeters?: number | null;
   @ApiProperty()
@@ -112,6 +120,8 @@ export class LocatorTemplateDto {
   height!: number;
 }
 export class LocatorContextDto {
+  @ApiPropertyOptional({ type: Number, minimum: .01, maximum: 10, description: 'Scoped operator assumption for approximate scene scale, in metres. No global default is inferred.' })
+  assumedConveyorWidthMeters?: number;
   @ApiProperty()
   canManage!: boolean;
   @ApiProperty({ type: [LocatorReferenceDto] })

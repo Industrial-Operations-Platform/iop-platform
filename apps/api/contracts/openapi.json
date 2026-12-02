@@ -6222,6 +6222,12 @@
       "LocatorContextDto": {
         "type": "object",
         "properties": {
+          "assumedConveyorWidthMeters": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10,
+            "description": "Scoped operator assumption for approximate scene scale, in metres. No global default is inferred."
+          },
           "canManage": {
             "type": "boolean"
           },
@@ -6282,6 +6288,25 @@
         "required": [
           "search",
           "group"
+        ]
+      },
+      "LocatorScaleEstimateDto": {
+        "type": "object",
+        "properties": {
+          "referenceWidthMeters": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 10,
+            "description": "Assumed transverse conveyor width in metres, not a surveyed measurement."
+          },
+          "referenceComponentId": {
+            "type": "string",
+            "description": "Identity of the straight conveyor used as the proportional reference."
+          }
+        },
+        "required": [
+          "referenceWidthMeters",
+          "referenceComponentId"
         ]
       },
       "LocatorComponentDto": {
@@ -6371,6 +6396,16 @@
       "LocatorContentDto": {
         "type": "object",
         "properties": {
+          "scaleEstimate": {
+            "nullable": true,
+            "description": "Provenance for an approximate scale. Estimated dimensions and placements remain provisional.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorScaleEstimateDto"
+              }
+            ]
+          },
           "widthMeters": {
             "type": "number",
             "nullable": true,

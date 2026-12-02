@@ -114,7 +114,29 @@ Exact heights, scale, sensor positions and whole-plant alignment remain plant in
 or the known length of one selected component. For example, select a conveyor,
 enter its real **Known component length** of 3 m, and choose **Apply metric scale**.
 The scale covers that scene only; a drawing with distorted proportions may still
-need geometry corrections. No dimensions are assigned to old scenes automatically.
+need geometry corrections. Without a scoped assumption or explicit scale, old
+scenes remain unscaled.
+
+The operator can provide a scoped private `measurements.json` beside the reference
+manifest, containing `version: 1`, the receiving `organizationId` and `siteId`, and
+`assumedConveyorWidthMeters` (0.01–10 m). The owner's current assumption is 0.52 m.
+The private adapter validates scope, keys, size and symlinks; no width is hard-coded
+in generic code. With this reference configured, an unscaled, unsurveyed scene
+automatically shows approximate m/cm dimensions. A straight conveyor at the median
+transverse width supplies the scene reference; bends and extreme-width symbols do
+not determine the median. A scene without a straight conveyor remains unscaled.
+
+**Assumed belt width** also lets the Administrator explicitly use the selected
+straight conveyor. Width means the transverse local depth, with reference aspect
+ratio accounted for, independent of component rotation. All other sizes follow
+the same proportional scale; geometry is preserved. Existing explicit scales,
+explicitly cleared scales and surveyed placements are not replaced automatically.
+The viewer labels these values **Estimated dimensions**. The estimate stays a
+preview until the next normal scene revision save, which records its assumed width
+and reference component in `scaleEstimate`. Estimated scale never establishes
+surveyed calibration or placement. Selecting a known length or full scene width
+clears the estimate provenance; **Clear metric scale** also opts out of automatic
+estimation for that scene.
 
 With a scale, component **Length**, **Width**, **Height**, position and elevation
 use metric inputs. Values with absolute magnitude below 0.4 m display in cm;

@@ -1,5 +1,6 @@
 export const componentKinds = ['conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
 export type ComponentKind = typeof componentKinds[number];
+export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
 export interface Component {
   id: string;
   kind: ComponentKind;
@@ -17,6 +18,7 @@ export interface Component {
 }
 export interface Content {
   widthMeters?: number | null;
+  scaleEstimate?: ScaleEstimate | null;
   name: string;
   group: string;
   locationId: string;
@@ -70,6 +72,7 @@ export interface Problems {
   }[];
 }
 export interface Context {
+  assumedConveyorWidthMeters?: number;
   canManage: boolean;
   references: Reference[];
   referenceDimensions: ReferenceDimensions[];
