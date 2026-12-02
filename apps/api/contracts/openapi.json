@@ -6371,6 +6371,13 @@
       "LocatorContentDto": {
         "type": "object",
         "properties": {
+          "widthMeters": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0.1,
+            "maximum": 10000,
+            "description": "Full scene/reference width in metres, supplied explicitly for a uniform metric scale. Omit to preserve existing scale on the same reference; null clears it. Normalized component fields keep their existing meaning."
+          },
           "name": {
             "type": "string"
           },

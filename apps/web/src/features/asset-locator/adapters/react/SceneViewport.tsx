@@ -7,6 +7,7 @@ import type { Scene, ReferenceDimensions } from '../../domain/models';
 import type { CameraControls, CameraState } from '../three/renderer';
 import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
+import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 
 export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest }: {
   scene: Scene;
@@ -28,6 +29,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   const [unavailable, setUnavailable] = useState(false), [imageError, setImageError] = useState(false);
   const [showBase, setShowBase] = useState(true);
   const { resolved } = useAppearance();
+  const scale = metricScale(scene.content.widthMeters, reference ? reference.width / reference.height : sceneUnits.defaultAspect);
   const applyFocus = (view: CameraControls) => {
     const request = focus.current, key = request ? `${scene.id}:${request.componentId}:${request.visit}` : '';
     if (request && focused.current !== key) { view.focus(request.componentId); focused.current = key; }
@@ -82,6 +84,8 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   </Actions>
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys rotate; plus and minus zoom; Home resets; T shows top view; B shows bottom view.')} onKeyDown={key}/>
+    {scale ? <p className="locator-muted locator-measurement-reference"><span className="locator-metric-swatch" aria-hidden="true"/>{t('Scale bar:')} {formatLength(scale.width / 10)} · {t('Grid spacing:')} {formatLength(scale.width / sceneUnits.gridDivisions)} · {t('Scene size:')} {formatLength(scale.width)} × {formatLength(scale.depth)}</p>
+      : <p className="locator-muted">{t('Metric scale is not set. Add a known measurement in model editing to use m and cm.')}</p>}
     {unavailable && <><Alert>{t('3D rendering is unavailable on this device. Use the component list below to inspect the model.')}</Alert>{showGuide && reference && <img className="locator-reference" src={referenceUrl(reference.id)} alt={t('Private source schematic — historical reference only')}/>}</>}
     {showGuide && imageError && <Alert>{t('The private source image could not be loaded. Reload after checking your current access.')}</Alert>}
     <p className="locator-muted">{t('Drag to orbit; right-drag to pan; scroll to zoom. Schematic positions remain provisional.')}</p>

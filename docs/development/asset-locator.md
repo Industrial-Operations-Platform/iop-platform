@@ -87,7 +87,7 @@ to combine motors, conveyors, photoelectric sensors or other templates. The 3D
 view and accessible list show the same matches. Use list checkboxes, Shift/Ctrl-click
 in 3D, or **Select all visible** for a group. Hiding a type removes its components
 from the selection. **Clear selection** leaves the visibility filter intact.
-Position controls move the selected group in 0.01 schematic-unit steps, preserving
+Without a metric scale, position controls move the group in 0.01 schematic-unit steps, preserving
 relative offsets, or apply one explicit elevation. A move beyond any coordinate
 limit is rejected for the entire group. Group edits retain labels, identities,
 asset links and notes, and mark changed placements provisional. Saving always
@@ -103,12 +103,42 @@ absence of a badge does not establish equipment health.
 
 Coordinates are normalized to a specific reference: origin top-left, x right and
 image y down. Rendering maps image y to depth and optional elevation to the vertical
-axis. Unit sizes are schematic, not meters. A surveyed placement needs an explicit
+axis. Without a metric reference, sizes remain schematic. A surveyed placement needs an explicit
 registered asset, elevation and evidence; scene calibration needs its own evidence.
 Elevation accepts -1 to 1 relative to the schematic base plane; negative values
 allow motors below belts and below zero. An empty elevation remains unknown.
 Vertical group movement starts an unknown elevation at the displayed zero base.
 Exact heights, scale, sensor positions and whole-plant alignment remain plant input.
+
+**Metric scale** in model editing accepts the full scene/reference width in metres
+or the known length of one selected component. For example, select a conveyor,
+enter its real **Known component length** of 3 m, and choose **Apply metric scale**.
+The scale covers that scene only; a drawing with distorted proportions may still
+need geometry corrections. No dimensions are assigned to old scenes automatically.
+
+With a scale, component **Length**, **Width**, **Height**, position and elevation
+use metric inputs. Values with absolute magnitude below 0.4 m display in cm;
+0.4 m and larger display in m, including negative elevations. Choose m or cm
+explicitly when entering a value; the unit stays fixed while typing and returns
+to automatic display when leaving the field. Empty elevation means unknown.
+Dimensions describe the body/footprint; template rails, supports and lenses remain
+schematic details. Invalid component measurements disable saving until corrected.
+
+Group movement defaults to 1 cm on every axis, with an editable **Movement step**.
+The blue scale bar spans one tenth of the scene width, and the labelled grid spacing
+is one twentieth. Scene width and depth are shown beside the viewer, and readers
+can inspect metric dimensions without editing controls. Scale, dimensions and
+positions save through the usual revision note and optimistic conflict check.
+
+Metric scale is optional scene metadata (`widthMeters`, 0.1–10,000 m). Existing
+normalized fields retain their meaning: horizontal width uses 100 rendering units,
+depth uses 100/aspect and the vertical axis uses 30. One metre conversion applies
+uniformly to rendered space. Changing scale keeps geometry/links/notes but resets
+scene calibration and component verification to provisional. Clearing scale uses
+explicit null; an older client's omitted field preserves a scale on the same
+reference. Replacing the reference clears it. Prepared models preserve scaled
+scenes. A known length alone does not establish a surveyed placement.
+
 Curves use centered, independently sized footprints and smooth continuous surfaces;
 the S-curve template represents opposing bends. Width/depth describe the unrotated
 footprint, and rotation uses the same center as straight components. Private traces

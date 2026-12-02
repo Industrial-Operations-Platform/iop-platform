@@ -16,6 +16,7 @@ export interface Component {
   note: string;
 }
 export interface Content {
+  widthMeters?: number | null;
   name: string;
   group: string;
   locationId: string;

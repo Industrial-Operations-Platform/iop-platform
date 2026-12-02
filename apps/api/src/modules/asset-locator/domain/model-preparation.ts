@@ -31,7 +31,7 @@ export function modelState(scene: Scene | null, model: ModelCandidate): ModelSta
   if (!model.components.length) return 'manual-review-required';
   const prepared = { ...scene, revision: scene.revision + 1, content: { ...scene.content, components: model.components } };
   if (new TextEncoder().encode(JSON.stringify(prepared)).byteLength > locatorLimits.sceneBytes) return 'manual-review-required';
-  if (scene.content.referenceId !== model.referenceId || scene.content.calibration !== 'pending' || scene.content.surveyNote.trim() ||
+  if (scene.content.referenceId !== model.referenceId || scene.content.widthMeters != null || scene.content.calibration !== 'pending' || scene.content.surveyNote.trim() ||
     scene.content.components.some(c => c.assetId || c.verification !== 'provisional' || c.elevation !== null)) return 'manual-edits-preserved';
   if (sameComponents(scene.content.components, model.components)) return 'current';
   if (scene.revision === 1 && !scene.content.components.length) return 'ready';

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { componentKinds, type ComponentKind } from '../modules/asset-locator/domain/locator';
 import { modelStates, type ModelState } from '../modules/asset-locator/domain/model-preparation';
 export class LocatorComponentDto {
@@ -30,6 +30,8 @@ export class LocatorComponentDto {
   note!: string;
 }
 export class LocatorContentDto {
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 0.1, maximum: 10000, description: 'Full scene/reference width in metres, supplied explicitly for a uniform metric scale. Omit to preserve existing scale on the same reference; null clears it. Normalized component fields keep their existing meaning.' })
+  widthMeters?: number | null;
   @ApiProperty()
   name!: string;
   @ApiProperty()

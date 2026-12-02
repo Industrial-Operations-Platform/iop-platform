@@ -20,6 +20,7 @@ export interface Component {
   note: string;
 }
 export interface SceneContent {
+  widthMeters?: number | null;
   name: string;
   group: string;
   locationId: string;
@@ -113,10 +114,12 @@ export function validComponent(value: unknown): Component {
   return result;
 }
 export function validContent(value: unknown): SceneContent {
-  exact(value, ['name', 'group', 'locationId', 'referenceId', 'description', 'calibration', 'surveyNote', 'components']);
+  const hasScale = !!value && typeof value === 'object' && Object.hasOwn(value, 'widthMeters');
+  exact(value, ['name', 'group', 'locationId', 'referenceId', 'description', 'calibration', 'surveyNote', 'components', ...(hasScale ? ['widthMeters'] : [])]);
   if (!Array.isArray(value.components) || value.components.length > 1000 || !['pending', 'surveyed'].includes(value.calibration as string))
     throw new LocatorError('invalid_locator');
   const result: SceneContent = { name: text(value.name, 160, true), group: text(value.group, 160), locationId: identifier(value.locationId), referenceId: identifier(value.referenceId), description: text(value.description, 4000), calibration: value.calibration as SceneContent['calibration'], surveyNote: text(value.surveyNote, 2000), components: value.components.map(validComponent) };
+  if (hasScale) result.widthMeters = value.widthMeters === null ? null : bounded(value.widthMeters, 0.1, 10000);
   if (new Set(result.components.map(c => c.id)).size !== result.components.length || (result.calibration === 'surveyed' && !result.surveyNote))
     throw new LocatorError('invalid_locator');
   return result;

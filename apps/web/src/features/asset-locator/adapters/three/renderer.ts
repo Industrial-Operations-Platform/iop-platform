@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Component, Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
+import { sceneUnits } from '../../domain/measurements';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -22,19 +23,19 @@ export interface CameraControls {
   select(ids: string | readonly string[]): void;
   dispose(): void;
 }
-const SCALE = 100;
+const SCALE = sceneUnits.width;
 /** Component identity accents are independent of reported evidence and selection. */
 export function componentColor(kind: Component['kind'], palette: Identity, attention = false, selected = false): string {
   return selected ? palette.focus : attention ? palette.errorInk : kind === 'photoelectric-sensor' ? palette.chartTeal : kind === 'sensor' || kind === 'scanner' ? palette.primary : palette.chartDuration;
 }
 /** Rotate in source coordinates before stretching the complete shape into its tile. */
 export function thumbnailMatrix(component: Component, tileWidth: number, tileDepth: number, sourceAspect: number): THREE.Matrix4 {
-  const sourceDepth = SCALE / Math.max(0.5, sourceAspect);
+  const sourceDepth = SCALE / Math.max(sceneUnits.minimumAspect, sourceAspect);
   const heightScale = Math.min(tileWidth / SCALE, tileDepth / sourceDepth);
   const source = new THREE.Object3D();
-  source.position.set((component.x - .5) * SCALE, (component.elevation ?? 0) * 30 + component.height * 15 + 1, (component.y - .5) * sourceDepth);
+  source.position.set((component.x - .5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + component.height * sceneUnits.vertical / 2 + 1, (component.y - .5) * sourceDepth);
   source.rotation.y = -component.rotation * Math.PI / 180;
-  source.scale.set(component.width * SCALE, component.height * 30, component.depth * sourceDepth);
+  source.scale.set(component.width * SCALE, component.height * sceneUnits.vertical, component.depth * sourceDepth);
   source.updateMatrix();
   return new THREE.Matrix4().makeScale(tileWidth / SCALE, heightScale, tileDepth / sourceDepth).multiply(source.matrix);
 }
@@ -46,7 +47,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const material = new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0.12 });
   material.userData.selectionBaseColor = componentColor(component.kind, palette, attention);
   const frame = new THREE.MeshStandardMaterial({ color: palette.muted, roughness: 0.85 });
-  const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * 30;
+  const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
   if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii
@@ -145,7 +146,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
       box(w * 0.8, 0.8, d * 0.8, 0, -h * 0.32, 0, frame);
     }
   }
-  group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * 30 + h / 2 + 1, (component.y - 0.5) * depthScale);
+  group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + h / 2 + 1, (component.y - 0.5) * depthScale);
   group.rotation.y = -component.rotation * Math.PI / 180;
   group.traverse(object => { object.userData.componentId = component.id; });
   return group;
@@ -198,7 +199,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   renderer.setClearColor(input.palette.canvas);
   container.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden', 'true');
-  const scene = new THREE.Scene(), depth = SCALE / Math.max(0.5, input.aspect);
+  const scene = new THREE.Scene(), depth = SCALE / Math.max(sceneUnits.minimumAspect, input.aspect);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1500);
   camera.position.set(80, 95, 105);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -273,9 +274,20 @@ export function createSceneRenderer(container: HTMLElement, input: {
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.15;
   scene.add(floor);
-  const grid = new THREE.GridHelper(SCALE, 20, input.palette.line, input.palette.line);
+  const grid = new THREE.GridHelper(SCALE, sceneUnits.gridDivisions, input.palette.line, input.palette.line);
   grid.position.y = -0.1;
   scene.add(grid);
+  if (!input.tiles && input.scene.content.widthMeters != null) {
+    const length = SCALE / 10, tick = .8;
+    const geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0, 0), new THREE.Vector3(length, 0, 0),
+      new THREE.Vector3(0, 0, -tick), new THREE.Vector3(0, 0, tick),
+      new THREE.Vector3(length, 0, -tick), new THREE.Vector3(length, 0, tick),
+    ]);
+    const ruler = new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: input.palette.primary }));
+    ruler.position.set(-SCALE / 2 + 2, .1, depth / 2 - 2);
+    scene.add(ruler);
+  }
   if (input.referenceUrl)
     new THREE.TextureLoader().load(input.referenceUrl, texture => { if (disposed) {
       texture.dispose();

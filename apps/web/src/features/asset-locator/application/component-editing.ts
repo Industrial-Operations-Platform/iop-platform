@@ -18,7 +18,7 @@ export interface PositionChange { x?: number; y?: number; elevationDelta?: numbe
 /** Validate the whole translation before applying it, preserving relative offsets. */
 export function positionSelection(components: Component[], ids: readonly string[], change: PositionChange): Component[] {
   const selected = new Set(ids);
-  const round = (value: number) => Math.round(value * 1e6) / 1e6;
+  const round = (value: number) => Math.round(value * 1e12) / 1e12;
   return components.map(component => {
     if (!selected.has(component.id)) return component;
     const x = round(component.x + (change.x ?? 0)), y = round(component.y + (change.y ?? 0));

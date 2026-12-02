@@ -71,6 +71,13 @@ export class Locator {
         throw new LocatorError('locator_conflict');
       if (previous && previous.content.referenceId !== content.referenceId && content.components.length)
         throw new LocatorError('invalid_locator');
+      // An older client omits optional scale metadata; omission does not clear it.
+      if (previous && previous.content.referenceId === content.referenceId && content.widthMeters === undefined && previous.content.widthMeters !== undefined)
+        content.widthMeters = previous.content.widthMeters;
+      if ((previous?.content.widthMeters ?? null) !== (content.widthMeters ?? null)) {
+        content.calibration = 'pending';
+        content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
+      }
       if (content.referenceId && !(await this.references.list()).some(r => r.id === content.referenceId && r.kind === 'schematic'))
         throw new LocatorError('invalid_locator');
       for (const assetId of new Set(content.components.map(c => c.assetId).filter(Boolean))) {

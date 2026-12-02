@@ -2327,6 +2327,8 @@ export interface components {
             note: string;
         };
         LocatorContentDto: {
+            /** @description Full scene/reference width in metres, supplied explicitly for a uniform metric scale. Omit to preserve existing scale on the same reference; null clears it. Normalized component fields keep their existing meaning. */
+            widthMeters?: number | null;
             name: string;
             group: string;
             locationId: string;

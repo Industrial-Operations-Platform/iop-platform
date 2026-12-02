@@ -45,3 +45,8 @@
 .locator-type-filter { display: flex; align-items: center; gap: 4px; padding-left: 8px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); max-width: 100%; }
 .locator-type-filter label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
 .locator-component-row > input { min-width: 24px; min-height: 24px; }
+.locator-length-control { display: flex; gap: 6px; min-width: 0; }
+.locator-length-control .iop-input { flex: 1; width: 0; min-width: 0; }
+.locator-length-control .iop-select { flex: 0 0 4.5rem; width: 4.5rem; }
+.locator-measurement-reference { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.locator-metric-swatch { display: inline-block; width: 1.5rem; border-top: 2px solid var(--iop-primary); }
