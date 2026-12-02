@@ -1,7 +1,8 @@
 # IOP-249 — Metric references and component measurements
 
-Status: Completed locally, including the approximate-width follow-up; publication
-is pending. Authorized by the owner's 2026-12-02 request for consistent
+Status: In progress for drawing-frame calibration; metric controls and the
+approximate-width follow-up are complete locally, with publication pending.
+Authorized by the owner's 2026-12-02 request for consistent
 Locator measurements in metres, displaying centimetres below 0.4 m, following
 the conveyor resizing discussion.
 
@@ -44,3 +45,16 @@ estimated conveyor lengths and other sizes from that reference.
   and verify the configured development reference without overwriting scenes.
 
 [Follow-up evidence](../completed/IOP-249-conveyor-width-estimate-plan.md).
+
+## Drawing-frame follow-up
+
+The owner supplies an A0/1:100 title block and asks to use the drawing frame to
+improve model dimensions, assuming the other photos also use 1:100.
+
+- [ ] Establish the full sheet/frame and each crop's relation to it; map the
+  reference to the relevant Locator scene before calculating metric extents.
+- [ ] Validate the revised dimensions and source provenance without treating
+  unframed HMI captures as complete A0 sheets or inferring surveyed heights.
+
+The complete drawing/frame or equivalent crop-to-sheet mapping is pending.
+[Active calibration execution](../active/IOP-249-drawing-frame-calibration-plan.md).
