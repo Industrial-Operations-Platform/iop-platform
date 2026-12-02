@@ -2315,7 +2315,7 @@ export interface components {
             label: string;
             x: number;
             y: number;
-            /** @description Unknown until surveyed; normalized elevation, never metric height. */
+            /** @description Schematic elevation relative to the reference plane; negative values are below it. Null means unknown; never metric height. */
             elevation: number | null;
             rotation: number;
             width: number;

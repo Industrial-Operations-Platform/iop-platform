@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
-import type { Scene } from "../src/features/asset-locator/domain/models";
+import type { Save, Scene } from "../src/features/asset-locator/domain/models";
 
 async function installLocatorFixture(page: Page, canManage: boolean, appearance: 'light' | 'dark' = 'light', language: 'en' | 'de' = 'en') {
   const base = await installDesktopConsistencyFixture(page);
   const referenceRequests: string[] = [], searches: unknown[] = [];
+  const saves: Save[] = [];
   const scenes: Scene[] = Array.from({ length: 71 }, (_, index) => ({
     id: `area-${index}`, revision: 1, authorId: "admin", createdAt: "2026-10-20T12:00:00Z", updatedAt: "2026-10-20T12:00:00Z",
     content: { name: `Assembly area ${String(index).padStart(2, "0")}`, group: index === 70 ? "Packing" : "Assembly", locationId: "assembly", referenceId: `reference-${index}`, description: "Synthetic schematic", calibration: "pending", surveyNote: "", components: index ? [] : [
@@ -12,6 +13,9 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       { id: "conveyor-a", kind: "conveyor", label: "Assembly conveyor", x: .6, y: .6, elevation: null, rotation: 0, width: .2, depth: .04, height: .02, assetId: "", verification: "provisional", note: "" },
       { id: "curve-a", kind: "curve", label: "Quarter-turn conveyor", x: .25, y: .45, elevation: null, rotation: 0, width: .2, depth: .4, height: .02, assetId: "", verification: "provisional", note: "" },
       { id: "s-curve-a", kind: "s-curve", label: "S conveyor", x: .7, y: .3, elevation: null, rotation: 0, width: .3, depth: .25, height: .02, assetId: "", verification: "provisional", note: "" },
+      { id: "motor-a", kind: "motor", label: "Drive A", x: .47, y: .6, elevation: -.1, rotation: 0, width: .05, depth: .05, height: .05, assetId: "", verification: "provisional", note: "" },
+      { id: "motor-b", kind: "motor", label: "Drive B", x: .68, y: .6, elevation: -.15, rotation: 0, width: .05, depth: .05, height: .05, assetId: "", verification: "provisional", note: "" },
+      { id: "beam-a", kind: "photoelectric-sensor", label: "Optical barrier", x: .6, y: .6, elevation: 0, rotation: 0, width: .05, depth: .01, height: .05, assetId: "", verification: "provisional", note: "" },
     ] },
   }));
   await page.route(/\/api\/v1\/locator\//, async route => {
@@ -24,6 +28,12 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
     if (path.endsWith("/context")) return route.fulfill({ json: { canManage, referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) return route.fulfill({ json: { scene: scenes.find(scene => scene.id === input.id), assets: [], problems: { items: [], coverage: [] } } });
+    if (path.endsWith("/save")) {
+      saves.push(input);
+      const index = scenes.findIndex(scene => scene.id === input.id);
+      scenes[index] = { ...scenes[index], revision: scenes[index].revision + 1, content: input.content };
+      return route.fulfill({ json: scenes[index] });
+    }
     if (path.endsWith("/search")) { searches.push(input); return route.fulfill({ json: { results: [], problems: { items: [], coverage: [] }, total: 0, limit: 200 } }); }
     throw new Error(`Unexpected Locator fixture request ${path}`);
   });
@@ -31,7 +41,57 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
   await page.addInitScript(value => { localStorage.setItem("iop.language", value.language); localStorage.setItem("iop.appearance", value.appearance); }, { appearance, language });
   await page.goto("/");
   await page.getByRole("navigation", { name: language === 'de' ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole("button", { name: "Asset Locator", exact: true }).click();
-  return { ...base, referenceRequests, searches };
+  return { ...base, referenceRequests, searches, saves };
+}
+
+for (const scenario of [
+  { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
+  { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
+] as const) {
+  test(`Locator component editing filters and positions motors below belts on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const main = page.getByRole('main'), de = scenario.language === 'de';
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Show only: motor', 'Nur anzeigen: Motor').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    // Combine independent kinds without losing the motor-only starting point.
+    await main.getByRole('checkbox', { name: de ? 'Förderband (1)' : 'conveyor (1)', exact: true }).check();
+    await expect(main.locator('.locator-component-row')).toHaveCount(3);
+    await button('Show only: motor', 'Nur anzeigen: Motor').click();
+    await button('Select all visible', 'Alle sichtbaren auswählen').click();
+    await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
+    await button('Move lower', 'Tiefer verschieben').click();
+    await button('Bottom view', 'Ansicht von unten').click();
+    await button('Focus selected components', 'Ausgewählte Komponenten fokussieren').click();
+    await expect(main.getByRole('checkbox', { name: de ? 'Basisebene anzeigen' : 'Show base plane', exact: true })).not.toBeChecked();
+    const canvas = main.locator('.locator-canvas canvas');
+    await expect(canvas).toBeVisible();
+    await canvas.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('locator-motors-bottom-view.png'), fullPage: true });
+    // Ordinary list selection and Shift-click keep both selected identities.
+    await button('Drive A — motor', 'Drive A — Motor').click();
+    await button('Drive B — motor', 'Drive B — Motor').click({ modifiers: ['Shift'] });
+    await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
+    await main.getByLabel(de ? 'Höhe für die Auswahl (-1 bis 1)' : 'Elevation for selection (-1 to 1)', { exact: true }).fill('-.25');
+    await button('Apply elevation to selection', 'Höhe auf Auswahl anwenden').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('locator-component-group-editor.png'), fullPage: true });
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Position motors below the belts');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components).toHaveLength(7);
+    expect(fixture.saves[0].content.components.filter(component => component.kind === 'motor').map(component => component.elevation)).toEqual([-.25, -.25]);
+    await button('Finish editing', 'Bearbeitung beenden').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(7);
+    await expect(button('Select all visible', 'Alle sichtbaren auswählen')).toHaveCount(0);
+    expect(fixture.unexpectedRequests).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 }
 
 test("Locator overview keeps 71 private area references unloaded", async ({ page }, info) => {

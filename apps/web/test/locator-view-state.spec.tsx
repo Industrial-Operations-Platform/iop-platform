@@ -38,16 +38,17 @@ function fakeRenderer(_container: HTMLElement, input: RendererInput): CameraCont
     snapshot: jest.fn(() => copy(state)),
     reset: jest.fn(() => move({ position: [80, 95, 105], target: [0, 0, 0] })),
     top: jest.fn(() => move({ position: [0, 140, .01], target: [0, 0, 0] })),
+    bottom: jest.fn(() => move({ position: [0, -140, .01], target: [0, 0, 0] })),
     zoom: jest.fn(factor => move({ position: state.position.map((value, index) => state.target[index] + (value - state.target[index]) * factor), target: state.target })),
     rotate: jest.fn(delta => {
       const distance = offset(state), cosine = Math.cos(delta), sine = Math.sin(delta);
       move({ position: [state.target[0] + distance[0] * cosine + distance[2] * sine, state.position[1], state.target[2] - distance[0] * sine + distance[2] * cosine], target: state.target });
     }),
     focus: jest.fn(id => {
-      if (!input.scene.content.components.some(value => value.id === id)) return;
+      if (!input.scene.content.components.some(value => typeof id === 'string' ? value.id === id : id.includes(value.id))) return;
       move({ position: [30, 45, 60], target: [10, 0, 20] });
     }),
-    select: jest.fn(id => { input.selectedId = id; }),
+    select: jest.fn(ids => { if (typeof ids === 'string') input.selectedId = ids; else input.selectedIds = ids; }),
     dispose: jest.fn(),
   };
   views.push({ input, controls, move });
@@ -67,6 +68,32 @@ beforeEach(() => {
   jest.mocked(createSceneRenderer).mockImplementation(fakeRenderer);
 });
 afterEach(() => { cleanup(); setAppearance('light'); });
+
+test('multiple highlights and additive picks preserve the camera; bottom view hides the base and survives redraws', async () => {
+  const onSelect = jest.fn(), props = { scene, selectedId: '', problemAssetIds: problems, onSelect };
+  const view = render(<SceneViewport {...props} selectedIds={['sensor-a']}/>), first = await rendererReady(scene.id);
+  first.move(camera, false);
+  view.rerender(<SceneViewport {...props} selectedIds={['sensor-a', 'sensor-b']}/>);
+  expect(views).toHaveLength(1);
+  expect(first.controls.select).toHaveBeenLastCalledWith(['sensor-a', 'sensor-b']);
+  act(() => first.input.onSelect('sensor-b', true));
+  expect(onSelect).toHaveBeenCalledWith('sensor-b', true);
+  expect(first.controls.snapshot()).toEqual(camera);
+  fireEvent.click(screen.getByRole('button', { name: 'Bottom view' }));
+  await waitFor(() => expect(latest().input.showBase).toBe(false));
+  expect(latest().controls.snapshot().position[1]).toBe(-140);
+  expect(screen.getByLabelText('Show base plane')).not.toBeChecked();
+  const below = latest().controls.snapshot();
+  view.rerender(<SceneViewport {...props} scene={{ ...scene, content: { ...scene.content, components: [component] } }} selectedIds={['sensor-a']}/>);
+  await waitFor(() => expect(latest().input.scene.content.components).toHaveLength(1));
+  expect(latest().controls.snapshot()).toEqual(below);
+  expect(focusCalls()).toEqual([]);
+  const beforeFocus = views.length;
+  view.rerender(<SceneViewport {...props} selectedIds={['sensor-a', 'sensor-b']}/>);
+  await rendererReady(scene.id, beforeFocus);
+  fireEvent.click(screen.getByRole('button', { name: 'Focus selected components' }));
+  expect(latest().controls.focus).toHaveBeenLastCalledWith(['sensor-a', 'sensor-b']);
+});
 
 test('ordinary selection and same-scene revision redraw preserve the entire off-center camera without implicit focus', async () => {
   const onSelect = jest.fn();

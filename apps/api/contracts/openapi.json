@@ -6322,7 +6322,9 @@
           "elevation": {
             "type": "number",
             "nullable": true,
-            "description": "Unknown until surveyed; normalized elevation, never metric height."
+            "minimum": -1,
+            "maximum": 1,
+            "description": "Schematic elevation relative to the reference plane; negative values are below it. Null means unknown; never metric height."
           },
           "rotation": {
             "type": "number"

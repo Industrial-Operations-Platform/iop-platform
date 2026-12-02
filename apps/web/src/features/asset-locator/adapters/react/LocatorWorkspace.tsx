@@ -2,10 +2,13 @@ import { t } from "../../../../localization/i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Actions, AddButton, Alert, Badge, Button, Disclosure, Field, FieldRow, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
 import type { LocatorApplication } from '../../application/locator';
-import { componentKinds, duplicateComponent, emptyContent, moveComponent, type Component, type ComponentKind, type Context, type Detail, type Scene, type Content, type SearchResults, type History, type Asset } from '../../domain/models';
+import { componentKinds, duplicateComponent, emptyContent, type Component, type ComponentKind, type Context, type Detail, type Scene, type Content, type SearchResults, type History, type Asset } from '../../domain/models';
+import { filterComponents, positionSelection, selectComponent, visibleSelection, type PositionChange } from '../../application/component-editing';
 import { referenceUrl } from '../http/gateway';
 import { SceneViewport } from './SceneViewport';
 import { ComponentEditor } from './ComponentEditor';
+import { ComponentFilters } from './ComponentFilters';
+import { SelectionEditor } from './SelectionEditor';
 import { PlantOverview } from './PlantOverview';
 import { ClassificationHint } from './ClassificationHint';
 import { ModelPreparation } from './ModelPreparation';
@@ -25,7 +28,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   onCreateAsset?: () => void;
   homeVisit?: number;
 }) {
-  const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [draft, setDraft] = useState<Content>(), [selected, setSelected] = useState(''), [dirty, setDirty] = useState(false);
+  const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [draft, setDraft] = useState<Content>(), [selectedIds, setSelectedIds] = useState<string[]>([]), [dirty, setDirty] = useState(false);
+  const [visibleKinds, setVisibleKinds] = useState<ComponentKind[]>([...componentKinds]);
+  const setSelected = (id: string) => setSelectedIds(id ? [id] : []);
   const [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [tab, setTab] = useState('overview'), [group, setGroup] = useState(''), [sceneSearch, setSceneSearch] = useState(''), [assetSearch, setAssetSearch] = useState(''), [unplaced, setUnplaced] = useState(false), [results, setResults] = useState<SearchResults>(), [assetOptions, setAssetOptions] = useState<Asset[]>([]), [assetLookup, setAssetLookup] = useState('');
   const [history, setHistory] = useState<History>(), [note, setNote] = useState(''), [kind, setKind] = useState<ComponentKind>('conveyor'), [placing, setPlacing] = useState<ComponentKind | ''>(''), [trace, setTrace] = useState(false), [traceStart, setTraceStart] = useState<{
@@ -38,6 +43,10 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const rememberCamera = (value: CameraState) => { camera.current = value; };
   const canManage = !!context?.canManage && profile === 'administrator' && !readOnly;
   const canEdit = canManage && editingModel;
+  const visibleComponents = useMemo(() => filterComponents(draft?.components ?? [], canEdit ? visibleKinds : componentKinds), [draft?.components, canEdit, visibleKinds]);
+  const selection = useMemo(() => visibleSelection(selectedIds, visibleComponents), [selectedIds, visibleComponents]);
+  const selected = selection.length === 1 ? selection[0] : '';
+  useEffect(() => { if (!canEdit) { setVisibleKinds([...componentKinds]); setSelectedIds(ids => ids.slice(0, 1)); } }, [canEdit]);
   const requestNumber = useRef(0), mounted = useRef(true);
   const load = async () => {
     setLoading(true);
@@ -76,6 +85,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       setDetail(result);
       setDraft({ ...result.scene.content, components: result.scene.content.components.map(c => ({ ...c })) });
       setSelected(componentId);
+      setVisibleKinds([...componentKinds]);
       setEditingModel(editing); setShowGuide(true);
       setFocusRequest(focus && componentId ? { componentId, visit: ++focusVisit.current } : undefined);
       setDirty(false);
@@ -183,6 +193,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       return;
     const component = application.component(componentKind, context.componentCatalog, at);
     update({ ...draft, components: [...draft.components, component] });
+    setVisibleKinds(kinds => kinds.includes(componentKind) ? kinds : [...kinds, componentKind]);
     setSelected(component.id);
     setPlacing('');
   };
@@ -207,6 +218,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       component.rotation = Math.atan2(dy, dx) * 180 / Math.PI;
       component.note = 'Manually traced from the schematic reference; physical dimensions and position pending.';
       update({ ...draft, components: [...draft.components, component] });
+      setVisibleKinds(kinds => kinds.includes('conveyor') ? kinds : [...kinds, 'conveyor']);
       setSelected(component.id);
       setTraceStart(undefined);
       return;
@@ -215,14 +227,29 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       add(point, placing);
   };
   const modify = (component: Component) => {
-    if (draft)
+    if (draft && !pending) {
       update({ ...draft, components: draft.components.map(c => c.id === component.id ? component : c) });
+      if (!visibleKinds.includes(component.kind)) setSelected('');
+    }
+  };
+  const changeFilter = (kinds: ComponentKind[]) => {
+    setVisibleKinds(kinds);
+    setSelectedIds(ids => visibleSelection(ids, filterComponents(draft?.components ?? [], kinds)));
+  };
+  const pickComponent = (id: string, additive = false) => {
+    if (pending || !visibleComponents.some(component => component.id === id)) return;
+    setSelectedIds(ids => selectComponent(visibleSelection(ids, visibleComponents), id, canEdit && additive));
+  };
+  const position = (change: PositionChange) => {
+    if (!draft || !canEdit || pending || !selection.length) return;
+    try { update({ ...draft, components: positionSelection(draft.components, selection, change) }); setError(''); }
+    catch { setError(t('The selection would move outside the schematic limits.')); }
   };
   const component = draft?.components.find(c => c.id === selected);
   const linkedAssets = useMemo(() => [...new Map([...assetOptions, ...(detail?.assets ?? [])].map(a => [a.id, a])).values()], [assetOptions, detail?.assets]);
   const problemAssets = useMemo(() => new Set(detail?.problems.items.map(p => p.assetId) ?? []), [detail?.problems]);
   const visibleScenes = useMemo(() => scenes.filter(s => (!group || s.content.group === group) && (!sceneSearch || [s.content.name, s.content.group].some(v => v.toLowerCase().includes(sceneSearch.toLowerCase())))), [scenes, group, sceneSearch]);
-  const preview = useMemo(() => detail && draft ? { ...detail.scene, content: draft } : undefined, [detail?.scene, draft]);
+  const preview = useMemo(() => detail && draft ? { ...detail.scene, content: { ...draft, components: visibleComponents } } : undefined, [detail?.scene, draft, visibleComponents]);
   const listLabel = tab === 'search' ? t('Asset search') : t('Plant overview');
   const discardLabel = dirty ? ' ' + t('(discard draft)') : '';
   const trail = detail ? [
@@ -263,16 +290,20 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
    {tab === 'search' && <Panel><div className="locator-toolbar"><Field>{t("Registered asset code or name")}<Input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} maxLength={160}/></Field><label><input type="checkbox" checked={unplaced} onChange={e => setUnplaced(e.target.checked)}/>{t("Unplaced assets only")}</label></div><p className="locator-muted">{t("Up to 200 matches. Refine the search to find other assets. An unlinked source symbol is not a registered asset.")}</p><ul className="locator-list">{results?.results.map(r => <li key={r.asset.id}><strong>{r.asset.code}</strong>{t(" \u2014 ")}{r.asset.name}{canManage && onAsset && <Button variant="text" onClick={() => onAsset(r.asset.id)}>{t("Asset record")}</Button>}{!r.placements.length ? <Badge>{t("Placement pending")}</Badge> : r.placements.map(p => <Button key={p.sceneId + ':' + p.componentId} variant="secondary" onClick={() => void open(p.sceneId, p.componentId, false, true)}>{p.sceneName}{t(" / ")}{p.label}{t(" \u2014 ")}{t(p.verification)}</Button>)}</li>)}</ul>{results && !results.results.length && !loading && <p>{t("No registered assets match this selection.")}</p>}</Panel>}
   </>}
   {detail && draft && preview && context && <>
-   <div className="locator-layout"><Panel><SceneViewport scene={preview} reference={context.referenceDimensions.find(r => r.id === draft.referenceId)} selectedId={selected} problemAssetIds={problemAssets} onSelect={setSelected} onPlace={canEdit ? place : undefined} showGuide={canEdit && showGuide} cameraState={recenterCamera(camera.current)} onCameraChange={rememberCamera} focusRequest={focusRequest}/>
+   <div className="locator-layout"><Panel>
+  {canEdit && <ComponentFilters components={draft.components} kinds={visibleKinds} change={changeFilter} selectedCount={selection.length} visibleCount={visibleComponents.length} selectAll={() => setSelectedIds(visibleComponents.map(component => component.id))} clear={() => setSelected('')} pending={pending}/>}
+  <SceneViewport scene={preview} reference={context.referenceDimensions.find(r => r.id === draft.referenceId)} selectedId={selected} selectedIds={canEdit ? selection : undefined} problemAssetIds={problemAssets} onSelect={pickComponent} onPlace={canEdit ? place : undefined} showGuide={canEdit && showGuide} cameraState={recenterCamera(camera.current)} onCameraChange={rememberCamera} focusRequest={focusRequest}/>
   <ul className="locator-legend" aria-label={t('Component colors')}><li><span className="locator-photoelectric-swatch" aria-hidden="true"/>{t('Photoelectric sensor')}</li><li><span className="locator-equipment-swatch" aria-hidden="true"/>{t('Conveyors and motors')}</li></ul>
   {canEdit && <label className="locator-guide-control"><input type="checkbox" checked={showGuide && !!draft.referenceId} onChange={e => setShowGuide(e.target.checked)} disabled={!draft.referenceId}/>{t('Show guide image')}</label>}
   {canEdit && <div className="locator-toolbar"><Field>{t("Component template")}<Select value={kind} onChange={e => setKind(e.target.value as ComponentKind)}>{componentKinds.map(k => <option key={k} value={k}>{componentLabel(k)}</option>)}</Select></Field><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
   {(placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}<Button variant="text" onClick={() => { setPlacing(''); setTrace(false); setTraceStart(undefined); }}>{t("Cancel placement")}</Button></p>}
-  <h2>{t("Components (")}{draft.components.length}{t(")")}</h2><p className="locator-muted">{t("The list is an accessible alternative to selecting objects in 3D.")}</p><ul className="locator-list">{draft.components.map(c => <li key={c.id} className="locator-component-row"><Button variant={selected === c.id ? 'primary' : 'secondary'} aria-pressed={selected === c.id} onClick={() => setSelected(c.id)}>{c.label}{t(" \u2014 ")}{componentLabel(c.kind)}</Button>{c.assetId && problemAssets.has(c.assetId) && <Badge>{t("Reported problem")}</Badge>}<Badge>{t(c.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</Badge></li>)}</ul>
+  <h2>{t("Components (")}{visibleComponents.length}{t(")")}</h2><p className="locator-muted">{t("The list is an accessible alternative to selecting objects in 3D.")}</p><ul className="locator-list">{visibleComponents.map(c => <li key={c.id} className="locator-component-row">{canEdit && <input type="checkbox" aria-label={`${t('Select component')}: ${c.label}`} checked={selection.includes(c.id)} disabled={pending} onChange={() => pickComponent(c.id, true)}/>}<Button variant={selection.includes(c.id) ? 'primary' : 'secondary'} aria-pressed={selection.includes(c.id)} disabled={pending} onClick={event => pickComponent(c.id, event.shiftKey || event.ctrlKey || event.metaKey)}>{c.label}{t(" \u2014 ")}{componentLabel(c.kind)}</Button>{c.assetId && problemAssets.has(c.assetId) && <Badge>{t("Reported problem")}</Badge>}<Badge>{t(c.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</Badge></li>)}</ul>
+  {canEdit && !!draft.components.length && !visibleComponents.length && <p>{t('No components match the selected types.')}</p>}
   {!draft.components.length && <p>{t("No geometry is traced yet. Add components using the reference and keep physical positions pending.")}</p>}
    </Panel><Panel>
   {canEdit && <><Field>{t("Registered asset search")}<Input value={assetLookup} onChange={e => setAssetLookup(e.target.value)} maxLength={160} placeholder={t("Find an exact registered asset")}/></Field>{onCreateAsset && <Button variant="secondary" onClick={onCreateAsset}>{t('Register a new asset')}</Button>}<p className="locator-muted">{t('Reuse the registered equipment identifier and link it to the selected component. Register an identifier only for new equipment.')}</p></>}
-  {component && canEdit ? <><ComponentEditor component={component} assets={linkedAssets} pending={pending} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/><Actions><Button variant="secondary" onClick={() => modify(moveComponent(component, -0.01, 0))}>{t("Move left")}</Button><Button variant="secondary" onClick={() => modify(moveComponent(component, 0.01, 0))}>{t("Move right")}</Button><Button variant="secondary" onClick={() => modify(moveComponent(component, 0, -0.01))}>{t("Move up")}</Button><Button variant="secondary" onClick={() => modify(moveComponent(component, 0, 0.01))}>{t("Move down")}</Button></Actions></> : !component && <p>{t("Select a component to inspect its identity and placement.")}</p>}
+  {canEdit && selection.length > 0 && <SelectionEditor count={selection.length} pending={pending} change={position}/>}
+  {component && canEdit ? <ComponentEditor component={component} assets={linkedAssets} pending={pending} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
   {component && canEdit && <ClassificationHint key={component.id} application={application} assetId={component.assetId} kind={component.kind} disabled={pending} onApply={kind => { modify({...component, kind, verification: 'provisional'}); setNote(previous => previous || 'Reviewed provisional component classification against exact imported source-message evidence.'); }}/>}
   {component && <>{!canEdit && <dl className="locator-identity"><dt>{t('Label')}</dt><dd>{component.label}</dd><dt>{t('Reusable component')}</dt><dd>{componentLabel(component.kind)}</dd><dt>{t('Placement verification')}</dt><dd>{t(component.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</dd>{component.note && <><dt>{t('Survey / mapping evidence')}</dt><dd>{component.note}</dd></>}</dl>}<p>{t("Linked asset: ")}{linkedAssets.find(a => a.id === component.assetId)?.code || t('Unlinked schematic component')}</p>{component.assetId && canManage && onAsset && <Button variant="secondary" onClick={() => onAsset(component.assetId)}>{t("Open asset record")}</Button>}<h3>{t("Reported problems")}</h3><div className="locator-problems">{detail.problems.items.filter(p => p.assetId === component.assetId).map(p => <div className="locator-problem" key={p.kind + ':' + p.id}>{onProblem ? <Button variant="text" onClick={() => onProblem(p.kind, p.id)}>{p.title}</Button> : <strong>{p.title}</strong>}<p className="locator-muted">{t(p.kind)}{t(" \u00B7 ")}{t(p.status)}{t(" \u00B7 ")}{p.recordedAt}</p></div>)}</div>{!detail.problems.items.some(p => p.assetId === component.assetId) && <p className="locator-muted">{t("No reported problem in the available source evidence. This does not establish equipment health.")}</p>}</>}
   {detail.problems.coverage.map(c => <p key={t(c.kind)} className="locator-muted">{t(c.kind)}{t(" evidence: ")}{t(c.status)}</p>)}

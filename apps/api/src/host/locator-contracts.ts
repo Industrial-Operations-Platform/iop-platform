@@ -12,7 +12,7 @@ export class LocatorComponentDto {
   x!: number;
   @ApiProperty({ minimum: 0, maximum: 1 })
   y!: number;
-  @ApiProperty({ nullable: true, type: Number, description: 'Unknown until surveyed; normalized elevation, never metric height.' })
+  @ApiProperty({ nullable: true, type: Number, minimum: -1, maximum: 1, description: 'Schematic elevation relative to the reference plane; negative values are below it. Null means unknown; never metric height.' })
   elevation!: number | null;
   @ApiProperty()
   rotation!: number;
