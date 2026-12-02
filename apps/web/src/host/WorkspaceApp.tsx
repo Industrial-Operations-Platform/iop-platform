@@ -1,3 +1,4 @@
+import { hitlisteEquipmentInterpreter } from "../features/analysis/adapters/hitliste/sit-designation";
 import type {AssetDomainApplication} from "../features/assets-domain/application/domain";
 import {AssetDomainWorkspace} from "../features/assets-domain/adapters/react/AssetDomainWorkspace";
 import type {OperationalOverviewApplication} from "../features/operational-overview/application/overview";
@@ -161,7 +162,7 @@ export function WorkspaceApp({
     [pending, setPending] = useState(false),
     [connectionAttempt, setConnectionAttempt] = useState(0);
   const analysis = useMemo(
-    () => new AnalysisWorkspace(application.gateway),
+    () => new AnalysisWorkspace(application.gateway, undefined, hitlisteEquipmentInterpreter(context?.scope)),
     [application, context, preview?.profile],
   );
   // Each new authenticated session starts with its destinations visible.

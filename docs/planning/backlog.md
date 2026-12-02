@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Owner-requested equipment family analysis
+
+| Task context | Status |
+| --- | --- |
+| [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; publication through develop to origin and Railway activation approved |
+
 ## Owner-requested same-date import replacement
 
 | Task context | Status |

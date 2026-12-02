@@ -38,6 +38,66 @@ For an installation with imports from May through September:
 Eligible imported days with no matching alarms count as zero; missing dates and
 excluded weekdays do not count. Details show the historical coverage and date range.
 
+## Find equipment by code or shared prefix
+
+**Find equipment** searches imported identifiers across the authorized source
+history. Mark several checkboxes manually, or enter the shared start of their
+codes and use **Select prefix**. Prefix matching is literal and case insensitive;
+it includes only codes starting with that text. You can unmark individual results.
+
+The first marked item fixes its exact Halle / Bereich. If the same prefix occurs
+in several locations, mark one item in the intended location before selecting
+the prefix. Other locations are disabled until the selection is cleared. Codes
+stay selected while searching for additional sensors or motors; expand the
+selection summary to inspect or remove them.
+
+Select up to 100 equipment items. Search returns at most 100 tuples; when more
+exist, narrow the code before using prefix selection so the family is complete.
+**Open analysis** applies the selected exact codes to **Daily / monthly**, retaining
+the selected months and replacing other dimension filters. Multiple codes in the
+same location use the focused family view below; one code uses the single-equipment
+view. Closing the dialog discards the draft. Prefix selection does not register a physical location
+or create asset relationships.
+
+## Equipment family analysis
+
+Selecting several equipment codes in one exact Halle / Bereich opens **Equipment
+family detail** within Daily / monthly. It shows combined frequency/alarm minutes,
+daily averages, the weighted minutes-per-occurrence ratio, equipment with activity
+and active imported days. Every selected member appears in the contribution table
+with its frequency, alarm minutes, share of both joint totals and weighted ratio;
+members with no matching activity remain visible with zero measures.
+
+Use **Inspect period** to inspect all selected months, one selected month or an
+eligible imported reporting day. Joint totals and individual contributions switch
+together, keeping all other filters and the same report revision. The monthly and
+daily joint tables also open a month/day directly. A member code opens its existing
+single-equipment detail for that inspected period. Activity highlights identify
+the largest alarm-time contributor, most frequent member, daily peaks and latest
+activity. The shared trend plots joint frequency and accumulated alarm minutes.
+
+Individual totals come from a complete server report grouped by the selected codes,
+not source-row pages or top-ten chart series. Missing imports and excluded days
+remain absent; eligible imported dates with no matching alarms count as zero.
+Overlapping component alarms are added, so these sums describe recorded alarm
+activity and cannot establish elapsed disruption or downtime for the whole zone.
+
+For the explicitly configured Hitliste sources, the [supplied designation
+reference](equipment-designations.md) interprets installation, place, component
+class/reference, connection and documented cabinet/terminal categories. Search
+results display this evidence. Mark an equipment item and use **Select same place**
+to retrieve its complete exact installation/place family in that Halle / Bereich,
+including dot/underscore variants. The original identifiers remain unchanged.
+Incomplete lookups and families above 100 codes require manual refinement.
+
+The family view can summarise complete member totals by place, component class or
+component reference. Connection variants share a descriptive component reference
+but remain separate additive source codes. The grouping choice stays selected
+while inspecting another day/month. Individual rows show class and place; opening
+one row shows the parsed details. A `B` label retains the manual's broad
+photoelectric/proximity/PPI meaning. Unknown or unconfigured conventions stay
+unclassified; these suggestions do not register or physically verify equipment.
+
 ## One equipment identifier
 
 On **Data Analysis → Daily / monthly**, selecting exactly one

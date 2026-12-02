@@ -1,11 +1,43 @@
 import { AnalysisReportCache, reportKey } from "../src/features/analysis/application/report-cache";
 import { AnalysisWorkspace, type AnalysisGateway } from "../src/features/analysis/application/workspace";
 import type { Availability, Report, ReportRequest } from "../src/features/analysis/domain/models";
+import { familyReport, familySelection } from "./fixtures/equipment-family";
 
 const selection: ReportRequest = {
   from: "2026-07-01", toExclusive: "2026-08-01", dimension: "area",
   period: "day", metric: "frequency", filters: {},
 };
+
+test("family breakdown and daily observations share one pinned, cached complete equipment report", async () => {
+  const report = jest.fn(async (selection: ReportRequest) => familyReport(selection));
+  const app = new AnalysisWorkspace({ report } as unknown as AnalysisGateway);
+  const request = { ...familySelection, period: "month" as const };
+  const result = await app.report(request);
+  expect(result.equipmentBreakdown?.map(row => row.key)).toEqual(["=ZONE-S1", "=ZONE-M1"]);
+  expect(result.dailyTimeline).toHaveLength(3);
+  expect(report.mock.calls[1][0]).toMatchObject({ dimension: "equipment", period: "day", revision: "r1" });
+  expect(app.cachedReport(request)).toEqual(result);
+  expect(await app.report(request)).toEqual(result);
+  expect(report).toHaveBeenCalledTimes(2);
+  app.invalidateReports();
+  expect(app.cachedReport(request)).toBeUndefined();
+});
+
+test("family breakdown fails closed on revision mismatch or incomplete groups and reuses daily equipment grouping", async () => {
+  const report = jest.fn(async (selection: ReportRequest) => familyReport(selection));
+  const app = new AnalysisWorkspace({ report } as unknown as AnalysisGateway);
+  report.mockImplementationOnce(async request => familyReport(request));
+  report.mockImplementationOnce(async request => familyReport(request, "r2"));
+  expect((await app.report(familySelection)).equipmentBreakdown).toBeUndefined();
+  app.invalidateReports();
+  const grouped = { ...familySelection, dimension: "equipment" as const };
+  const result = await app.report(grouped);
+  expect(result.equipmentBreakdown).toHaveLength(2);
+  expect(report).toHaveBeenCalledTimes(3);
+  app.invalidateReports();
+  report.mockImplementationOnce(async request => ({ ...familyReport(request), groups: [], groupCount: 2 }));
+  expect((await app.report(grouped)).equipmentBreakdown).toBeUndefined();
+});
 
 function result(request = selection, revision = "r1"): Report {
   return {
