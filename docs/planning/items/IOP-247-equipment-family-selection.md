@@ -1,6 +1,6 @@
 # IOP-247 — Equipment family selection and focused analysis
 
-Status: Completed; family selection, analysis and source interpretation validated locally, publication pending
+Status: Completed; family selection, analysis and source interpretation validated locally, publication approved
 
 The owner requests multiple selection in **Find equipment** so related sensors
 and motors in the same place can be analysed together, either picked manually
@@ -52,5 +52,6 @@ and existing exact set-based reporting filters; no new persistence or API shape.
 Selection implementation: [plan](../completed/IOP-247-equipment-family-selection-plan.md).
 Focused family analysis: [plan](../completed/IOP-247-equipment-family-analysis-plan.md).
 Designation interpretation: [plan](../completed/IOP-247-equipment-designations-plan.md).
-Real PostgreSQL regression awaits a container-enabled publication CI run; no
-merge, remote publication or Railway activation has been authorized.
+On 2026-12-02 the owner approved merging the story into develop, pushing both refs
+to origin and Railway activation. [Publication plan](../active/IOP-247-publication-plan.md)
+tracks complete CI (including the pending PostgreSQL regression) and live evidence.
