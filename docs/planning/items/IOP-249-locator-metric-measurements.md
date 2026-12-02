@@ -1,7 +1,7 @@
 # IOP-249 — Metric references and component measurements
 
 Status: In progress for drawing-frame calibration; metric controls and the
-approximate-width follow-up are complete locally, with integration/publication approved.
+approximate-width follow-up are integrated into develop and published to origin.
 Authorized by the owner's 2026-12-02 request for consistent
 Locator measurements in metres, displaying centimetres below 0.4 m, following
 the conveyor resizing discussion.
@@ -60,5 +60,5 @@ The complete drawing/frame or equivalent crop-to-sheet mapping is pending.
 [Active calibration execution](../active/IOP-249-drawing-frame-calibration-plan.md).
 
 On 2026-12-02 the owner approved the pending story/develop publication sequence.
-[Publication execution](../active/IOP-249-publication-plan.md). The remaining
+[Verified publication](../completed/IOP-249-publication-plan.md). The remaining
 drawing-frame input and validation stay open independently of code publication.

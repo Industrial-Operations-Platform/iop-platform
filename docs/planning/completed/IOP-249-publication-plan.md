@@ -1,6 +1,6 @@
 # IOP-249 — Approved integration and publication
 
-In progress. On 2026-12-02 the owner affirmatively approved the pending publication
+Completed on 2026-12-02. The owner affirmatively approved the pending publication
 request and asked to merge all current IOP-249 work into develop. Under the
 [ADR-0008 publication convention](../../architecture/adr/ADR-0008-story-branches.md),
 this includes merging `feature/IOP-249-locator-metric-measurements` into `develop`
@@ -9,7 +9,7 @@ and pushing both branches to `origin`.
 [Permanent scope](../items/IOP-249-locator-metric-measurements.md),
 [metric implementation](../completed/IOP-249-locator-metric-measurements-plan.md),
 [width-reference implementation](../completed/IOP-249-conveyor-width-estimate-plan.md)
-and [pending drawing calibration](IOP-249-drawing-frame-calibration-plan.md).
+and [pending drawing calibration](../active/IOP-249-drawing-frame-calibration-plan.md).
 
 ## Steps and validation
 
@@ -31,3 +31,20 @@ plan. Check links, IDs/statuses and whitespace. Keep IOP-249 In progress for the
 missing complete drawing/frame mapping; publication does not finish calibration.
 Preserve other stories, private data/configuration and review branches. No branch
 deletion, force push, stage/master promotion or manual deployment is included.
+
+## Publication evidence
+
+Fetch confirmed develop parity at `9d74d48`. Authorization commit `9bffd4c`
+merged without conflicts as develop `6569545`. The resulting tree equals the
+story tree and retains all three requested increments (`2d1a4b5`, `e2b50a2`,
+`c553ee2`). Application inputs are identical to validated `e2b50a2`, so its API
+581/web 441/browser 20 results remain applicable; publication adds only planning
+evidence and does not require repeating unchanged implementation tests.
+
+The atomic push succeeded. Independent `git ls-remote` confirmed story `9bffd4c`
+and develop `6569545` on origin. Item/backlog now reflect published metric support;
+the A0/frame calibration execution remains active and the parent stays In progress.
+The documentation closure is committed, integrated and pushed under this same
+authorization, with final hashes/parity and tree status reported to the owner.
+Existing CI/deployment automation may run; no hosted build or live-version success
+is inferred from Git publication and no manual deployment was performed.
