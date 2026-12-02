@@ -21,6 +21,8 @@ test('model upgrade preserves manual labels, positions, notes, links, survey and
   }
   const surveyed = scene(); surveyed.content.surveyNote = 'Survey in progress';
   expect(modelState(surveyed, candidate)).toBe('manual-edits-preserved');
+  const scaled = scene(); scaled.content.widthMeters = 15;
+  expect(modelState(scaled, candidate)).toBe('manual-edits-preserved');
   const cleared = scene(); cleared.content.components = []; cleared.revision = 2;
   expect(modelState(cleared, candidate)).toBe('manual-edits-preserved');
   cleared.revision = 1; expect(modelState(cleared, candidate)).toBe('ready');

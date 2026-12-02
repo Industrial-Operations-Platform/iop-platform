@@ -81,6 +81,21 @@ provenance and require an explicit draft edit. Storage remains bounded to 250 sc
 1 MiB per snapshot and 16 MiB across current site scenes; projected over-budget
 writes are rejected before any scene, revision, placement or Audit change.
 
+[IOP-249](../planning/items/IOP-249-locator-metric-measurements.md) adds optional
+revision-bound `widthMeters` metadata for an explicitly supplied full scene width.
+Normalized component fields and old snapshots retain their meanings. The web
+converts all axes uniformly in rendered space and displays m/cm; no source image
+implicitly establishes scale. Same-reference saves from older clients preserve
+omitted scale metadata; explicit null clears it. Scale changes keep geometry and
+links while resetting calibration/placement verification to provisional. The
+existing JSON snapshot store and optimistic revision boundary own persistence.
+Optional `scaleEstimate` provenance records the assumed transverse belt width and
+reference component identity. Scoped private measurement configuration can supply
+an approximate belt width for previewing otherwise unscaled, unsurveyed scenes;
+no plant width is a generic default. Saving uses the existing immutable scene
+revision; estimated calibration and placements remain provisional. Explicit scales,
+explicit clearing and surveyed geometry are preserved by automatic estimation.
+
 ## Event normalization and analytical integrity
 
 Preserve RAW input and provenance before canonicalization. Validate required

@@ -45,6 +45,21 @@ export class PrivateReferences implements References {
       throw new LocatorError('locator_reference_unavailable');
     }
   }
+  async assumedConveyorWidthMeters(): Promise<number | undefined> {
+    try {
+      const path = join(this.directory, 'measurements.json'), info = await lstat(path);
+      const actual = await realpath(path), directory = await realpath(this.directory);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 4096 || !actual.startsWith(directory + sep)) throw new Error();
+      const value = JSON.parse(await readFile(path, 'utf8'));
+      if (value.version !== 1 || value.organizationId !== this.scope.organizationId || value.siteId !== this.scope.siteId ||
+        Object.keys(value).sort().join(',') !== 'assumedConveyorWidthMeters,organizationId,siteId,version' ||
+        typeof value.assumedConveyorWidthMeters !== 'number' || !Number.isFinite(value.assumedConveyorWidthMeters) || value.assumedConveyorWidthMeters < .01 || value.assumedConveyorWidthMeters > 10) throw new Error();
+      return value.assumedConveyorWidthMeters;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      throw new LocatorError('locator_reference_unavailable');
+    }
+  }
   async components(id: string): Promise<Component[]> {
     try {
       const path = join(this.directory, 'traces.json'), info = await lstat(path);

@@ -16,6 +16,7 @@ export interface Store {
   run<T>(actor: string, permission: 'locator.read' | 'locator.manage', work: (tx: Transaction) => Promise<T>): Promise<T>;
 }
 export interface References {
+  assumedConveyorWidthMeters?(): Promise<number | undefined>;
   list(): Promise<Reference[]>;
   bytes(id: string): Promise<Uint8Array>;
   components(id: string): Promise<Component[]>;
@@ -29,7 +30,9 @@ export class Locator {
   context(actor: string) {
     return this.store.run(actor, 'locator.read', async (tx) => {
       const references = await this.references.list();
+      const assumedConveyorWidthMeters = await this.references.assumedConveyorWidthMeters?.();
       return {
+        ...(assumedConveyorWidthMeters !== undefined ? { assumedConveyorWidthMeters } : {}),
         canManage: tx.canManage,
         references: tx.canManage ? references : [],
         referenceDimensions: references.filter(reference => reference.kind === 'schematic').map(({ id, width, height }) => ({ id, width, height })),
@@ -71,6 +74,21 @@ export class Locator {
         throw new LocatorError('locator_conflict');
       if (previous && previous.content.referenceId !== content.referenceId && content.components.length)
         throw new LocatorError('invalid_locator');
+      // An older client omits optional scale metadata; omission does not clear it.
+      if (previous && previous.content.referenceId === content.referenceId && content.widthMeters === undefined && previous.content.widthMeters !== undefined)
+        content.widthMeters = previous.content.widthMeters;
+      if (content.scaleEstimate === undefined && previous?.content.scaleEstimate !== undefined) {
+        content.scaleEstimate = previous.content.referenceId === content.referenceId && previous.content.widthMeters === content.widthMeters ? previous.content.scaleEstimate : null;
+      }
+      if (content.scaleEstimate && content.widthMeters == null) throw new LocatorError('invalid_locator');
+      if (content.scaleEstimate) {
+        content.calibration = 'pending';
+        content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
+      }
+      if ((previous?.content.widthMeters ?? null) !== (content.widthMeters ?? null)) {
+        content.calibration = 'pending';
+        content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
+      }
       if (content.referenceId && !(await this.references.list()).some(r => r.id === content.referenceId && r.kind === 'schematic'))
         throw new LocatorError('invalid_locator');
       for (const assetId of new Set(content.components.map(c => c.assetId).filter(Boolean))) {

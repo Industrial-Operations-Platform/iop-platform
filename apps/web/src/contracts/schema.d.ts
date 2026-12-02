@@ -2295,6 +2295,8 @@ export interface components {
             height: number;
         };
         LocatorContextDto: {
+            /** @description Scoped operator assumption for approximate scene scale, in metres. No global default is inferred. */
+            assumedConveyorWidthMeters?: number;
             canManage: boolean;
             references: components["schemas"]["LocatorReferenceDto"][];
             referenceDimensions: components["schemas"]["LocatorReferenceDimensionsDto"][];
@@ -2307,6 +2309,12 @@ export interface components {
         LocatorQueryDto: {
             search: string;
             group: string;
+        };
+        LocatorScaleEstimateDto: {
+            /** @description Assumed transverse conveyor width in metres, not a surveyed measurement. */
+            referenceWidthMeters: number;
+            /** @description Identity of the straight conveyor used as the proportional reference. */
+            referenceComponentId: string;
         };
         LocatorComponentDto: {
             id: string;
@@ -2327,6 +2335,10 @@ export interface components {
             note: string;
         };
         LocatorContentDto: {
+            /** @description Provenance for an approximate scale. Estimated dimensions and placements remain provisional. */
+            scaleEstimate?: components["schemas"]["LocatorScaleEstimateDto"] | null;
+            /** @description Full scene/reference width in metres, supplied explicitly for a uniform metric scale. Omit to preserve existing scale on the same reference; null clears it. Normalized component fields keep their existing meaning. */
+            widthMeters?: number | null;
             name: string;
             group: string;
             locationId: string;

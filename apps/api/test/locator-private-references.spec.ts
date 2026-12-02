@@ -22,3 +22,22 @@ test('tampered PNGs and symlink replacements cannot be served', async () => {
   await expect(catalog.bytes('../outside')).rejects.toMatchObject({ code: 'locator_missing' });
 });
 test('private traces admit only provisional unlinked geometry with unknown elevation', async () => { const f = await fixture(), catalog = new PrivateReferences(root, { organizationId: 'org', siteId: 'site' }), component = demonstration().components[0]; const write = async (c: unknown) => writeFile(join(f.directory, 'traces.json'), JSON.stringify({ version: 1, organizationId: 'org', siteId: 'site', scenes: [{ referenceId: f.sha256, components: [c] }] })); await write(component); expect(await catalog.components(f.sha256)).toEqual([component]); await write({ ...component, assetId: 'inferred-asset' }); await expect(catalog.components(f.sha256)).rejects.toMatchObject({ code: 'locator_reference_unavailable' }); await write({ ...component, elevation: 0.2 }); await expect(catalog.components(f.sha256)).rejects.toMatchObject({ code: 'locator_reference_unavailable' }); });
+
+test('an optional measurement assumption is scoped, bounded and cannot expose foreign or linked files', async () => {
+  const f = await fixture(), catalog = new PrivateReferences(root, { organizationId: 'org', siteId: 'site' }), file = join(f.directory, 'measurements.json');
+  expect(await catalog.assumedConveyorWidthMeters()).toBeUndefined();
+  const input = { version: 1, organizationId: 'org', siteId: 'site', assumedConveyorWidthMeters: .52 };
+  await writeFile(file, JSON.stringify(input));
+  expect(await catalog.assumedConveyorWidthMeters()).toBe(.52);
+  for (const invalid of [{ ...input, organizationId: 'foreign' }, { ...input, assumedConveyorWidthMeters: 0 }, { ...input, assumedConveyorWidthMeters: 11 }, { ...input, extra: true }]) {
+    await writeFile(file, JSON.stringify(invalid));
+    await expect(catalog.assumedConveyorWidthMeters()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  }
+  await writeFile(file, ' '.repeat(4097));
+  await expect(catalog.assumedConveyorWidthMeters()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  if (process.platform !== 'win32') {
+    await rm(file); const outside = join(root, 'measurement-outside.json');
+    await writeFile(outside, JSON.stringify(input)); await symlink(outside, file);
+    await expect(catalog.assumedConveyorWidthMeters()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  }
+});

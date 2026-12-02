@@ -28,6 +28,60 @@ async function editMultiple() {
   return { ...fixture, view, components };
 }
 
+test('a real reference enables metric dimensions and invalid edits cannot save a revision', async () => {
+  const { gateway } = await editMultiple();
+  fireEvent.click(screen.getByRole('button', { name: 'Belt — conveyor' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Known component length' }), { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply metric scale' }));
+  expect(screen.getByRole('spinbutton', { name: 'Length' })).toHaveValue(3);
+  expect(screen.getByRole('combobox', { name: 'Height Unit' })).toHaveValue('m');
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Known component reference' } });
+  const length = screen.getByRole('spinbutton', { name: 'Length' });
+  fireEvent.change(length, { target: { value: '-2' } });
+  expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeDisabled();
+  expect(gateway.save).not.toHaveBeenCalled();
+  fireEvent.change(length, { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(1));
+  const saved = jest.mocked(gateway.save).mock.calls[0][0].content;
+  expect(saved.widthMeters).toBe(150);
+  expect(saved.components.find(component => component.id === 'belt')!.width).toBeCloseTo(2 / 150);
+  expect(saved.components.find(component => component.id === 'motor-a')!.verification).toBe('provisional');
+});
+
+test('readers inspect persisted metric measurements without scale or dimension editing controls', async () => {
+  const { application, gateway } = harness(false), detail = await gateway.detail(scene.id);
+  jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, widthMeters: 10 } } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id} readOnly/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Source sensor A — sensor' }));
+  for (const measurement of ['20 cm', '10 cm', '12 cm']) expect(screen.getByText(measurement)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Apply metric scale' })).toBeNull();
+  expect(screen.queryByRole('spinbutton', { name: 'Length' })).toBeNull();
+  expect(gateway.save).not.toHaveBeenCalled();
+});
+
+test('a scoped assumed belt width shows estimated units immediately and a normal revision persists their provenance', async () => {
+  const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
+  const belt: Component = { ...component, id: 'belt-reference', kind: 'conveyor', label: 'Reference belt', width: .2, depth: .04, height: .02, rotation: 90 };
+  jest.mocked(gateway.context).mockResolvedValue({ ...context, assumedConveyorWidthMeters: .52 });
+  jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, components: [belt] } } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Reference belt — conveyor' }));
+  expect(screen.getByText(/Estimated dimensions — assumed belt width:/)).toBeInTheDocument();
+  expect(screen.getByText('5.2 m')).toBeInTheDocument();
+  expect(screen.getByText('15.6 cm')).toBeInTheDocument();
+  expect(gateway.save).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  expect(screen.getByRole('spinbutton', { name: 'Assumed belt width' })).toHaveValue(.52);
+  fireEvent.click(screen.getByRole('button', { name: 'Apply metric scale' }));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Estimate dimensions from an approximate belt width' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(1));
+  const saved = jest.mocked(gateway.save).mock.calls[0][0].content;
+  expect(saved).toMatchObject({ widthMeters: 26, scaleEstimate: { referenceWidthMeters: .52, referenceComponentId: belt.id } });
+  expect(saved.components).toEqual([belt]);
+});
+
 test('filter unions and checkboxes select visible components, and a filtered save retains the whole scene', async () => {
   const { gateway } = await editMultiple();
   fireEvent.click(screen.getByRole('button', { name: 'Show only: motor' }));

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import type { Save, Scene } from "../src/features/asset-locator/domain/models";
 
-async function installLocatorFixture(page: Page, canManage: boolean, appearance: 'light' | 'dark' = 'light', language: 'en' | 'de' = 'en') {
+async function installLocatorFixture(page: Page, canManage: boolean, appearance: 'light' | 'dark' = 'light', language: 'en' | 'de' = 'en', assumedConveyorWidthMeters?: number) {
   const base = await installDesktopConsistencyFixture(page);
   const referenceRequests: string[] = [], searches: unknown[] = [];
   const saves: Save[] = [];
@@ -25,7 +25,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       return route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64") });
     }
     const input = route.request().postDataJSON();
-    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
+    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) return route.fulfill({ json: { scene: scenes.find(scene => scene.id === input.id), assets: [], problems: { items: [], coverage: [] } } });
     if (path.endsWith("/save")) {
@@ -48,6 +48,79 @@ for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator estimates dimensions from a scoped 52 cm belt width on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language, .52);
+    const main = page.getByRole('main'), de = scenario.language === 'de';
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
+    await expect(main.locator('.locator-identity').first()).toContainText('5.2 m');
+    await expect(main.locator('.locator-identity').first()).toContainText('0.52 m');
+    await expect(main.locator('.locator-identity').first()).toContainText('15.6 cm');
+    await expect(main.getByText(de ? /Geschätzte Maße — angenommene Bandbreite:/ : /Estimated dimensions — assumed belt width:/)).toBeVisible();
+    expect(fixture.saves).toHaveLength(0);
+    await button('Edit model', 'Modell bearbeiten').click();
+    await expect(main.getByRole('spinbutton', { name: de ? 'Angenommene Bandbreite' : 'Assumed belt width', exact: true })).toHaveValue('0.52');
+    await expect(main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true })).toHaveValue('5.2');
+    await button('Apply metric scale', 'Maßstab anwenden').click();
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Estimate dimensions from an assumed 52 cm belt width');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.widthMeters).toBe(26);
+    expect(fixture.saves[0].content.scaleEstimate).toEqual({ referenceWidthMeters: .52, referenceComponentId: 'conveyor-a' });
+    expect(fixture.saves[0].content.components.find(component => component.id === 'conveyor-a')).toMatchObject({ width: .2, depth: .04, height: .02, x: .6, y: .6 });
+    await expect(main.getByRole('button', { name: de ? 'Bearbeitung beenden' : 'Finish editing', exact: true })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('locator-assumed-belt-width.png'), fullPage: true });
+    expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
+  test(`Locator metric reference gives consistent m and cm dimensions on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('spinbutton', { name: de ? 'Bekannte Komponentenlänge' : 'Known component length', exact: true }).fill('3');
+    await button('Apply metric scale', 'Maßstab anwenden').click();
+    const length = main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true });
+    const lengthUnit = main.getByRole('combobox', { name: de ? 'Länge Einheit' : 'Length Unit', exact: true });
+    await expect(length).toHaveValue('3'); await expect(lengthUnit).toHaveValue('m');
+    await expect(main.getByRole('spinbutton', { name: de ? 'Breite' : 'Width', exact: true })).toHaveValue('30');
+    await expect(main.getByRole('combobox', { name: de ? 'Breite Einheit' : 'Width Unit', exact: true })).toHaveValue('cm');
+    await expect(main.getByRole('spinbutton', { name: de ? 'Höhe' : 'Height', exact: true })).toHaveValue('9');
+    await expect(main.locator('.locator-measurement-reference')).toContainText('15 m');
+    await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
+    await button('Top view', 'Draufsicht').click();
+    await page.screenshot({ path: info.outputPath('locator-metric-reference.png'), fullPage: true });
+    await length.fill('.35'); await expect(lengthUnit).toHaveValue('m');
+    await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
+    await expect(length).toHaveValue('35'); await expect(lengthUnit).toHaveValue('cm');
+    await length.fill('40'); await button('Move right', 'Nach rechts verschieben').click();
+    await expect(length).toHaveValue('0.4'); await expect(lengthUnit).toHaveValue('m');
+    await button('Move down', 'Nach unten verschieben').click();
+    await button('Move higher', 'Höher verschieben').click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Set a known 3 m reference and edit metric dimensions');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    const saved = fixture.saves[0].content;
+    expect(saved.widthMeters).toBe(15); expect(saved.components).toHaveLength(7);
+    const belt = saved.components.find(component => component.id === 'conveyor-a')!;
+    expect(belt.width * 15).toBeCloseTo(.4, 10);
+    expect((belt.x - .6) * 15).toBeCloseTo(.01, 10);
+    expect((belt.y - .6) * 7.5).toBeCloseTo(.01, 10);
+    expect(belt.elevation! * 4.5).toBeCloseTo(.01, 10);
+    await button('Finish editing', 'Bearbeitung beenden').click();
+    for (const value of ['0.4 m', '30 cm', '9 cm']) await expect(main.locator('.locator-identity').first()).toContainText(value);
+    await expect(button('Apply metric scale', 'Maßstab anwenden')).toHaveCount(0);
+    expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
+  });
+
   test(`Locator component editing filters and positions motors below belts on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
