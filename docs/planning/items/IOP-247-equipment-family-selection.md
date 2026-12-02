@@ -1,6 +1,6 @@
 # IOP-247 — Equipment family selection and focused analysis
 
-Status: Completed; family selection, analysis and source interpretation validated locally, publication approved
+Status: Completed; published through develop and verified on Railway
 
 The owner requests multiple selection in **Find equipment** so related sensors
 and motors in the same place can be analysed together, either picked manually
@@ -53,5 +53,6 @@ Selection implementation: [plan](../completed/IOP-247-equipment-family-selection
 Focused family analysis: [plan](../completed/IOP-247-equipment-family-analysis-plan.md).
 Designation interpretation: [plan](../completed/IOP-247-equipment-designations-plan.md).
 On 2026-12-02 the owner approved merging the story into develop, pushing both refs
-to origin and Railway activation. [Publication plan](../active/IOP-247-publication-plan.md)
-tracks complete CI (including the pending PostgreSQL regression) and live evidence.
+to origin and Railway activation. [Publication evidence](../completed/IOP-247-publication-plan.md)
+records successful complete CI, the real PostgreSQL regression, exact live revision
+`050b2bb`, 12 hosted synthetic browser scenarios and unchanged remote data counts.
