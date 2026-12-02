@@ -1,6 +1,7 @@
 # IOP-248 — Filter, select and position Locator components
 
-Status: Completed locally; publication approved. Authorized by the owner's 2026-12-02 request to isolate
+Status: Completed; integrated into develop and published to origin. Authorized by
+the owner's 2026-12-02 request to isolate
 motors, conveyors, photoelectric sensors or combinations during model editing,
 select one or several components or all matches, and position motors below belts
 while viewing the model from underneath.
@@ -30,4 +31,4 @@ survey claims, private model activation or deployment is included.
 
 The owner approved merging `feature/IOP-248-locator-component-editing` into
 `develop` and pushing both branches to `origin` on 2026-12-02.
-[Publication execution](../active/IOP-248-publication-plan.md).
+[Verified publication](../completed/IOP-248-publication-plan.md).
