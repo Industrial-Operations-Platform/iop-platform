@@ -6190,6 +6190,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "roller-conveyor",
               "curve",
               "s-curve",
               "junction",
@@ -6319,6 +6320,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "roller-conveyor",
               "curve",
               "s-curve",
               "junction",

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { Component, Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
+import { addRollerConveyor } from './roller-conveyor';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -49,7 +50,10 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const frame = new THREE.MeshStandardMaterial({ color: palette.muted, roughness: 0.85 });
   const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
-  if (component.kind === 'curve') {
+  if (component.kind === 'roller-conveyor') {
+    addRollerConveyor(group, w, d, h, material, palette);
+  }
+  else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii
     // preserve the traced image's aspect ratio and the full configured extent.
     const band = Math.min(w, d) * 0.5, shape = new THREE.Shape();
@@ -108,15 +112,27 @@ export function componentGeometry(component: Component, palette: Identity, atten
     box(w * 0.3, h * 0.25, d * 0.35, 0, radius, 0);
   }
   else if (component.kind === 'photoelectric-sensor') {
-    const post = Math.min(w * 0.15, d);
-    for (const x of [-w * 0.43, w * 0.43]) {
-      box(post, h, d, x);
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(Math.max(post * 0.3, 0.025), 10, 6), new THREE.MeshStandardMaterial({ color: palette.onPrimary }));
-      lens.position.set(x, h * 0.15, 0);
+    const bodyWidth = w * .14, lensDepth = Math.min(w * .025, d * .12);
+    const lensGeometry = new THREE.CylinderGeometry(Math.min(d, h) * .27, Math.min(d, h) * .27, lensDepth, 16).rotateZ(Math.PI / 2);
+    const lensMaterial = new THREE.MeshStandardMaterial({ color: palette.onPrimary });
+    for (const side of [-1, 1]) {
+      const body = box(bodyWidth, h, d, side * (w - bodyWidth) / 2);
+      body.name = side === -1 ? 'emitter' : 'receiver';
+      const lens = new THREE.Mesh(lensGeometry, lensMaterial);
+      lens.name = side === -1 ? 'emitter-lens' : 'receiver-lens';
+      lens.position.set(side * (w / 2 - bodyWidth - lensDepth / 2), h * .15, 0);
       group.add(lens);
     }
-    // An illustrative optical path identifies the component; it is not a live beam state.
-    box(w * 0.72, Math.max(h * 0.08, 0.02), Math.max(d * 0.15, 0.02), 0, h * 0.15);
+    // This thin dashed optical path is illustrative, never a live sensor state.
+    const end = w / 2 - bodyWidth - lensDepth, length = end * 2;
+    const optical = new THREE.LineDashedMaterial({ color, dashSize: length / 24, gapSize: length / 48 });
+    optical.userData.selectionBaseColor = componentColor(component.kind, palette, attention);
+    const beam = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-end, h * .15, 0), new THREE.Vector3(end, h * .15, 0)
+    ]), optical);
+    beam.name = 'optical-path';
+    beam.computeLineDistances();
+    group.add(beam);
   }
   else if (component.kind === 'sensor' || component.kind === 'scanner') {
     const body = new THREE.Mesh(new THREE.CylinderGeometry(w / 2, w / 2, h, 12), material);

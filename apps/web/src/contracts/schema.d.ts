@@ -2289,7 +2289,7 @@ export interface components {
         };
         LocatorTemplateDto: {
             /** @enum {string} */
-            kind: "conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "roller-conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
             width: number;
             depth: number;
             height: number;
@@ -2319,7 +2319,7 @@ export interface components {
         LocatorComponentDto: {
             id: string;
             /** @enum {string} */
-            kind: "conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "roller-conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
             label: string;
             x: number;
             y: number;

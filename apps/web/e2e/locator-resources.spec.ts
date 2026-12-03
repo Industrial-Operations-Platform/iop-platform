@@ -25,7 +25,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       return route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64") });
     }
     const input = route.request().postDataJSON();
-    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
+    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }, { kind: "roller-conveyor", width: .25, depth: .035, height: .025 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) return route.fulfill({ json: { scene: scenes.find(scene => scene.id === input.id), assets: [], problems: { items: [], coverage: [] } } });
     if (path.endsWith("/save")) {
@@ -41,13 +41,63 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
   await page.addInitScript(value => { localStorage.setItem("iop.language", value.language); localStorage.setItem("iop.appearance", value.appearance); }, { appearance, language });
   await page.goto("/");
   await page.getByRole("navigation", { name: language === 'de' ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole("button", { name: "Asset Locator", exact: true }).click();
-  return { ...base, referenceRequests, searches, saves };
+  return { ...base, referenceRequests, searches, saves, scenes };
 }
 
 for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator mixes motor rollers, belts and paired photoelectric optics on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const original = fixture.scenes[0].content.components.find(component => component.id === 'conveyor-a')!;
+    const belt = { ...original, x: .5, y: .45, width: .4, depth: .12, height: .06, elevation: 0 };
+    const optics = { ...fixture.scenes[0].content.components.find(component => component.id === 'beam-a')!, x: .5, y: .45, width: .09, depth: .012, height: .04, elevation: .08, rotation: 90 };
+    fixture.scenes[0].content.components = [belt, optics, { ...belt, id: 'unchanged-belt', label: 'Belt section', y: .75 }];
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Wiederverwendbare Komponente' : 'Reusable component', exact: true }).selectOption('roller-conveyor');
+    await expect(button('Assembly conveyor — Motorized roller conveyor', 'Assembly conveyor — Motorrollenförderer')).toBeVisible();
+    await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
+    await button('Top view', 'Draufsicht').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Zoom in', 'Vergrößern').click();
+    // Keep the rollers neutral while inspecting the paired optics.
+    await button('Optical barrier — Photoelectric sensor', 'Optical barrier — Lichtschranke').click();
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('locator-rollers-optics-top.png'), fullPage: true });
+    await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await main.locator('.locator-canvas').screenshot({ path: info.outputPath('locator-optics-detail.png') });
+    await button('Reset view', 'Ansicht zurücksetzen').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('locator-rollers-optics-perspective.png'), fullPage: true });
+    await main.getByRole('combobox', { name: de ? 'Komponentenvorlage' : 'Component template', exact: true }).selectOption('roller-conveyor');
+    await button('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen').click();
+    await button('Show only: Motorized roller conveyor', 'Nur anzeigen: Motorrollenförderer').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Review motor rollers and paired optical paths');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    const saved = fixture.saves[0].content.components;
+    expect(saved).toHaveLength(4);
+    expect(saved.filter(component => component.kind === 'roller-conveyor').map(component => component.label)).toEqual(['Assembly conveyor', 'Motorized roller conveyor']);
+    expect(saved.find(component => component.id === belt.id)).toEqual({ ...belt, kind: 'roller-conveyor' });
+    expect(saved.find(component => component.id === 'unchanged-belt')?.kind).toBe('conveyor');
+    expect(saved.find(component => component.id === optics.id)).toEqual(optics);
+    await button('Finish editing', 'Bearbeitung beenden').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
+  });
+
   test(`Locator estimates dimensions from a scoped 52 cm belt width on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language, .52);

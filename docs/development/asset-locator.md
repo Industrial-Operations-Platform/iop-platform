@@ -176,6 +176,23 @@ components use the shared teal accent in scenes and overview tiles, with a label
 legend. Selected/reported-problem emphasis retains its separate meaning. Conveyor
 rails and supports stay proportional to the belt footprint, including narrow traces.
 
+Use **Motorized roller conveyor** for straight sections with motor rollers and
+Poly-V drives. The template has open transverse rollers, a distinguished embedded
+motor roller and ribbed couplings between neighboring rollers, without a solid
+belt deck or external motor block. Roller pitch, motor count and couplings are
+illustrative template details, not surveyed equipment composition. Add it through
+**Component template**, or select an existing segment and change **Reusable
+component**, then save a scene revision. Type changes retain component identity,
+dimensions and registered links; other belt sections keep their existing type.
+Filters can isolate roller conveyors independently from belts and external motors.
+The assumed 52 cm belt-width estimator still uses belt sections only; a roller
+section can use its explicitly known length or the existing scene scale.
+
+Each **Photoelectric sensor** retains one paired identity with separate facing
+emitter and receiver bodies, inward-facing lenses and a thin dashed optical line.
+The line follows component rotation and elevation and shares selection/evidence
+emphasis. It illustrates the optical path without reporting a live beam state.
+
 Camera orientation and zoom carry between overview and areas. Each new context
 recenters its own origin while retaining the latest viewing offset; ordinary
 component selection, edits, filters and appearance redraws retain the complete

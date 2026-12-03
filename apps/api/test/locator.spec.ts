@@ -52,6 +52,23 @@ test('S-curve templates save and return with stable component identity and provi
   expect(h.revisions[0].scene.content.components[0]).toMatchObject({ kind: 's-curve', assetId: '', elevation: null, verification: 'provisional' });
 });
 
+test('roller conveyors are catalogued and a targeted conversion retains identity, links and earlier belt revisions', async () => {
+  const h = harness(), content = demonstration();
+  const context = await h.app.context('manager');
+  expect(context.componentCatalog.find(component => component.kind === 'roller-conveyor')).toMatchObject({ width: .25, depth: .035, height: .025 });
+  content.components[0].assetId = 'asset-a';
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original mixed scene', content });
+  const converted = { ...content.components[0], kind: 'roller-conveyor' as const };
+  const updated = await h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Represent the reviewed roller segment', content: { ...content, components: [converted, ...content.components.slice(1)] } });
+  const detail = await h.app.detail('manager', updated.id);
+  expect(detail.scene.content.components).toEqual([converted, ...content.components.slice(1)]);
+  expect(h.revisions[0].scene.content.components[0].kind).toBe('conveyor');
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements[0].componentId).toBe(converted.id);
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Stale conversion', content })).rejects.toMatchObject({ code: 'locator_conflict' });
+  h.deny();
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 2, note: 'Denied conversion', content })).rejects.toMatchObject({ code: 'locator_denied' });
+});
+
 test('negative schematic elevations round trip without weakening bounds or surveyed-placement evidence', async () => {
   const h = harness(), content = demonstration();
   content.components[0].elevation = -.2;

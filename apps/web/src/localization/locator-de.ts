@@ -122,6 +122,7 @@ export const locatorGerman: Readonly<Record<string, string>> = {
   'The bounded scene capacity has been reached.': 'Die begrenzte Szenenkapazität wurde erreicht.',
   'The private reference files are unavailable or failed integrity validation.': 'Die privaten Vorlagendateien sind nicht verfügbar oder haben die Integritätsprüfung nicht bestanden.',
   'Asset Locator is unavailable. Sign in again or retry.': 'Asset Locator ist nicht verfügbar. Melden Sie sich erneut an oder versuchen Sie es nochmals.',
+  'Motorized roller conveyor': 'Motorrollenförderer',
   'conveyor': 'Förderband', 'curve': 'Kurve', 's-curve': 'S-Kurve', 'junction': 'Abzweigung', 'lift': 'Lift', 'sensor': 'Sensor', 'scanner': 'Scanner', 'scale': 'Waage', 'cabinet': 'Schaltschrank',
   'width': 'Breite', 'depth': 'Tiefe', 'height': 'Höhe', 'schematic': 'Schema', 'legend': 'Legende', 'provisional': 'Vorläufig', 'surveyed': 'Vermessen',
   'handover': 'Schichtübergabe', 'maintenance': 'Instandhaltung', 'available': 'Verfügbar', 'not-authorized': 'Nicht berechtigt', 'unavailable': 'Nicht verfügbar',
