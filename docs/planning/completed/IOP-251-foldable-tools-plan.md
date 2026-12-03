@@ -51,3 +51,5 @@ model activation, deployment, merge or push. No dependency-story translation.
 
 This increment is complete independently of the pending category-management
 preference. Keep the parent item and its category execution plan In progress.
+Subsequent owner-approved integration and remote publication are recorded in the
+[publication evidence](IOP-251-publication-plan.md).
