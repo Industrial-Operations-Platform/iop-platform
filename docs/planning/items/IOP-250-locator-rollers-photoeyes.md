@@ -1,6 +1,7 @@
 # IOP-250 — Roller conveyors and paired photoelectric sensors
 
-Status: Completed locally. Authorized by the owner's 2026-12-03 request and supplied
+Status: Completed locally, including the owner's drive-group refinement.
+Authorized by the owner's 2026-12-03 request and supplied
 schematic showing motorized rollers coupled by Poly-V belts.
 
 ## Scope and acceptance
@@ -24,3 +25,18 @@ This extends existing component catalogs and rendering adapters, with no new
 architectural pattern, database migration, asset identity inference or live state.
 
 [Execution evidence](../completed/IOP-250-locator-rollers-photoeyes-plan.md).
+
+## Owner-requested drive groups
+
+The owner clarifies that one section contains separate connected groups, commonly
+8 or 10 rollers, with an explicitly chosen motor roller per group.
+
+- [x] Configure several ordered groups within one section, with convenient 8/10
+  presets and bounded editable counts. Poly-V couplings stop at each boundary.
+- [x] Choose or clear each group's motor roller; never automatically assign its
+  position. Assigned motor rollers have a distinct color from metallic idlers.
+- [x] Retain group configuration and assignments through scene revisions and old
+  clients, preserving identities, links and unrelated geometry. Verify bounds,
+  partial assignments, group edits, rendering and desktop/mobile English/German UI.
+
+[Drive-group execution](../completed/IOP-250-roller-drive-groups-plan.md).

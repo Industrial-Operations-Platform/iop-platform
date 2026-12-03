@@ -4,8 +4,11 @@ export class LocatorError extends Error {
 export const locatorLimits = { scenes: 250, sceneBytes: 1048576, siteSceneBytes: 16777216 } as const;
 export const componentKinds = ['conveyor', 'roller-conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
 export type ComponentKind = typeof componentKinds[number];
+export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
+export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
 export interface Component {
+  rollerGroups?: RollerGroup[];
   id: string;
   kind: ComponentKind;
   label: string;
@@ -107,10 +110,25 @@ function bounded(value: unknown, min: number, max: number): number {
   return value;
 }
 export function validComponent(value: unknown): Component {
-  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note']);
+  const hasGroups = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerGroups');
+  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasGroups ? ['rollerGroups'] : [])]);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
+  if (hasGroups) {
+    if (result.kind !== 'roller-conveyor' || !Array.isArray(value.rollerGroups) || value.rollerGroups.length > rollerGroupLimits.groups)
+      throw new LocatorError('invalid_locator');
+    result.rollerGroups = value.rollerGroups.map(group => {
+      exact(group, ['rollerCount', 'motorRoller']);
+      const rollerCount = bounded(group.rollerCount, 2, rollerGroupLimits.rollersPerGroup);
+      const motorRoller = group.motorRoller === null ? null : bounded(group.motorRoller, 1, rollerCount);
+      if (!Number.isSafeInteger(rollerCount) || (motorRoller !== null && !Number.isSafeInteger(motorRoller)))
+        throw new LocatorError('invalid_locator');
+      return { rollerCount, motorRoller };
+    });
+    if (result.rollerGroups.reduce((sum, group) => sum + group.rollerCount, 0) > rollerGroupLimits.totalRollers)
+      throw new LocatorError('invalid_locator');
+  }
   if (result.verification === 'surveyed' && (!result.note || result.elevation === null || !result.assetId))
     throw new LocatorError('invalid_locator');
   return result;

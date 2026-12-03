@@ -177,14 +177,30 @@ legend. Selected/reported-problem emphasis retains its separate meaning. Conveyo
 rails and supports stay proportional to the belt footprint, including narrow traces.
 
 Use **Motorized roller conveyor** for straight sections with motor rollers and
-Poly-V drives. The template has open transverse rollers, a distinguished embedded
-motor roller and ribbed couplings between neighboring rollers, without a solid
-belt deck or external motor block. Roller pitch, motor count and couplings are
-illustrative template details, not surveyed equipment composition. Add it through
+Poly-V drives. The template has open transverse rollers and ribbed couplings,
+without a solid belt deck or external motor block. Add it through
 **Component template**, or select an existing segment and change **Reusable
 component**, then save a scene revision. Type changes retain component identity,
 dimensions and registered links; other belt sections keep their existing type.
 Filters can isolate roller conveyors independently from belts and external motors.
+
+Under **Roller drive groups**, add separate groups using the 8/10 roller presets.
+**Rollers in group** can be adjusted from 2 to 64; a section allows up to 32 groups
+and 256 rollers overall. Groups follow the section's local length and rotation,
+sharing its footprint and elevation. Poly-V belts connect adjacent rollers only
+within each group; no belt spans a boundary. All groups use the section's uniform
+schematic pitch, which is not a surveyed roller spacing.
+
+Choose **Motor roller** separately for every group. Numbers start at 1 within
+that group, from the section's local start. Assigned motor rollers use a distinct
+accent; idlers remain metallic. No motor position is assigned automatically.
+Clearing a motor keeps the group's internal belts; reducing its count below the
+chosen motor number clears that assignment. Removing a group removes only its
+rollers/drive configuration. An unconfigured section shows an uncoupled neutral
+preview. Changing the component to a non-roller type removes its roller groups.
+Assignments persist with normal scene revisions; older clients that omit the
+optional field retain the saved configuration for the same roller component.
+
 The assumed 52 cm belt-width estimator still uses belt sections only; a roller
 section can use its explicitly known length or the existing scene scale.
 

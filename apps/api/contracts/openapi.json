@@ -6310,9 +6310,38 @@
           "referenceComponentId"
         ]
       },
+      "LocatorRollerGroupDto": {
+        "type": "object",
+        "properties": {
+          "rollerCount": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 64
+          },
+          "motorRoller": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 64,
+            "description": "One-based roller number within this group, at most rollerCount. Null means no motor assigned."
+          }
+        },
+        "required": [
+          "rollerCount",
+          "motorRoller"
+        ]
+      },
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "rollerGroups": {
+            "maxItems": 32,
+            "description": "Ordered independent drive groups, only for roller-conveyor. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorRollerGroupDto"
+            }
+          },
           "id": {
             "type": "string"
           },

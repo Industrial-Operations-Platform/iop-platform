@@ -1,0 +1,47 @@
+import { rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
+
+export function changeComponentKind(component: Component, kind: ComponentKind): Component {
+  const { rollerGroups, ...rest } = component;
+  return { ...rest, kind, ...(kind === 'roller-conveyor' ? { rollerGroups: rollerGroups ?? [] } : {}), verification: 'provisional' };
+}
+
+function withGroups(component: Component, groups: RollerGroup[]): Component {
+  if (component.kind !== 'roller-conveyor' || groups.length > rollerGroupLimits.groups ||
+      groups.reduce((sum, group) => sum + group.rollerCount, 0) > rollerGroupLimits.totalRollers ||
+      groups.some(group => !Number.isSafeInteger(group.rollerCount) || group.rollerCount < 2 || group.rollerCount > rollerGroupLimits.rollersPerGroup ||
+        (group.motorRoller !== null && (!Number.isSafeInteger(group.motorRoller) || group.motorRoller < 1 || group.motorRoller > group.rollerCount)))) {
+    throw new RangeError('Check roller counts and motor assignments within the drive-group limits.');
+  }
+  return { ...component, rollerGroups: groups, verification: 'provisional' };
+}
+
+export function addRollerGroup(component: Component, rollerCount: number): Component {
+  return withGroups(component, [...component.rollerGroups ?? [], { rollerCount, motorRoller: null }]);
+}
+
+export function editRollerGroup(component: Component, index: number, change: Partial<RollerGroup>): Component {
+  if (!component.rollerGroups?.[index]) throw new RangeError('The roller drive group is unavailable.');
+  const groups = component.rollerGroups.map((group, position) => {
+    if (position !== index) return group;
+    const next = { ...group, ...change };
+    return change.rollerCount !== undefined && next.motorRoller !== null && next.motorRoller > next.rollerCount ? { ...next, motorRoller: null } : next;
+  });
+  return withGroups(component, groups);
+}
+
+export function removeRollerGroup(component: Component, index: number): Component {
+  if (!component.rollerGroups?.[index]) throw new RangeError('The roller drive group is unavailable.');
+  return withGroups(component, component.rollerGroups.filter((_, position) => position !== index));
+}
+
+/** Connections stop at group boundaries; motor numbers are local and one-based. */
+export function rollerLayout(groups: readonly RollerGroup[]) {
+  let count = 0;
+  const motorIndexes: number[] = [], connections: number[] = [];
+  for (const group of groups) {
+    if (group.motorRoller !== null) motorIndexes.push(count + group.motorRoller - 1);
+    for (let index = 0; index < group.rollerCount - 1; index++) connections.push(count + index);
+    count += group.rollerCount;
+  }
+  return { count, motorIndexes, connections };
+}

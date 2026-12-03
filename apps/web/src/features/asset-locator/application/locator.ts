@@ -41,6 +41,6 @@ export class LocatorApplication {
     x: number;
     y: number;
   }): Component { const template = catalog.find(c => c.kind === kind); if (!template)
-    throw new Error('Unknown reusable component.'); return { id: this.ids(), kind, label: kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional', note: '' }; }
+    throw new Error('Unknown reusable component.'); return { id: this.ids(), kind, ...(kind === 'roller-conveyor' ? { rollerGroups: [] } : {}), label: kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional', note: '' }; }
   newId() { return this.ids(); }
 }

@@ -51,7 +51,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
   if (component.kind === 'roller-conveyor') {
-    addRollerConveyor(group, w, d, h, material, palette);
+    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups);
   }
   else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii

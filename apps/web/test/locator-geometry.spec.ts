@@ -25,14 +25,17 @@ test('every reusable primitive renders solid depth without any live-state infere
   expect((mesh.material as THREE.MeshStandardMaterial).color.getHexString()).toBe(new THREE.Color(kind === 'photoelectric-sensor' ? identity.chartTeal : kind === 'sensor' || kind === 'scanner' ? identity.primary : identity.chartDuration).getHexString());
 } });
 
-test('roller conveyors have open transverse rollers, one embedded drive and neighboring Poly-V loops', () => {
-  const object = componentGeometry({ ...base, kind: 'roller-conveyor', x: .5, y: .5, rotation: 0, width: .3, depth: .1, height: .08 }, identity, false, false);
-  const drive = object.getObjectByName('motor-roller') as THREE.Mesh;
+test('roller conveyors have open transverse rollers, assigned drives and separate Poly-V groups', () => {
+  const object = componentGeometry({ ...base, kind: 'roller-conveyor', x: .5, y: .5, rotation: 0, width: .3, depth: .1, height: .08,
+    rollerGroups: [{ rollerCount: 8, motorRoller: 4 }, { rollerCount: 10, motorRoller: 2 }] }, identity, false, false);
+  const drive = object.getObjectByName('motor-rollers') as THREE.InstancedMesh;
   const idlers = object.getObjectByName('idler-rollers') as THREE.InstancedMesh;
   const couplings = object.getObjectByName('poly-v-couplings') as THREE.InstancedMesh;
-  expect(idlers.count).toBeGreaterThan(5);
+  expect(idlers.count).toBe(16);
   expect(drive).toBeInstanceOf(THREE.Mesh);
-  expect(couplings.count).toBe(idlers.count * 3);
+  expect(drive.count).toBe(2);
+  expect(couplings.count).toBe(16 * 3);
+  expect((drive.material as THREE.MeshStandardMaterial).color.getHex()).not.toBe((idlers.material as THREE.MeshStandardMaterial).color.getHex());
   expect(object.children.length).toBeLessThan(10);
   const matrix = new THREE.Matrix4();
   idlers.getMatrixAt(0, matrix);
@@ -44,10 +47,11 @@ test('roller conveyors have open transverse rollers, one embedded drive and neig
   expect(ray.intersectObject(object, true).length).toBeGreaterThan(0);
   ray.ray.origin.x = (first.x + second.x) / 2;
   expect(ray.intersectObject(object, true)).toHaveLength(0);
-  const size = new THREE.Box3().setFromObject(drive).getSize(new THREE.Vector3());
-  expect(size.z).toBeGreaterThan(size.x);
+  const size = drive.geometry.boundingBox ?? new THREE.Box3().setFromBufferAttribute(drive.geometry.getAttribute('position') as THREE.BufferAttribute);
+  expect(size.max.z - size.min.z).toBeGreaterThan(size.max.x - size.min.x);
   drive.geometry.computeBoundingBox();
-  expect(drive.geometry.boundingBox!.max.z + drive.position.z).toBeLessThan(6 * .31);
+  drive.getMatrixAt(0, matrix);
+  expect(drive.geometry.boundingBox!.max.z + new THREE.Vector3().setFromMatrixPosition(matrix).z).toBeLessThan(6 * .31);
   object.traverse(child => expect(child.userData.componentId).toBe(base.id));
 });
 
@@ -64,7 +68,16 @@ test.each([
   expect(size.z).toBeCloseTo(dimensions.rotation === 0 ? d : w);
   expect(bounds.min.y).toBeGreaterThanOrEqual(1 - 1e-6);
   expect(bounds.max.y).toBeLessThanOrEqual(1 + dimensions.height * 30 + 1e-6);
-  expect((object.getObjectByName('idler-rollers') as THREE.InstancedMesh).count + 1).toBeLessThanOrEqual(48);
+  expect((object.getObjectByName('idler-rollers') as THREE.InstancedMesh).count).toBeLessThanOrEqual(48);
+});
+
+test('unconfigured roller sections do not invent a motor position or one full-section drive', () => {
+  for (const rollerGroups of [undefined, []]) {
+    const object = componentGeometry({ ...base, kind: 'roller-conveyor', rollerGroups }, identity, false, false);
+    expect(object.getObjectByName('motor-rollers')).toBeUndefined();
+    expect(object.getObjectByName('poly-v-couplings')).toBeUndefined();
+    expect(object.getObjectByName('idler-rollers')).toBeInstanceOf(THREE.InstancedMesh);
+  }
 });
 
 test.each([identity, darkIdentity])('photoelectric optics face across an open gap with a thin dashed line', palette => {

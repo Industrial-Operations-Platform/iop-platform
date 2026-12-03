@@ -2316,7 +2316,14 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorRollerGroupDto: {
+            rollerCount: number;
+            /** @description One-based roller number within this group, at most rollerCount. Null means no motor assigned. */
+            motorRoller: number | null;
+        };
         LocatorComponentDto: {
+            /** @description Ordered independent drive groups, only for roller-conveyor. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component. */
+            rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;
             /** @enum {string} */
             kind: "conveyor" | "roller-conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";

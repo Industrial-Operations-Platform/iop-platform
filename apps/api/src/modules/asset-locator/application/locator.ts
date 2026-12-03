@@ -74,6 +74,13 @@ export class Locator {
         throw new LocatorError('locator_conflict');
       if (previous && previous.content.referenceId !== content.referenceId && content.components.length)
         throw new LocatorError('invalid_locator');
+      // A legacy client cannot silently discard an existing drive-group configuration.
+      const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
+      content.components = content.components.map(component => {
+        const before = previousComponents.get(component.id);
+        return component.kind === 'roller-conveyor' && component.rollerGroups === undefined && before?.kind === 'roller-conveyor' && before.rollerGroups !== undefined
+          ? { ...component, rollerGroups: before.rollerGroups.map(group => ({ ...group })) } : component;
+      });
       // An older client omits optional scale metadata; omission does not clear it.
       if (previous && previous.content.referenceId === content.referenceId && content.widthMeters === undefined && previous.content.widthMeters !== undefined)
         content.widthMeters = previous.content.widthMeters;

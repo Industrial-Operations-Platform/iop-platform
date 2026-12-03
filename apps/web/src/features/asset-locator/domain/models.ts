@@ -1,7 +1,10 @@
 export const componentKinds = ['conveyor', 'roller-conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
 export type ComponentKind = typeof componentKinds[number];
+export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
+export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
 export interface Component {
+  rollerGroups?: RollerGroup[];
   id: string;
   kind: ComponentKind;
   label: string;
