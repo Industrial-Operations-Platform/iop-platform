@@ -1,5 +1,7 @@
-export const componentKinds = ['conveyor', 'roller-conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
+export const componentKinds = ['conveyor', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
 export type ComponentKind = typeof componentKinds[number];
+export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
+export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }

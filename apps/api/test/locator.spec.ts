@@ -88,7 +88,7 @@ test('drive-group admission rejects invalid shapes, motor indexes and unbounded 
   const content = demonstration(), roller = { ...content.components[0], kind: 'roller-conveyor' };
   const check = (rollerGroups: unknown) => validContent({ ...content, components: [{ ...roller, rollerGroups }] });
   for (const invalid of [null, {}, [{ rollerCount: 8 }], [{ rollerCount: 8, motorRoller: null, extra: true }],
-    ...[0, 1, 65, 8.5, NaN, Infinity, '8'].map(rollerCount => [{ rollerCount, motorRoller: null }]),
+    ...[0, 65, 8.5, NaN, Infinity, '8'].map(rollerCount => [{ rollerCount, motorRoller: null }]),
     ...[0, 9, 1.5, NaN, Infinity, '2'].map(motorRoller => [{ rollerCount: 8, motorRoller }]),
     Array.from({ length: 33 }, () => ({ rollerCount: 2, motorRoller: null })),
     Array.from({ length: 5 }, () => ({ rollerCount: 64, motorRoller: null }))]) {
@@ -97,6 +97,19 @@ test('drive-group admission rejects invalid shapes, motor indexes and unbounded 
   expect(check([{ rollerCount: 8, motorRoller: 8 }, { rollerCount: 10, motorRoller: 1 }]).components[0].rollerGroups).toHaveLength(2);
   expect(check([]).components[0].rollerGroups).toEqual([]);
   expect(() => validContent({ ...content, components: [{ ...content.components[0], rollerGroups: [] }] })).toThrow(LocatorError);
+});
+
+test('single/custom roller groups persist and survive legacy changes between curved variants', async () => {
+  const h = harness(), content = demonstration();
+  const component = { ...content.components[0], kind: 'roller-curve' as const, rollerGroups: [{ rollerCount: 1, motorRoller: 1 }, { rollerCount: 6, motorRoller: null }, { rollerCount: 11, motorRoller: 7 }] };
+  const catalog = (await h.app.context('manager')).componentCatalog;
+  for (const kind of ['roller-curve', 'roller-s-curve']) expect(catalog.find(template => template.kind === kind)).toMatchObject({ width: .12, depth: .12 });
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Curved grouped rollers', content: { ...content, components: [component] } });
+  expect((await h.app.detail('manager', saved.id)).scene.content.components).toEqual([component]);
+  const { rollerGroups, ...legacy } = component;
+  const changed = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Legacy change to opposing curves', content: { ...content, components: [{ ...legacy, kind: 'roller-s-curve' }] } });
+  expect(changed.content.components[0].rollerGroups).toEqual(rollerGroups);
+  expect(h.revisions[0].scene.content.components[0].kind).toBe('roller-curve');
 });
 
 test('negative schematic elevations round trip without weakening bounds or surveyed-placement evidence', async () => {

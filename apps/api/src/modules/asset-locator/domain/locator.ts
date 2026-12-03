@@ -2,8 +2,10 @@ export class LocatorError extends Error {
   constructor(readonly code: 'invalid_locator' | 'locator_denied' | 'locator_missing' | 'locator_conflict' | 'locator_capacity' | 'locator_reference_unavailable') { super(code); }
 }
 export const locatorLimits = { scenes: 250, sceneBytes: 1048576, siteSceneBytes: 16777216 } as const;
-export const componentKinds = ['conveyor', 'roller-conveyor', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
+export const componentKinds = ['conveyor', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
 export type ComponentKind = typeof componentKinds[number];
+export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
+export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
@@ -116,11 +118,11 @@ export function validComponent(value: unknown): Component {
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
   if (hasGroups) {
-    if (result.kind !== 'roller-conveyor' || !Array.isArray(value.rollerGroups) || value.rollerGroups.length > rollerGroupLimits.groups)
+    if (!isRollerKind(result.kind) || !Array.isArray(value.rollerGroups) || value.rollerGroups.length > rollerGroupLimits.groups)
       throw new LocatorError('invalid_locator');
     result.rollerGroups = value.rollerGroups.map(group => {
       exact(group, ['rollerCount', 'motorRoller']);
-      const rollerCount = bounded(group.rollerCount, 2, rollerGroupLimits.rollersPerGroup);
+      const rollerCount = bounded(group.rollerCount, 1, rollerGroupLimits.rollersPerGroup);
       const motorRoller = group.motorRoller === null ? null : bounded(group.motorRoller, 1, rollerCount);
       if (!Number.isSafeInteger(rollerCount) || (motorRoller !== null && !Number.isSafeInteger(motorRoller)))
         throw new LocatorError('invalid_locator');
@@ -152,7 +154,13 @@ export function validContent(value: unknown): SceneContent {
     throw new LocatorError('invalid_locator');
   return result;
 }
-export const componentCatalog = componentKinds.map(kind => ({ kind, width: kind === 'conveyor' || kind === 'roller-conveyor' ? 0.25 : kind === 'curve' || kind === 's-curve' ? 0.12 : kind === 'motor' ? 0.025 : kind === 'photoelectric-sensor' ? 0.035 : 0.04, depth: kind === 'conveyor' || kind === 'roller-conveyor' ? 0.035 : kind === 'curve' || kind === 's-curve' ? 0.12 : kind === 'motor' ? 0.025 : kind === 'photoelectric-sensor' ? 0.008 : 0.04, height: kind === 'lift' ? 0.24 : kind === 'cabinet' ? 0.09 : kind === 'motor' ? 0.04 : 0.025 }));
+export const componentCatalog = componentKinds.map(kind => {
+  const straight = kind === 'conveyor' || kind === 'roller-conveyor';
+  const curved = kind === 'curve' || kind === 's-curve' || kind === 'roller-curve' || kind === 'roller-s-curve';
+  return { kind, width: straight ? .25 : curved ? .12 : kind === 'motor' ? .025 : kind === 'photoelectric-sensor' ? .035 : .04,
+    depth: straight ? .035 : curved ? .12 : kind === 'motor' ? .025 : kind === 'photoelectric-sensor' ? .008 : .04,
+    height: kind === 'lift' ? .24 : kind === 'cabinet' ? .09 : kind === 'motor' ? .04 : .025 };
+});
 export function demonstration(): SceneContent {
   const make = (id: string, kind: ComponentKind, label: string, x: number, y: number, rotation = 0): Component => ({ id, kind, label, x, y, rotation, elevation: null, width: kind === 'conveyor' ? 0.34 : kind === 'curve' ? 0.13 : 0.035, depth: kind === 'conveyor' ? 0.045 : kind === 'curve' ? 0.13 : 0.035, height: kind === 'lift' ? 0.2 : 0.035, assetId: '', verification: 'provisional', note: 'Synthetic reusable component example; no plant identity or position.' });
   return { name: 'Component demonstration', group: 'Examples', locationId: '', referenceId: '', description: 'Synthetic scene demonstrating reusable geometry. It does not represent the plant.', calibration: 'pending', surveyNote: '', components: [make('example-belt-1', 'conveyor', 'Example conveyor', 0.35, 0.4), make('example-bend', 'curve', 'Example curve', 0.58, 0.42), make('example-belt-2', 'conveyor', 'Example outgoing conveyor', 0.6, 0.65, 90), make('example-sensor', 'sensor', 'Example sensor', 0.35, 0.45), make('example-scanner', 'scanner', 'Example scanner', 0.6, 0.58), make('example-lift', 'lift', 'Example lift', 0.78, 0.65)] };

@@ -6191,6 +6191,8 @@
             "enum": [
               "conveyor",
               "roller-conveyor",
+              "roller-curve",
+              "roller-s-curve",
               "curve",
               "s-curve",
               "junction",
@@ -6315,7 +6317,7 @@
         "properties": {
           "rollerCount": {
             "type": "integer",
-            "minimum": 2,
+            "minimum": 1,
             "maximum": 64
           },
           "motorRoller": {
@@ -6336,7 +6338,7 @@
         "properties": {
           "rollerGroups": {
             "maxItems": 32,
-            "description": "Ordered independent drive groups, only for roller-conveyor. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.",
+            "description": "Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LocatorRollerGroupDto"
@@ -6350,6 +6352,8 @@
             "enum": [
               "conveyor",
               "roller-conveyor",
+              "roller-curve",
+              "roller-s-curve",
               "curve",
               "s-curve",
               "junction",

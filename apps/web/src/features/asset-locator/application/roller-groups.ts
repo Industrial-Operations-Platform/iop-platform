@@ -1,14 +1,14 @@
-import { rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
+import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
   const { rollerGroups, ...rest } = component;
-  return { ...rest, kind, ...(kind === 'roller-conveyor' ? { rollerGroups: rollerGroups ?? [] } : {}), verification: 'provisional' };
+  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [] } : {}), verification: 'provisional' };
 }
 
 function withGroups(component: Component, groups: RollerGroup[]): Component {
-  if (component.kind !== 'roller-conveyor' || groups.length > rollerGroupLimits.groups ||
+  if (!isRollerKind(component.kind) || groups.length > rollerGroupLimits.groups ||
       groups.reduce((sum, group) => sum + group.rollerCount, 0) > rollerGroupLimits.totalRollers ||
-      groups.some(group => !Number.isSafeInteger(group.rollerCount) || group.rollerCount < 2 || group.rollerCount > rollerGroupLimits.rollersPerGroup ||
+      groups.some(group => !Number.isSafeInteger(group.rollerCount) || group.rollerCount < 1 || group.rollerCount > rollerGroupLimits.rollersPerGroup ||
         (group.motorRoller !== null && (!Number.isSafeInteger(group.motorRoller) || group.motorRoller < 1 || group.motorRoller > group.rollerCount)))) {
     throw new RangeError('Check roller counts and motor assignments within the drive-group limits.');
   }

@@ -34,7 +34,7 @@ test('type changes clear roller-only configuration and group edits enforce finit
   const belt = changeComponentKind(assigned, 'conveyor');
   expect(belt).not.toHaveProperty('rollerGroups');
   expect(changeComponentKind(belt, 'roller-conveyor').rollerGroups).toEqual([]);
-  for (const rollerCount of [0, 1, 65, 8.5, NaN, Infinity]) expect(() => addRollerGroup(component, rollerCount)).toThrow(RangeError);
+  for (const rollerCount of [0, 65, 8.5, NaN, Infinity]) expect(() => addRollerGroup(component, rollerCount)).toThrow(RangeError);
   for (const motorRoller of [0, 9, 2.5, NaN, Infinity]) expect(() => editRollerGroup(assigned, 0, { motorRoller })).toThrow(RangeError);
   expect(() => addRollerGroup(belt, 8)).toThrow(RangeError);
   expect(() => editRollerGroup(component, 0, { motorRoller: 1 })).toThrow(RangeError);
@@ -43,4 +43,15 @@ test('type changes clear roller-only configuration and group edits enforce finit
   expect(() => addRollerGroup(full, 8)).toThrow(RangeError);
   const many = { ...component, rollerGroups: Array.from({ length: 32 }, () => ({ rollerCount: 2, motorRoller: null })) };
   expect(() => addRollerGroup(many, 8)).toThrow(RangeError);
+});
+
+test('custom and single-roller groups retain motor assignments across both curved variants', () => {
+  const custom = editRollerGroup(addRollerGroup(addRollerGroup(addRollerGroup(component, 1), 6), 11), 0, { motorRoller: 1 });
+  expect(rollerLayout(custom.rollerGroups!)).toMatchObject({ count: 18, motorIndexes: [0] });
+  expect(rollerLayout(custom.rollerGroups!).connections).not.toContain(0);
+  const corner = changeComponentKind(custom, 'roller-curve');
+  const opposing = changeComponentKind(corner, 'roller-s-curve');
+  expect(corner.rollerGroups).toEqual(custom.rollerGroups);
+  expect(opposing.rollerGroups).toEqual(custom.rollerGroups);
+  expect(changeComponentKind(opposing, 'photoelectric-sensor')).not.toHaveProperty('rollerGroups');
 });

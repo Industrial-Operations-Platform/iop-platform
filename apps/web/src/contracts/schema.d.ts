@@ -2289,7 +2289,7 @@ export interface components {
         };
         LocatorTemplateDto: {
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
             width: number;
             depth: number;
             height: number;
@@ -2322,11 +2322,11 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
-            /** @description Ordered independent drive groups, only for roller-conveyor. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component. */
+            /** @description Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component. */
             rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
             label: string;
             x: number;
             y: number;

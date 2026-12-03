@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { Component, Scene } from '../../domain/models';
+import { isRollerKind, type Component, type Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
@@ -50,8 +50,8 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const frame = new THREE.MeshStandardMaterial({ color: palette.muted, roughness: 0.85 });
   const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
-  if (component.kind === 'roller-conveyor') {
-    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups);
+  if (isRollerKind(component.kind)) {
+    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind);
   }
   else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii

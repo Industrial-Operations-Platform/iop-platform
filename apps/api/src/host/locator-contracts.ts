@@ -2,13 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { componentKinds, type ComponentKind } from '../modules/asset-locator/domain/locator';
 import { modelStates, type ModelState } from '../modules/asset-locator/domain/model-preparation';
 export class LocatorRollerGroupDto {
-  @ApiProperty({ type: 'integer', minimum: 2, maximum: 64 })
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 64 })
   rollerCount!: number;
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: 64, description: 'One-based roller number within this group, at most rollerCount. Null means no motor assigned.' })
   motorRoller!: number | null;
 }
 export class LocatorComponentDto {
-  @ApiPropertyOptional({ type: [LocatorRollerGroupDto], maxItems: 32, description: 'Ordered independent drive groups, only for roller-conveyor. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.' })
+  @ApiPropertyOptional({ type: [LocatorRollerGroupDto], maxItems: 32, description: 'Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.' })
   rollerGroups?: LocatorRollerGroupDto[];
   @ApiProperty()
   id!: string;

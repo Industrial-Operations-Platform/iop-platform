@@ -176,16 +176,19 @@ components use the shared teal accent in scenes and overview tiles, with a label
 legend. Selected/reported-problem emphasis retains its separate meaning. Conveyor
 rails and supports stay proportional to the belt footprint, including narrow traces.
 
-Use **Motorized roller conveyor** for straight sections with motor rollers and
-Poly-V drives. The template has open transverse rollers and ribbed couplings,
+Use **Motorized roller conveyor**, **Motorized roller curve** or **Motorized roller
+S-curve** for straight, quarter-turn or opposing curved sections with motor rollers
+and Poly-V drives. Curved templates orient each roller across its path. They have
+open transverse rollers and ribbed couplings,
 without a solid belt deck or external motor block. Add it through
 **Component template**, or select an existing segment and change **Reusable
 component**, then save a scene revision. Type changes retain component identity,
 dimensions and registered links; other belt sections keep their existing type.
 Filters can isolate roller conveyors independently from belts and external motors.
 
-Under **Roller drive groups**, add separate groups using the 8/10 roller presets.
-**Rollers in group** can be adjusted from 2 to 64; a section allows up to 32 groups
+Under **Roller drive groups**, enter **New group size** and add a group with any
+integer count from 1 to 64, including 6, 8, 10 or custom counts. **Rollers in group**
+can adjust an existing count; a section allows up to 32 groups
 and 256 rollers overall. Groups follow the section's local length and rotation,
 sharing its footprint and elevation. Poly-V belts connect adjacent rollers only
 within each group; no belt spans a boundary. All groups use the section's uniform
@@ -200,6 +203,19 @@ rollers/drive configuration. An unconfigured section shows an uncoupled neutral
 preview. Changing the component to a non-roller type removes its roller groups.
 Assignments persist with normal scene revisions; older clients that omit the
 optional field retain the saved configuration for the same roller component.
+Changing between straight and curved roller templates keeps the configuration.
+
+Model editing uses a bounded workspace: the model stays beside an independently
+scrolling inspector on desktop and above it on narrow screens. **Component
+properties** puts dimensions ahead of drive groups; **Components and filters**
+contains selection, visibility, guide and add/placement controls; **Scene settings**
+contains metric scale, scene/reference details, asset lookup and revision history.
+These shortcuts scroll only the inspector. Its native scrollbar and keyboard
+scrolling remain available, and selecting a component returns to its properties.
+Revision note and **Save scene revision** remain at the inspector's bottom.
+Camera controls scroll horizontally where space is limited; **Scale and navigation
+help** can be expanded without leaving the model. Camera pose survives property
+changes. Ordinary viewing retains its accessible list and private-reference rules.
 
 The assumed 52 cm belt-width estimator still uses belt sections only; a roller
 section can use its explicitly known length or the existing scene scale.
