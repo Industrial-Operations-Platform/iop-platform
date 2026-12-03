@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import type { Save, Scene } from "../src/features/asset-locator/domain/models";
 
+// Verify the native scrollbar requested for the editor, including in screenshots.
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
+
 async function installLocatorFixture(page: Page, canManage: boolean, appearance: 'light' | 'dark' = 'light', language: 'en' | 'de' = 'en', assumedConveyorWidthMeters?: number) {
   const base = await installDesktopConsistencyFixture(page);
   const referenceRequests: string[] = [], searches: unknown[] = [];
@@ -25,7 +28,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       return route.fulfill({ contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64") });
     }
     const input = route.request().postDataJSON();
-    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
+    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: [{ kind: "sensor", width: .02, depth: .02, height: .04 }, { kind: "roller-conveyor", width: .25, depth: .035, height: .025 }], coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) return route.fulfill({ json: { scene: scenes.find(scene => scene.id === input.id), assets: [], problems: { items: [], coverage: [] } } });
     if (path.endsWith("/save")) {
@@ -41,13 +44,147 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
   await page.addInitScript(value => { localStorage.setItem("iop.language", value.language); localStorage.setItem("iop.appearance", value.appearance); }, { appearance, language });
   await page.goto("/");
   await page.getByRole("navigation", { name: language === 'de' ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole("button", { name: "Asset Locator", exact: true }).click();
-  return { ...base, referenceRequests, searches, saves };
+  return { ...base, referenceRequests, searches, saves, scenes };
 }
 
 for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator keeps curved custom groups and dimensions visible on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const original = fixture.scenes[0].content.components.find(component => component.id === 'conveyor-a')!;
+    const corner = { ...original, kind: 'roller-curve' as const, label: 'Custom roller bend', x: .28, y: .5, width: .25, depth: .3, height: .04, rollerGroups: [] };
+    const opposing = { ...corner, id: 'opposing-rollers', kind: 'roller-s-curve' as const, label: 'Opposing roller bends', x: .7,
+      rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 7, motorRoller: 2 }] };
+    fixture.scenes[0].content = { ...fixture.scenes[0].content, widthMeters: 20, components: [corner, opposing] };
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Custom roller bend — Motorized roller curve', 'Custom roller bend — Motorrollenkurve').click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    const canvas = main.locator('.locator-canvas'), inspector = main.getByRole('region', { name: de ? 'Komponenteneigenschaften' : 'Component properties', exact: true });
+    await expect(canvas).toBeInViewport();
+    expect(await inspector.evaluate(element => element.offsetWidth - element.clientWidth)).toBeGreaterThan(0);
+    const count = main.getByRole('spinbutton', { name: de ? 'Neue Gruppengröße' : 'New group size', exact: true });
+    await count.fill('0');
+    await expect(button('Add roller drive group', 'Rollenantriebsgruppe hinzufügen')).toBeDisabled();
+    for (const [index, size, motor] of [[1, 6, 3], [2, 11, 7], [3, 1, 1]]) {
+      await count.fill(String(size));
+      await button('Add roller drive group', 'Rollenantriebsgruppe hinzufügen').click();
+      await main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} ${index}`, exact: true }).selectOption(String(motor));
+    }
+    const type = main.getByRole('combobox', { name: de ? 'Wiederverwendbare Komponente' : 'Reusable component', exact: true });
+    await type.selectOption('roller-s-curve');
+    await expect(main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} 2`, exact: true })).toHaveValue('7');
+    await type.selectOption('roller-curve');
+    await button('Component properties', 'Komponenteneigenschaften').click();
+    const before = await canvas.boundingBox();
+    await inspector.hover(); await page.mouse.wheel(0, 1500);
+    await expect.poll(() => inspector.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
+    const after = await canvas.boundingBox();
+    expect(after!.y).toBeCloseTo(before!.y, 0);
+    expect(after!.y + after!.height).toBeLessThanOrEqual(scenario.height);
+    await expect(main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true })).toBeInViewport();
+    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true }).fill('6');
+    await main.getByRole('spinbutton', { name: de ? 'Breite' : 'Width', exact: true }).focus();
+    await expect(canvas).toBeInViewport();
+    const resized = await canvas.boundingBox();
+    expect(resized!.y).toBeCloseTo(before!.y, 0);
+    await inspector.focus(); await inspector.press('End');
+    await expect.poll(() => inspector.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
+    await button('Scene settings', 'Szeneneinstellungen').click();
+    await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
+    await button('Top view', 'Draufsicht').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-curved-rollers-editor.png') });
+    await canvas.screenshot({ path: info.outputPath('locator-curved-rollers.png') });
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Custom groups and curved roller geometry');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components[0]).toMatchObject({ kind: 'roller-curve', width: .3,
+      rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 11, motorRoller: 7 }, { rollerCount: 1, motorRoller: 1 }] });
+    expect(fixture.saves[0].content.components[1]).toEqual(opposing);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
+  test(`Locator mixes motor rollers, belts and paired photoelectric optics on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const original = fixture.scenes[0].content.components.find(component => component.id === 'conveyor-a')!;
+    const belt = { ...original, x: .5, y: .45, width: .4, depth: .12, height: .06, elevation: 0 };
+    const optics = { ...fixture.scenes[0].content.components.find(component => component.id === 'beam-a')!, x: .5, y: .45, width: .09, depth: .012, height: .04, elevation: .08, rotation: 90 };
+    fixture.scenes[0].content.components = [belt, optics, { ...belt, id: 'unchanged-belt', label: 'Belt section', y: .75 }];
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Wiederverwendbare Komponente' : 'Reusable component', exact: true }).selectOption('roller-conveyor');
+    await expect(button('Assembly conveyor — Motorized roller conveyor', 'Assembly conveyor — Motorrollenförderer')).toBeVisible();
+    await expect(main.getByText(de ? 'Keine Antriebsgruppen konfiguriert. Die Vorschau enthält keine zugeordneten Motorrollen oder Riemenverbindungen.' : 'No drive groups configured. The preview has no assigned motors or belt connections.', { exact: true })).toBeVisible();
+    await button('Add roller drive group', 'Rollenantriebsgruppe hinzufügen').click();
+    const motor = (number: number) => main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} ${number}`, exact: true });
+    await expect(motor(1)).toHaveValue('');
+    await motor(1).selectOption('4');
+    await main.getByRole('spinbutton', { name: de ? 'Neue Gruppengröße' : 'New group size', exact: true }).fill('10');
+    await button('Add roller drive group', 'Rollenantriebsgruppe hinzufügen').click();
+    await expect(motor(2)).toHaveValue('');
+    await motor(2).selectOption('2');
+    await motor(2).selectOption('');
+    await expect(motor(2)).toHaveValue('');
+    await motor(2).selectOption('2');
+    await expect(main.getByRole('combobox', { name: `${de ? 'Rollen je Gruppe' : 'Rollers in group'} 1`, exact: true })).toHaveValue('8');
+    await expect(main.getByRole('combobox', { name: `${de ? 'Rollen je Gruppe' : 'Rollers in group'} 2`, exact: true })).toHaveValue('10');
+    await page.screenshot({ path: info.outputPath('locator-roller-drive-groups.png'), fullPage: true });
+    await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
+    await button('Top view', 'Draufsicht').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Zoom in', 'Vergrößern').click();
+    // Keep the rollers neutral while inspecting the paired optics.
+    await button('Optical barrier — Photoelectric sensor', 'Optical barrier — Lichtschranke').click();
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('locator-rollers-optics-top.png'), fullPage: true });
+    await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await main.locator('.locator-canvas').screenshot({ path: info.outputPath('locator-optics-detail.png') });
+    await button('Reset view', 'Ansicht zurücksetzen').click();
+    await button('Zoom in', 'Vergrößern').click();
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('locator-rollers-optics-perspective.png'), fullPage: true });
+    await main.getByRole('combobox', { name: de ? 'Komponentenvorlage' : 'Component template', exact: true }).selectOption('roller-conveyor');
+    await button('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen').click();
+    await button('Show only: Motorized roller conveyor', 'Nur anzeigen: Motorrollenförderer').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Review motor rollers and paired optical paths');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    const saved = fixture.saves[0].content.components;
+    expect(saved).toHaveLength(4);
+    expect(saved.filter(component => component.kind === 'roller-conveyor').map(component => component.label)).toEqual(['Assembly conveyor', 'Motorized roller conveyor']);
+    expect(saved.find(component => component.id === belt.id)).toEqual({ ...belt, kind: 'roller-conveyor', rollerGroups: [{ rollerCount: 8, motorRoller: 4 }, { rollerCount: 10, motorRoller: 2 }] });
+    expect(saved.find(component => component.label === 'Motorized roller conveyor')?.rollerGroups).toEqual([]);
+    expect(saved.find(component => component.id === 'unchanged-belt')?.kind).toBe('conveyor');
+    expect(saved.find(component => component.id === optics.id)).toEqual(optics);
+    await button('Finish editing', 'Bearbeitung beenden').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(4);
+    await button('Assembly conveyor — Motorized roller conveyor', 'Assembly conveyor — Motorrollenförderer').click();
+    expect(await main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} 1`, exact: true }).count()).toBe(0);
+    await button('Edit model', 'Modell bearbeiten').click();
+    await expect(motor(1)).toHaveValue('4');
+    await expect(motor(2)).toHaveValue('2');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
+  });
+
   test(`Locator estimates dimensions from a scoped 52 cm belt width on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language, .52);

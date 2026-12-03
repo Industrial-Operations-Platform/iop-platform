@@ -52,6 +52,66 @@ test('S-curve templates save and return with stable component identity and provi
   expect(h.revisions[0].scene.content.components[0]).toMatchObject({ kind: 's-curve', assetId: '', elevation: null, verification: 'provisional' });
 });
 
+test('roller conveyors are catalogued and a targeted conversion retains identity, links and earlier belt revisions', async () => {
+  const h = harness(), content = demonstration();
+  const context = await h.app.context('manager');
+  expect(context.componentCatalog.find(component => component.kind === 'roller-conveyor')).toMatchObject({ width: .25, depth: .035, height: .025 });
+  content.components[0].assetId = 'asset-a';
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original mixed scene', content });
+  const converted = { ...content.components[0], kind: 'roller-conveyor' as const };
+  const updated = await h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Represent the reviewed roller segment', content: { ...content, components: [converted, ...content.components.slice(1)] } });
+  const detail = await h.app.detail('manager', updated.id);
+  expect(detail.scene.content.components).toEqual([converted, ...content.components.slice(1)]);
+  expect(h.revisions[0].scene.content.components[0].kind).toBe('conveyor');
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements[0].componentId).toBe(converted.id);
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Stale conversion', content })).rejects.toMatchObject({ code: 'locator_conflict' });
+  h.deny();
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 2, note: 'Denied conversion', content })).rejects.toMatchObject({ code: 'locator_denied' });
+});
+
+test('drive groups and chosen motors round trip, survive legacy edits, and clear only explicitly', async () => {
+  const h = harness(), content = demonstration();
+  const component = { ...content.components[0], kind: 'roller-conveyor' as const, rollerGroups: [{ rollerCount: 8, motorRoller: 4 }, { rollerCount: 10, motorRoller: null }] };
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Configure independent drive groups', content: { ...content, components: [component] } });
+  expect((await h.app.detail('manager', saved.id)).scene.content.components).toEqual([component]);
+  const { rollerGroups, ...legacy } = component;
+  const edited = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Legacy label edit', content: { ...content, components: [{ ...legacy, label: 'Reviewed label' }] } });
+  expect(edited.content.components[0].rollerGroups).toEqual(rollerGroups);
+  const cleared = await h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'Clear drive configuration', content: { ...content, components: [{ ...component, rollerGroups: [] }] } });
+  expect(cleared.content.components[0].rollerGroups).toEqual([]);
+  expect(h.revisions[0].scene.content.components[0].rollerGroups).toEqual(rollerGroups);
+  const belt = await h.app.save('manager', { id: saved.id, expectedRevision: 3, note: 'Reclassify as belt', content: { ...content, components: [{ ...legacy, kind: 'conveyor' }] } });
+  expect(belt.content.components[0]).not.toHaveProperty('rollerGroups');
+});
+
+test('drive-group admission rejects invalid shapes, motor indexes and unbounded detail', () => {
+  const content = demonstration(), roller = { ...content.components[0], kind: 'roller-conveyor' };
+  const check = (rollerGroups: unknown) => validContent({ ...content, components: [{ ...roller, rollerGroups }] });
+  for (const invalid of [null, {}, [{ rollerCount: 8 }], [{ rollerCount: 8, motorRoller: null, extra: true }],
+    ...[0, 65, 8.5, NaN, Infinity, '8'].map(rollerCount => [{ rollerCount, motorRoller: null }]),
+    ...[0, 9, 1.5, NaN, Infinity, '2'].map(motorRoller => [{ rollerCount: 8, motorRoller }]),
+    Array.from({ length: 33 }, () => ({ rollerCount: 2, motorRoller: null })),
+    Array.from({ length: 5 }, () => ({ rollerCount: 64, motorRoller: null }))]) {
+    expect(() => check(invalid)).toThrow(LocatorError);
+  }
+  expect(check([{ rollerCount: 8, motorRoller: 8 }, { rollerCount: 10, motorRoller: 1 }]).components[0].rollerGroups).toHaveLength(2);
+  expect(check([]).components[0].rollerGroups).toEqual([]);
+  expect(() => validContent({ ...content, components: [{ ...content.components[0], rollerGroups: [] }] })).toThrow(LocatorError);
+});
+
+test('single/custom roller groups persist and survive legacy changes between curved variants', async () => {
+  const h = harness(), content = demonstration();
+  const component = { ...content.components[0], kind: 'roller-curve' as const, rollerGroups: [{ rollerCount: 1, motorRoller: 1 }, { rollerCount: 6, motorRoller: null }, { rollerCount: 11, motorRoller: 7 }] };
+  const catalog = (await h.app.context('manager')).componentCatalog;
+  for (const kind of ['roller-curve', 'roller-s-curve']) expect(catalog.find(template => template.kind === kind)).toMatchObject({ width: .12, depth: .12 });
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Curved grouped rollers', content: { ...content, components: [component] } });
+  expect((await h.app.detail('manager', saved.id)).scene.content.components).toEqual([component]);
+  const { rollerGroups, ...legacy } = component;
+  const changed = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Legacy change to opposing curves', content: { ...content, components: [{ ...legacy, kind: 'roller-s-curve' }] } });
+  expect(changed.content.components[0].rollerGroups).toEqual(rollerGroups);
+  expect(h.revisions[0].scene.content.components[0].kind).toBe('roller-curve');
+});
+
 test('negative schematic elevations round trip without weakening bounds or surveyed-placement evidence', async () => {
   const h = harness(), content = demonstration();
   content.components[0].elevation = -.2;

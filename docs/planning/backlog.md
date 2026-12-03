@@ -40,6 +40,7 @@ See the [workflow](workflow.md).
 | [IOP-245 — Return from Locator scenes to groups and overview](items/IOP-245-locator-return-navigation.md) | Completed; integrated into develop and published to origin |
 | [IOP-248 — Filter, select and position Locator components](items/IOP-248-locator-component-editing.md) | Completed; integrated into develop and published to origin |
 | [IOP-249 — Metric references and component measurements](items/IOP-249-locator-metric-measurements.md) | In progress; metric controls published through develop, drawing/frame mapping pending |
+| [IOP-250 — Roller conveyors and paired photoelectric sensors](items/IOP-250-locator-rollers-photoeyes.md) | Completed locally, including custom groups, curves and persistent model editing; publication pending |
 
 ## Owner-authorized independent completion — 2026-10-14
 

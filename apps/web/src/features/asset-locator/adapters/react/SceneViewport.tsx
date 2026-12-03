@@ -1,6 +1,6 @@
 import { t } from '../../../../localization/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Actions, Alert, Button } from '../../../../design/components';
+import { Actions, Alert, Button, Disclosure } from '../../../../design/components';
 import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
@@ -9,7 +9,8 @@ import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 
-export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest }: {
+export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
+  compact?: boolean;
   scene: Scene;
   reference?: ReferenceDimensions;
   selectedId: string;
@@ -84,11 +85,13 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   </Actions>
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys rotate; plus and minus zoom; Home resets; T shows top view; B shows bottom view.')} onKeyDown={key}/>
+    <Disclosure summary={t('Scale and navigation help')} open={!compact}>
     {scene.content.scaleEstimate && <p className="locator-muted">{t('Estimated dimensions — assumed belt width:')} {formatLength(scene.content.scaleEstimate.referenceWidthMeters)}. {t('Lengths and other sizes follow the model proportions; physical measurements remain pending.')}</p>}
     {scale ? <p className="locator-muted locator-measurement-reference"><span className="locator-metric-swatch" aria-hidden="true"/>{t('Scale bar:')} {formatLength(scale.width / 10)} · {t('Grid spacing:')} {formatLength(scale.width / sceneUnits.gridDivisions)} · {t('Scene size:')} {formatLength(scale.width)} × {formatLength(scale.depth)}</p>
       : <p className="locator-muted">{t('Metric scale is not set. Add a known measurement in model editing to use m and cm.')}</p>}
+    <p className="locator-muted">{t('Drag to orbit; right-drag to pan; scroll to zoom. Schematic positions remain provisional.')}</p>
+    </Disclosure>
     {unavailable && <><Alert>{t('3D rendering is unavailable on this device. Use the component list below to inspect the model.')}</Alert>{showGuide && reference && <img className="locator-reference" src={referenceUrl(reference.id)} alt={t('Private source schematic — historical reference only')}/>}</>}
     {showGuide && imageError && <Alert>{t('The private source image could not be loaded. Reload after checking your current access.')}</Alert>}
-    <p className="locator-muted">{t('Drag to orbit; right-drag to pan; scroll to zoom. Schematic positions remain provisional.')}</p>
   </div>;
 }

@@ -1,5 +1,6 @@
 import { LocatorError, exact, identifier, text, validContent, demonstration, componentCatalog, type Scene, type SceneContent, type Revision, type Reference, type Asset, type Problems, type SaveScene, type Component } from '../domain/locator';
 import type { ClassificationEvidenceSource } from './classification-evidence';
+import { isRollerKind } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
@@ -74,6 +75,13 @@ export class Locator {
         throw new LocatorError('locator_conflict');
       if (previous && previous.content.referenceId !== content.referenceId && content.components.length)
         throw new LocatorError('invalid_locator');
+      // A legacy client cannot silently discard an existing drive-group configuration.
+      const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
+      content.components = content.components.map(component => {
+        const before = previousComponents.get(component.id);
+        return isRollerKind(component.kind) && component.rollerGroups === undefined && before && isRollerKind(before.kind) && before.rollerGroups !== undefined
+          ? { ...component, rollerGroups: before.rollerGroups.map(group => ({ ...group })) } : component;
+      });
       // An older client omits optional scale metadata; omission does not clear it.
       if (previous && previous.content.referenceId === content.referenceId && content.widthMeters === undefined && previous.content.widthMeters !== undefined)
         content.widthMeters = previous.content.widthMeters;
