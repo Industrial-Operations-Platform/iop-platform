@@ -1,8 +1,8 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useState } from 'react';
 import { Actions, Button, DeleteButton, Field, FieldRow, Input, Select, Textarea } from '../../../../design/components';
-import { componentLabel } from './component-label';
-import { componentKinds, isRollerKind, type Component, type Asset } from '../../domain/models';
+import { isRollerKind, type Component, type Asset } from '../../domain/models';
+import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import { dimensionFactor, fromMeters, toMeters, type MetricScale } from '../../domain/measurements';
 import { MetricLengthField } from './MetricLengthField';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
@@ -24,7 +24,7 @@ export function ComponentEditor({ component, assets, pending, change, duplicate,
   const field = <K extends keyof Component>(key: K, value: Component[K]) => change({ ...component, [key]: value, verification: key === 'verification' ? value as Component['verification'] : 'provisional' });
   return <fieldset disabled={pending} className="locator-fields locator-component-editor"><legend>{t("Selected component")}</legend>
   <Field>{t("Label")}<Input value={component.label} maxLength={160} onChange={e => field('label', e.target.value)}/></Field>
-  <Field>{t("Reusable component")}<Select value={component.kind} onChange={e => change(changeComponentKind(component, e.target.value as Component['kind']))}>{componentKinds.map(k => <option key={k} value={k}>{componentLabel(k)}</option>)}</Select></Field>
+  <ComponentTemplatePicker kind={component.kind} editing change={kind => change(changeComponentKind(component, kind))}/>
   {scale ? <>
     <FieldRow>{([['width', 'Length'], ['depth', 'Width'], ['height', 'Height']] as const).map(([key, label]) => <MetricLengthField key={key} label={t(label)} value={toMeters(component[key], key, scale)} min={dimensionFactor(scale, key) * .001} max={dimensionFactor(scale, key)} change={value => value !== null && field(key, fromMeters(value, key, scale))} onValidityChange={valid => validity(key, valid)}/>)}</FieldRow>
     <FieldRow>{([['x', 'Position X'], ['y', 'Position Y']] as const).map(([key, label]) => <MetricLengthField key={key} label={t(label)} value={toMeters(component[key], key, scale)} min={0} max={dimensionFactor(scale, key)} change={value => value !== null && field(key, fromMeters(value, key, scale))} onValidityChange={valid => validity(key, valid)}/>)}

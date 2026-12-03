@@ -176,6 +176,24 @@ components use the shared teal accent in scenes and overview tiles, with a label
 legend. Selected/reported-problem emphasis retains its separate meaning. Conveyor
 rails and supports stay proportional to the belt footprint, including narrow traces.
 
+Choose **Template family** first when adding a component, then **Component
+template** for its variant. **Component family** and **Reusable component** provide
+the same organization when editing an existing component. Transport equipment
+separates **Belt conveyors**, **Motorized rollers**, and **Transfers and lifts**;
+Devices groups motors, sensors, weighing and electrical cabinets. Straight, curve
+and S-curve variants stay available within the relevant family. Changing between
+belts and rollers retains a compatible curve shape and the component's footprint,
+identity and asset link; leaving the roller family clears roller-only drive groups.
+
+Component filters use the same family hierarchy. A family checkbox shows/hides all
+its variants; a partial check means some visible variants are hidden. **Show only**
+beside a family isolates that family, while individual type controls remain
+available for combinations. Filtering affects visibility/selection, never saved
+geometry. The central [template taxonomy](../../apps/web/src/features/asset-locator/domain/component-catalog.ts)
+owns categories, parent paths, variant labels and defaults so additional metadata
+categories flow through the same controls. This baseline organizes supported
+templates; shared create/rename category management remains pending owner scope.
+
 Use **Motorized roller conveyor**, **Motorized roller curve** or **Motorized roller
 S-curve** for straight, quarter-turn or opposing curved sections with motor rollers
 and Poly-V drives. Curved templates orient each roller across its path. They have
@@ -206,13 +224,22 @@ optional field retain the saved configuration for the same roller component.
 Changing between straight and curved roller templates keeps the configuration.
 
 Model editing uses a bounded workspace: the model stays beside an independently
-scrolling inspector on desktop and above it on narrow screens. **Component
-properties** puts dimensions ahead of drive groups; **Components and filters**
-contains selection, visibility, guide and add/placement controls; **Scene settings**
+scrolling inspector on desktop and above it on narrow screens. Its five tool
+sections fold independently: **Modify components** contains dimensions, drive
+groups, positioning and selected equipment evidence; **Filters** controls type
+visibility, selection and guide images; **Components** lists visible equipment;
+**Add components** contains templates and placement/tracing; **Scene settings**
 contains metric scale, scene/reference details, asset lookup and revision history.
-These shortcuts scroll only the inspector. Its native scrollbar and keyboard
-scrolling remain available, and selecting a component returns to its properties.
-Revision note and **Save scene revision** remain at the inspector's bottom.
+Use **Tools** to focus one task or show **All tools**, or **Collapse all** to hide
+the contents of every section. Each section heading also opens/closes with the
+keyboard. Editing starts with the component list, or properties if a component
+is already selected. Selecting another component reveals Modify while retaining
+other open sections. Clearing selection through filters keeps the current task.
+Folding retains typed draft values, filters, selection and camera pose; invalid
+measurements still block saving when folded. Revision note and **Save scene
+revision** remain outside the scrolling sections. Active placement/tracing and
+its cancel action remain visible even when Add is folded. Native scrollbars and
+keyboard scrolling remain available.
 Camera controls scroll horizontally where space is limited; **Scale and navigation
 help** can be expanded without leaving the model. Camera pose survives property
 changes. Ordinary viewing retains its accessible list and private-reference rules.
