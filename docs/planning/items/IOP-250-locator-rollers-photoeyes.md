@@ -1,6 +1,7 @@
 # IOP-250 — Roller conveyors and paired photoelectric sensors
 
-Status: Completed locally, including custom counts, curved rollers and the persistent editing view.
+Status: Completed; integrated into develop and published to origin, including
+custom counts, curved rollers and the persistent editing view.
 Authorized by the owner's 2026-12-03 request and supplied
 schematic showing motorized rollers coupled by Poly-V belts.
 
@@ -59,3 +60,6 @@ or other properties, using the supplied current-editor screenshot as evidence.
   save/reload compatibility, editing visibility and English/German desktop/mobile UI.
 
 [Execution](../completed/IOP-250-curved-rollers-editor-plan.md).
+
+The owner approved the story/develop publication on 2026-12-03.
+[Verified publication](../completed/IOP-250-publication-plan.md).
