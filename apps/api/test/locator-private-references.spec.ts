@@ -41,3 +41,23 @@ test('an optional measurement assumption is scoped, bounded and cannot expose fo
     await expect(catalog.assumedConveyorWidthMeters()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
   }
 });
+
+test('optional physical defaults are installation scoped and do not change legacy width assumptions', async () => {
+  const f = await fixture(), catalog = new PrivateReferences(root, { organizationId: 'org', siteId: 'site' }), file = join(f.directory, 'template-defaults.json');
+  expect(await catalog.templateDefaults()).toBeUndefined();
+  const defaults = { conveyorLengthMeters: 1, conveyorWidthMeters: .52, conveyorBodyHeightMeters: .1, conveyorSurfaceHeightMeters: .65, rollerDiameterMeters: .05, rollerLengthMeters: .45 };
+  const value = { version: 1, organizationId: 'org', siteId: 'site', defaults };
+  await writeFile(file, JSON.stringify(value));
+  expect(await catalog.templateDefaults()).toEqual(defaults);
+  expect(await catalog.assumedConveyorWidthMeters()).toBeUndefined();
+  for (const invalid of [{ ...value, organizationId: 'foreign' }, { ...value, extra: true }, { ...value, defaults: { ...defaults, rollerLengthMeters: .6 } }, { ...value, defaults: { ...defaults, conveyorSurfaceHeightMeters: .02 } }, { ...value, defaults: { ...defaults, rollerDiameterMeters: 0 } }]) {
+    await writeFile(file, JSON.stringify(invalid));
+    await expect(catalog.templateDefaults()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  }
+  await writeFile(file, ' '.repeat(4097));
+  await expect(catalog.templateDefaults()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  if (process.platform !== 'win32') {
+    await rm(file); const outside = join(root, 'physical-outside.json'); await writeFile(outside, JSON.stringify(value)); await symlink(outside, file);
+    await expect(catalog.templateDefaults()).rejects.toMatchObject({ code: 'locator_reference_unavailable' });
+  }
+});

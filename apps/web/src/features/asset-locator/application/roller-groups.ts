@@ -1,8 +1,8 @@
 import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { rollerGroups, ...rest } = component;
-  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [] } : {}), verification: 'provisional' };
+  const { rollerGroups, rollerDimensions, ...rest } = component;
+  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}), verification: 'provisional' };
 }
 
 function withGroups(component: Component, groups: RollerGroup[]): Component {

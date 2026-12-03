@@ -2264,6 +2264,20 @@ export interface components {
             nextCursor: string;
         };
         LocatorEmptyDto: Record<string, never>;
+        LocatorTemplateDefaultsDto: {
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            conveyorLengthMeters: number;
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            conveyorWidthMeters: number;
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            conveyorBodyHeightMeters: number;
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            conveyorSurfaceHeightMeters: number;
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            rollerDiameterMeters: number;
+            /** @description Provisional scoped template reference in metres; editable after insertion. */
+            rollerLengthMeters: number;
+        };
         LocatorReferenceDto: {
             id: string;
             name: string;
@@ -2295,6 +2309,8 @@ export interface components {
             height: number;
         };
         LocatorContextDto: {
+            /** @description Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available. */
+            templateDefaults?: components["schemas"]["LocatorTemplateDefaultsDto"];
             /** @description Scoped operator assumption for approximate scene scale, in metres. No global default is inferred. */
             assumedConveyorWidthMeters?: number;
             canManage: boolean;
@@ -2316,12 +2332,20 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorRollerDimensionsDto: {
+            /** @description Roller diameter in normalized vertical units, at most the component body height. */
+            diameter: number;
+            /** @description Roller axial length in normalized scene-depth units. It is editable per section. */
+            length: number;
+        };
         LocatorRollerGroupDto: {
             rollerCount: number;
             /** @description One-based roller number within this group, at most rollerCount. Null means no motor assigned. */
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry. */
+            rollerDimensions?: components["schemas"]["LocatorRollerDimensionsDto"];
             /** @description Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component. */
             rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;

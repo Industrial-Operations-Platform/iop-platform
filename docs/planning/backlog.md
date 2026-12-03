@@ -42,6 +42,7 @@ See the [workflow](workflow.md).
 | [IOP-249 — Metric references and component measurements](items/IOP-249-locator-metric-measurements.md) | In progress; metric controls published through develop, drawing/frame mapping pending |
 | [IOP-250 — Roller conveyors and paired photoelectric sensors](items/IOP-250-locator-rollers-photoeyes.md) | Completed; custom groups, curves and persistent editing integrated into develop and published to origin |
 | [IOP-251 — Locator component categories and variants](items/IOP-251-locator-component-categories.md) | In progress; categories and foldable tools published to origin/develop, category-management preference pending |
+| [IOP-252 — Physical template defaults and preliminary roller alignment](items/IOP-252-locator-physical-defaults.md) | In progress; code validated, preliminary revision saved, exact profile awaits compatible build |
 
 ## Owner-authorized independent completion — 2026-10-14
 

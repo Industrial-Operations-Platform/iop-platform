@@ -223,6 +223,36 @@ Assignments persist with normal scene revisions; older clients that omit the
 optional field retain the saved configuration for the same roller component.
 Changing between straight and curved roller templates keeps the configuration.
 
+Installation-owned `template-defaults.json` may sit beside `measurements.json` in
+the private organization/site reference directory. Its version-1 envelope contains
+`organizationId`, `siteId` and `defaults`: `conveyorLengthMeters`,
+`conveyorWidthMeters`, `conveyorBodyHeightMeters`, `conveyorSurfaceHeightMeters`,
+`rollerDiameterMeters` and `rollerLengthMeters`. Missing configuration retains
+legacy behavior; malformed, foreign, oversized or linked files fail closed.
+Old runtimes ignore this separate file safely.
+
+New transport components use these provisional dimensions only when a scene scale
+is available. Straight templates start at the configured length/width; curved
+footprints allow room for the configured transport width. Starter length and belt
+body height are editable modelling choices, not measured plant dimensions. Existing
+components are never resized by changing this configuration. Tracing keeps the
+chosen endpoints while using the configured transverse size and transport height.
+
+**Transport surface height** means body-base elevation plus body height. It is
+editable separately from **Elevation**, which keeps its existing base meaning.
+Metric rendering adds no arbitrary display lift, and belt supports reach the
+reference plane. Survey/calibration status stays provisional.
+
+Roller sections may retain optional `rollerDimensions`: `diameter` uses normalized
+vertical units and `length` uses normalized scene-depth units. **Roller measurements**
+edits both in m/cm for that section, including curved variants; it does not set
+motor positions or drive-group boundaries. A legacy section can explicitly derive
+an initial profile from its body before editing. Without a profile its original
+schematic proportions remain available. Profiles survive revision saves and older
+clients, are checked against the edited body, and are removed on conversion to a
+non-roller kind. Explicit curved profiles keep their dimensions without footprint
+stretching. Review roller spacing after choosing custom group counts.
+
 Model editing uses a bounded workspace: the model stays beside an independently
 scrolling inspector on desktop and above it on narrow screens. Its five tool
 sections fold independently: **Modify components** contains dimensions, drive

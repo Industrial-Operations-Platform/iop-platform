@@ -2,9 +2,27 @@ import { boundReferenceTexture, componentColor, componentGeometry, thumbnailMatr
 import { darkIdentity, identity } from '../src/design/identity';
 import { componentKinds, type Component } from '../src/features/asset-locator/domain/models';
 import * as THREE from 'three';
+import { withTemplateDimensions } from '../src/features/asset-locator/application/template-dimensions';
+import { metricScale } from '../src/features/asset-locator/domain/measurements';
 jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: class {
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
+
+test.each(['roller-conveyor', 'roller-curve', 'roller-s-curve'] as const)('explicit %s barrels retain metric diameter, axial length and transport height', kind => {
+  const scale = metricScale(20, 2)!;
+  const component = withTemplateDimensions({ ...base, kind, rotation: 0 }, { conveyorLengthMeters: 1, conveyorWidthMeters: .52, conveyorBodyHeightMeters: .1, conveyorSurfaceHeightMeters: .65, rollerDiameterMeters: .05, rollerLengthMeters: .45 }, scale);
+  const object = componentGeometry(component, identity, false, false, 50, true);
+  const rollers = object.getObjectByName('idler-rollers') as THREE.InstancedMesh;
+  rollers.geometry.computeBoundingBox();
+  const size = rollers.geometry.boundingBox!.getSize(new THREE.Vector3());
+  expect(size.x * .2).toBeCloseTo(.05);
+  expect(size.y * .2).toBeCloseTo(.05);
+  expect(size.z * .2).toBeCloseTo(.45);
+  const matrix = new THREE.Matrix4(); rollers.getMatrixAt(0, matrix); object.updateMatrixWorld(true);
+  const top = new THREE.Vector3(0, size.y / 2, 0).applyMatrix4(matrix).applyMatrix4(rollers.matrixWorld);
+  expect(top.y * .2).toBeCloseTo(.65);
+  expect(rollers.matrixWorld.getMaxScaleOnAxis()).toBeCloseTo(1);
+});
 
 test('negative elevations place a solid motor below the belt and make its underside pickable', () => {
   const motor = componentGeometry({ ...base, kind: 'motor', x: .5, y: .5, elevation: -.2 }, identity, false, false);

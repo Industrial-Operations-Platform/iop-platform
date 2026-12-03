@@ -5,18 +5,18 @@ import { rollerLayout } from '../../application/roller-groups';
 import { rollerPath, addRollerRails, fitRollerFootprint } from './roller-path';
 
 /** Only explicit drive groups establish couplings and motor positions. */
-export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: number, motor: THREE.MeshStandardMaterial, palette: Identity, groups: readonly RollerGroup[] = [], kind: RollerKind = 'roller-conveyor'): void {
+export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: number, motor: THREE.MeshStandardMaterial, palette: Identity, groups: readonly RollerGroup[] = [], kind: RollerKind = 'roller-conveyor', dimensions?: { diameter: number; length: number }): void {
   const path = rollerPath(kind, w, d), band = path.band, rack = path.curved ? new THREE.Group() : group;
   const layout = rollerLayout(groups);
-  const count = layout.count || Math.max(3, Math.min(48, Math.round(path.length / (band * .22))));
-  const pitch = path.length / count, radius = Math.min(h * .44, pitch * .36, band * .12);
+  const count = layout.count || (dimensions ? Math.max(1, Math.min(256, Math.floor(path.length / (dimensions.diameter * 1.3)))) : Math.max(3, Math.min(48, Math.round(path.length / (band * .22)))));
+  const pitch = path.length / count, radius = dimensions ? dimensions.diameter / 2 : Math.min(h * .44, pitch * .36, band * .12);
   const axisY = h / 2 - radius, rail = Math.min(w, band) * .06;
   const steelColor = new THREE.Color(palette.muted).lerp(new THREE.Color(palette.onPrimary), .6);
   const steel = new THREE.MeshStandardMaterial({ color: steelColor, metalness: .65, roughness: .35 });
   const frame = motor;
   const rubber = new THREE.MeshStandardMaterial({ color: palette.overlay, roughness: .95 });
   const cylinder = (r: number, length: number) => new THREE.CylinderGeometry(r, r, length, 20).rotateX(Math.PI / 2);
-  const rollerGeometry = cylinder(radius, band * .64);
+  const rollerGeometry = cylinder(radius, dimensions?.length ?? band * .64);
   const drive = new THREE.InstancedMesh(rollerGeometry, motor, layout.motorIndexes.length);
   drive.name = 'motor-rollers';
   const idlers = new THREE.InstancedMesh(rollerGeometry, steel, count - layout.motorIndexes.length);
@@ -33,7 +33,7 @@ export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: n
   for (let index = 0; index < count; index++) {
     const cross = stations[index].cross;
     rotation.setFromAxisAngle(up, Math.atan2(cross.x, cross.z));
-    matrix.compose(at(index, -band * .1), rotation, unit);
+    matrix.compose(at(index, dimensions ? 0 : -band * .1), rotation, unit);
     if (powered.has(index)) drive.setMatrixAt(driveIndex++, matrix);
     else idlers.setMatrixAt(idlerIndex++, matrix);
     shafts.setMatrixAt(index, matrix.compose(at(index, 0), rotation, unit));
@@ -70,5 +70,5 @@ export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: n
     }
   }
   if (belts.count) rack.add(belts);
-  if (path.curved) { fitRollerFootprint(rack, w, d); group.add(rack); }
+  if (path.curved) { if (!dimensions) fitRollerFootprint(rack, w, d); group.add(rack); }
 }

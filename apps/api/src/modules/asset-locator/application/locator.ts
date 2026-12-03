@@ -1,6 +1,6 @@
-import { LocatorError, exact, identifier, text, validContent, demonstration, componentCatalog, type Scene, type SceneContent, type Revision, type Reference, type Asset, type Problems, type SaveScene, type Component } from '../domain/locator';
+import { LocatorError, exact, identifier, text, validComponent, validContent, demonstration, componentCatalog, type Scene, type SceneContent, type Revision, type Reference, type Asset, type Problems, type SaveScene, type Component } from '../domain/locator';
 import type { ClassificationEvidenceSource } from './classification-evidence';
-import { isRollerKind } from '../domain/locator';
+import { isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
@@ -17,6 +17,7 @@ export interface Store {
   run<T>(actor: string, permission: 'locator.read' | 'locator.manage', work: (tx: Transaction) => Promise<T>): Promise<T>;
 }
 export interface References {
+  templateDefaults?(): Promise<TemplateDefaults | undefined>;
   assumedConveyorWidthMeters?(): Promise<number | undefined>;
   list(): Promise<Reference[]>;
   bytes(id: string): Promise<Uint8Array>;
@@ -32,7 +33,9 @@ export class Locator {
     return this.store.run(actor, 'locator.read', async (tx) => {
       const references = await this.references.list();
       const assumedConveyorWidthMeters = await this.references.assumedConveyorWidthMeters?.();
+      const templateDefaults = await this.references.templateDefaults?.();
       return {
+        ...(templateDefaults ? { templateDefaults } : {}),
         ...(assumedConveyorWidthMeters !== undefined ? { assumedConveyorWidthMeters } : {}),
         canManage: tx.canManage,
         references: tx.canManage ? references : [],
@@ -79,9 +82,15 @@ export class Locator {
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
-        return isRollerKind(component.kind) && component.rollerGroups === undefined && before && isRollerKind(before.kind) && before.rollerGroups !== undefined
-          ? { ...component, rollerGroups: before.rollerGroups.map(group => ({ ...group })) } : component;
+        if (!isRollerKind(component.kind) || !before || !isRollerKind(before.kind)) return component;
+        return {
+          ...component,
+          ...(component.rollerGroups === undefined && before.rollerGroups !== undefined ? { rollerGroups: before.rollerGroups.map(group => ({ ...group })) } : {}),
+          ...(component.rollerDimensions === undefined && before.rollerDimensions !== undefined ? { rollerDimensions: { ...before.rollerDimensions } } : {}),
+        };
       });
+      // Revalidate preserved optional fields against the edited body dimensions.
+      content.components = content.components.map(validComponent);
       // An older client omits optional scale metadata; omission does not clear it.
       if (previous && previous.content.referenceId === content.referenceId && content.widthMeters === undefined && previous.content.widthMeters !== undefined)
         content.widthMeters = previous.content.widthMeters;

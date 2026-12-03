@@ -6094,6 +6094,43 @@
         "type": "object",
         "properties": {}
       },
+      "LocatorTemplateDefaultsDto": {
+        "type": "object",
+        "properties": {
+          "conveyorLengthMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          },
+          "conveyorWidthMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          },
+          "conveyorBodyHeightMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          },
+          "conveyorSurfaceHeightMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          },
+          "rollerDiameterMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          },
+          "rollerLengthMeters": {
+            "type": "number",
+            "description": "Provisional scoped template reference in metres; editable after insertion."
+          }
+        },
+        "required": [
+          "conveyorLengthMeters",
+          "conveyorWidthMeters",
+          "conveyorBodyHeightMeters",
+          "conveyorSurfaceHeightMeters",
+          "rollerDiameterMeters",
+          "rollerLengthMeters"
+        ]
+      },
       "LocatorReferenceDto": {
         "type": "object",
         "properties": {
@@ -6225,6 +6262,14 @@
       "LocatorContextDto": {
         "type": "object",
         "properties": {
+          "templateDefaults": {
+            "description": "Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorTemplateDefaultsDto"
+              }
+            ]
+          },
           "assumedConveyorWidthMeters": {
             "type": "number",
             "minimum": 0.01,
@@ -6312,6 +6357,27 @@
           "referenceComponentId"
         ]
       },
+      "LocatorRollerDimensionsDto": {
+        "type": "object",
+        "properties": {
+          "diameter": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1,
+            "description": "Roller diameter in normalized vertical units, at most the component body height."
+          },
+          "length": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1,
+            "description": "Roller axial length in normalized scene-depth units. It is editable per section."
+          }
+        },
+        "required": [
+          "diameter",
+          "length"
+        ]
+      },
       "LocatorRollerGroupDto": {
         "type": "object",
         "properties": {
@@ -6336,6 +6402,14 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "rollerDimensions": {
+            "description": "Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorRollerDimensionsDto"
+              }
+            ]
+          },
           "rollerGroups": {
             "maxItems": 32,
             "description": "Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.",

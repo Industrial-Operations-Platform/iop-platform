@@ -240,7 +240,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   }, componentKind = kind) => {
     if (!draft || !context || !canEdit)
       return;
-    const component = application.component(componentKind, context.componentCatalog, at);
+    let component: Component;
+    try { component = application.component(componentKind, context.componentCatalog, at, { defaults: context.templateDefaults, scale: measurements }); }
+    catch (error) { setError(errorMessage(error)); return; }
     update({ ...draft, components: [...draft.components, component] });
     setVisibleKinds(kinds => kinds.includes(componentKind) ? kinds : [...kinds, componentKind]);
     setSelected(component.id);
@@ -262,7 +264,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
         setError('Choose two distinct conveyor endpoints.');
         return;
       }
-      const component = application.component('conveyor', context.componentCatalog, { x: (point.x + traceStart.x) / 2, y: (point.y + traceStart.y) / 2 });
+      let component: Component;
+      try { component = application.component('conveyor', context.componentCatalog, { x: (point.x + traceStart.x) / 2, y: (point.y + traceStart.y) / 2 }, { defaults: context.templateDefaults, scale: measurements }); }
+      catch (error) { setError(errorMessage(error)); return; }
       component.width = Math.min(1, length);
       component.rotation = Math.atan2(dy, dx) * 180 / Math.PI;
       component.note = 'Manually traced from the schematic reference; physical dimensions and position pending.';
@@ -387,6 +391,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   </EditorToolSection>
   {canEdit && <EditorToolSection tool="add" editing={canEdit} open={openTools.includes('add')} onToggle={toggleTool}>
   {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={setKind}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
+  {context.templateDefaults && <p className="locator-muted">{t('Metric template defaults apply when a scene scale is available. Dimensions remain provisional and editable.')}</p>}
   </EditorToolSection>}
   {canEdit && <EditorToolSection tool="scene" editing={canEdit} open={openTools.includes('scene')} onToggle={toggleTool}>
   {canEdit && <SceneScaleEditor key={`${detail.scene.id}:${component?.id ?? ''}:${draft.widthMeters ?? ''}`} widthMeters={draft.widthMeters} aspect={sceneAspect} component={component} pending={pending} assumedConveyorWidthMeters={context.assumedConveyorWidthMeters} estimate={draft.scaleEstimate} change={(width, estimate) => update(withMetricWidth(draft, width, estimate ?? null))}/>}

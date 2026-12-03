@@ -1,5 +1,14 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Transport surface height': 'Transportoberkante',
+  'Roller measurements': 'Rollenmaße',
+  'Roller diameter': 'Rollendurchmesser',
+  'Roller axial length': 'Axiale Rollenlänge',
+  'Set a scene scale to edit roller measurements.': 'Zum Bearbeiten der Rollenmaße zuerst einen Szenenmaßstab festlegen.',
+  'Set roller measurements from body': 'Rollenmaße aus dem Körper ableiten',
+  'Diameter and axial length apply to this section only. Review other roller sizes separately.': 'Durchmesser und axiale Länge gelten nur für diesen Abschnitt. Andere Rollengrößen separat prüfen.',
+  'Metric template defaults apply when a scene scale is available. Dimensions remain provisional and editable.': 'Metrische Vorlagenwerte gelten bei vorhandenem Szenenmaßstab. Die Maße bleiben vorläufig und bearbeitbar.',
+
   '3D rendering is unavailable on this device. Use the component list below to inspect the model.': 'Die 3D-Darstellung ist auf diesem Gerät nicht verfügbar. Verwenden Sie die Komponentenliste unten, um das Modell zu prüfen.',
   'Drag to orbit; right-drag to pan; scroll to zoom. Coordinates are schematic units.': 'Ziehen zum Drehen; mit der rechten Maustaste ziehen zum Verschieben; scrollen zum Zoomen. Koordinaten sind schematische Einheiten.',
   'Configure scenes': 'Szenen konfigurieren',

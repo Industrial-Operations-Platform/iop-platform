@@ -1,7 +1,7 @@
 import { readFile, lstat, realpath } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
 import { createHash } from 'node:crypto';
-import { LocatorError, validComponent, type Component, type Reference } from '../../domain/locator';
+import { LocatorError, validComponent, validTemplateDefaults, exact, type TemplateDefaults, type Component, type Reference } from '../../domain/locator';
 import type { References } from '../../application/locator';
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 /** Only scoped content-addressed PNG files under an operator-owned private directory. */
@@ -42,6 +42,20 @@ export class PrivateReferences implements References {
       return refs.map(r => ({ id: r.id, name: r.name, group: r.group, sourcePath: r.sourcePath, sha256: r.sha256, width: r.width, height: r.height, bytes: r.bytes, importedAt: r.importedAt, kind: r.kind }));
     }
     catch {
+      throw new LocatorError('locator_reference_unavailable');
+    }
+  }
+  async templateDefaults(): Promise<TemplateDefaults | undefined> {
+    try {
+      const file = join(this.directory, 'template-defaults.json'), info = await lstat(file);
+      const actual = await realpath(file), directory = await realpath(this.directory);
+      if (!info.isFile() || info.isSymbolicLink() || info.size > 4096 || !actual.startsWith(directory + sep)) throw new Error();
+      const value = JSON.parse(await readFile(file, 'utf8'));
+      exact(value, ['version', 'organizationId', 'siteId', 'defaults']);
+      if (value.version !== 1 || value.organizationId !== this.scope.organizationId || value.siteId !== this.scope.siteId) throw new Error();
+      return validTemplateDefaults(value.defaults);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
       throw new LocatorError('locator_reference_unavailable');
     }
   }

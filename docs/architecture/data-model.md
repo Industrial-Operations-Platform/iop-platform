@@ -89,6 +89,13 @@ implicitly establishes scale. Same-reference saves from older clients preserve
 omitted scale metadata; explicit null clears it. Scale changes keep geometry and
 links while resetting calibration/placement verification to provisional. The
 existing JSON snapshot store and optimistic revision boundary own persistence.
+Optional per-section `rollerDimensions` retains roller diameter in normalized
+vertical units and axial length in normalized scene-depth units. Omitted legacy
+fields preserve the same roller identity's profile; non-roller conversions remove
+it. Optional scoped metric template defaults affect newly created transport only,
+remain separate from scene calibration and introduce no plant-wide dimensions.
+Transport surface height is body-base elevation plus body height.
+
 Optional `scaleEstimate` provenance records the assumed transverse belt width and
 reference component identity. Scoped private measurement configuration can supply
 an approximate belt width for previewing otherwise unscaled, unsurveyed scenes;
