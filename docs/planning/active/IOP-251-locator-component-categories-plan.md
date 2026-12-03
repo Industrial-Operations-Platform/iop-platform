@@ -62,5 +62,6 @@ baseline remains reviewable and unpublished on its story branch.
 
 The owner's additional foldable-tool request is completed separately on this same
 branch; see its [execution evidence](../completed/IOP-251-foldable-tools-plan.md).
-It does not resolve the pending catalog-management preference or authorize
-publication.
+It does not resolve the pending catalog-management preference. The owner has now
+separately authorized [publication](IOP-251-publication-plan.md) of both completed
+presentation increments.

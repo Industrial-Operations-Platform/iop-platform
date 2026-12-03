@@ -47,4 +47,6 @@ do not obstruct filtering, browsing components, adding or modifying equipment.
 
 [Tool-layout evidence](../completed/IOP-251-foldable-tools-plan.md). This authorized
 follow-up continues the existing review branch; category-management scope remains
-independently pending, and publication has not been approved.
+independently pending. The owner has now approved integration into develop and
+publication of both refs to origin; see the
+[publication execution](../active/IOP-251-publication-plan.md).
