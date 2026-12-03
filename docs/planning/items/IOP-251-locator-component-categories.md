@@ -1,6 +1,6 @@
 # IOP-251 — Locator component categories and variants
 
-Status: In progress; category and foldable-tool presentation completed locally,
+Status: In progress; category and foldable-tool presentation published to origin/develop,
 category-management preference pending. Authorized by the owner's 2026-12-03 request to organize
 components into categories/subcategories, such as motorized rollers and belts,
 with room for future additions.
@@ -47,6 +47,6 @@ do not obstruct filtering, browsing components, adding or modifying equipment.
 
 [Tool-layout evidence](../completed/IOP-251-foldable-tools-plan.md). This authorized
 follow-up continues the existing review branch; category-management scope remains
-independently pending. The owner has now approved integration into develop and
-publication of both refs to origin; see the
-[publication execution](../active/IOP-251-publication-plan.md).
+independently pending. Owner-approved integration into develop and publication
+of both refs to origin are verified; see the
+[publication evidence](../completed/IOP-251-publication-plan.md).

@@ -1,6 +1,7 @@
 # IOP-251 — Component category organization
 
-In progress; baseline validated locally, category-management preference pending.
+In progress; presentation baseline published to origin/develop, category-management
+preference pending.
 [Authorized scope](../items/IOP-251-locator-component-categories.md).
 Branch: `feature/IOP-251-locator-component-categories`, created from clean integrated
 develop `dff5a63` after the approved IOP-250 publication. No unmerged dependency.
@@ -26,8 +27,9 @@ develop `dff5a63` after the approved IOP-250 publication. No unmerged dependency
 
 Locator application owns editing/filter transitions; React owns presentation and
 selection controls. Use Accepted ADR-0032/0037 and existing component kinds/revisions.
-No new architectural pattern, dependency-story translation, private scene changes,
-publication or deployment. IOP-219/249 remain independent.
+No new architectural pattern, dependency-story translation, private scene changes
+or deployment in this implementation slice. Publication is recorded separately;
+IOP-219/249 remain independent.
 
 Initial typecheck found an existing IOP-250 browser assertion reading offsetWidth
 from an HTMLElement-or-SVGElement locator. Narrow that node before checking its
@@ -58,10 +60,11 @@ scrollbar; this test-only correction is necessary for the current web typecheck.
 Keep this plan active and the item In progress: the owner has not yet answered
 whether shared categories must be creatable/renameable from the interface. Scope
 that dependent management/storage increment only after the answer. The completed
-baseline remains reviewable and unpublished on its story branch.
+baseline remains reviewable on its story branch and is now published to
+origin/develop under separate owner authorization.
 
 The owner's additional foldable-tool request is completed separately on this same
 branch; see its [execution evidence](../completed/IOP-251-foldable-tools-plan.md).
-It does not resolve the pending catalog-management preference. The owner has now
-separately authorized [publication](IOP-251-publication-plan.md) of both completed
-presentation increments.
+It does not resolve the pending catalog-management preference. Both completed
+presentation increments have verified
+[publication evidence](../completed/IOP-251-publication-plan.md).
