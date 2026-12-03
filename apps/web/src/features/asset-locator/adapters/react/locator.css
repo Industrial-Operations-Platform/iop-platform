@@ -83,6 +83,12 @@
 .locator-layout[data-editing="true"] .locator-inspector-body .locator-list { max-height: none; overflow: visible; }
 .locator-editor-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; border-top: 1px solid var(--iop-line); padding-top: 10px; }
 .locator-editor-save > p { grid-column: 1 / -1; }
+.locator-tool-section { min-width: 0; border-bottom: 1px solid var(--iop-line); }
+.locator-tool-section > summary { min-height: 44px; box-sizing: border-box; padding: 12px 4px; font-weight: var(--iop-labelWeight); cursor: pointer; }
+.locator-tool-section > summary:focus-visible { outline: 2px solid var(--iop-focus); outline-offset: -2px; }
+.locator-tool-content { padding: 8px 0 16px; }
+.locator-layout[data-editing="true"] .locator-inspector-body { gap: 4px; }
+.locator-layout[data-editing="true"] .locator-inspector-nav { flex-wrap: wrap; overflow: visible; }
 @media (max-width: 1000px) {
   .locator-layout[data-editing="true"] { grid-template-rows: minmax(14rem, .45fr) minmax(15rem, .55fr); gap: 10px; }
   .locator-layout[data-editing="true"] > :is(.locator-model-pane, .locator-inspector) { padding: 12px; }

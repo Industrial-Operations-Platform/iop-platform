@@ -1,6 +1,6 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Actions, AddButton, Alert, Badge, Button, Disclosure, Field, FieldRow, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
+import { Actions, AddButton, Alert, Badge, Button, CompactSelect, Disclosure, Field, FieldRow, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
 import type { LocatorApplication } from '../../application/locator';
 import { componentKinds, duplicateComponent, emptyContent, type Component, type ComponentKind, type Context, type Detail, type Scene, type Content, type SearchResults, type History, type Asset } from '../../domain/models';
 import { filterComponents, positionSelection, selectComponent, visibleSelection, type PositionChange } from '../../application/component-editing';
@@ -19,6 +19,8 @@ import type { CameraState } from '../three/renderer';
 import { recenterCamera } from './camera-state';
 import { changeComponentKind } from '../../application/roller-groups';
 import { ComponentTemplatePicker } from './ComponentTemplatePicker';
+import { EditorToolSection } from './EditorToolSection';
+import { setToolOpen, toolFocus, toolIds, toolLabels, type ToolId } from './tool-state';
 import './locator.css';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Asset Locator is unavailable.';
 export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, homeVisit = 0 }: {
@@ -61,13 +63,38 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const selection = useMemo(() => visibleSelection(selectedIds, visibleComponents), [selectedIds, visibleComponents]);
   const selected = selection.length === 1 ? selection[0] : '';
   const editorPane = useRef<HTMLDivElement>(null), inspector = useRef<HTMLDivElement>(null);
-  const propertiesSection = useRef<HTMLDivElement>(null), componentsSection = useRef<HTMLDivElement>(null), sceneSection = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (canEdit) editorPane.current?.scrollIntoView?.({ block: 'start' }); }, [canEdit]);
-  useEffect(() => { if (canEdit && inspector.current) inspector.current.scrollTop = 0; }, [canEdit, selected]);
-  const jumpInspector = (section: HTMLElement | null) => {
-    const host = inspector.current;
-    if (host && section) host.scrollTop += section.getBoundingClientRect().top - host.getBoundingClientRect().top;
+  const [openTools, setOpenTools] = useState<readonly ToolId[]>(['components']);
+  const previousToolsSelection = useRef({ editing: false, key: '' });
+  const pendingToolFocus = useRef<ToolId | 'all' | undefined>(undefined);
+  const selectionKey = selection.length ? JSON.stringify(selection) : '';
+  useEffect(() => {
+    const previous = previousToolsSelection.current;
+    previousToolsSelection.current = { editing: canEdit, key: selectionKey };
+    if (!canEdit) return;
+    if (!previous.editing) {
+      editorPane.current?.scrollIntoView?.({ block: 'start' });
+      setOpenTools(selectionKey ? ['modify'] : ['components']);
+      if (inspector.current) inspector.current.scrollTop = 0;
+    } else if (selectionKey && selectionKey !== previous.key) {
+      setOpenTools(current => setToolOpen(current, 'modify', true));
+      if (inspector.current) inspector.current.scrollTop = 0;
+    }
+  }, [canEdit, selectionKey]);
+  useEffect(() => {
+    const tool = pendingToolFocus.current, host = inspector.current;
+    pendingToolFocus.current = undefined;
+    if (!host || !tool) return;
+    const section = host.querySelector('[data-tool="' + tool + '"]');
+    if (tool === 'all') host.scrollTop = 0;
+    else if (section) host.scrollTop += section.getBoundingClientRect().top - host.getBoundingClientRect().top;
+  }, [openTools]);
+  const focusTools = (value: string) => {
+    if (value === 'all' || toolIds.includes(value as ToolId)) {
+      pendingToolFocus.current = value as ToolId | 'all';
+      setOpenTools(value === 'all' ? [...toolIds] : [value as ToolId]);
+    }
   };
+  const toggleTool = (tool: ToolId, open: boolean) => setOpenTools(current => setToolOpen(current, tool, open));
   useEffect(() => { if (!canEdit) { setVisibleKinds([...componentKinds]); setSelectedIds(ids => ids.slice(0, 1)); } }, [canEdit]);
   const requestNumber = useRef(0), mounted = useRef(true);
   const load = async () => {
@@ -261,6 +288,10 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const pickComponent = (id: string, additive = false) => {
     if (pending || !visibleComponents.some(component => component.id === id)) return;
     setSelectedIds(ids => selectComponent(visibleSelection(ids, visibleComponents), id, canEdit && additive));
+    if (canEdit && !additive) {
+      setOpenTools(current => setToolOpen(current, 'modify', true));
+      if (inspector.current) inspector.current.scrollTop = 0;
+    }
   };
   const position = (change: PositionChange) => {
     if (!draft || !canEdit || pending || !selection.length) return;
@@ -292,6 +323,11 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     { label: detail.scene.content.name },
   ] : undefined;
   const historyPanel = history && detail && <Panel><h2>{t("Immutable revision history")}</h2><ul>{history.revisions.map(r => <li key={r.scene.revision}>{t("Revision ")}{r.scene.revision}{t(" \u2014 ")}{r.at}{t(" \u2014 ")}{r.note}{t("(")}{r.actorId}{t(")")}</li>)}</ul>{history.nextBefore > 0 && <Button variant="secondary" onClick={() => act(async () => { const next = await application.history(detail.scene.id, history.nextBefore); setHistory({ revisions: [...history.revisions, ...next.revisions], nextBefore: next.nextBefore }); })}>{t("Load earlier revisions")}</Button>}</Panel>;
+  const selectionEvidence = detail && <>
+  {component && canEdit && <ClassificationHint key={component.id} application={application} assetId={component.assetId} kind={component.kind} disabled={pending} onApply={kind => { modify(changeComponentKind(component, kind)); setNote(previous => previous || 'Reviewed provisional component classification against exact imported source-message evidence.'); }}/>}
+  {component && <>{!canEdit && <dl className="locator-identity"><dt>{t('Label')}</dt><dd>{component.label}</dd><dt>{t('Reusable component')}</dt><dd>{componentLabel(component.kind)}</dd><dt>{t('Placement verification')}</dt><dd>{t(component.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</dd>{component.note && <><dt>{t('Survey / mapping evidence')}</dt><dd>{component.note}</dd></>}</dl>}<p>{t("Linked asset: ")}{linkedAssets.find(a => a.id === component.assetId)?.code || t('Unlinked schematic component')}</p>{component.assetId && canManage && onAsset && <Button variant="secondary" onClick={() => onAsset(component.assetId)}>{t("Open asset record")}</Button>}<h3>{t("Reported problems")}</h3><div className="locator-problems">{detail.problems.items.filter(p => p.assetId === component.assetId).map(p => <div className="locator-problem" key={p.kind + ':' + p.id}>{onProblem ? <Button variant="text" onClick={() => onProblem(p.kind, p.id)}>{p.title}</Button> : <strong>{p.title}</strong>}<p className="locator-muted">{t(p.kind)}{t(" \u00B7 ")}{t(p.status)}{t(" \u00B7 ")}{p.recordedAt}</p></div>)}</div>{!detail.problems.items.some(p => p.assetId === component.assetId) && <p className="locator-muted">{t("No reported problem in the available source evidence. This does not establish equipment health.")}</p>}</>}
+  {detail.problems.coverage.map(c => <p key={t(c.kind)} className="locator-muted">{t(c.kind)}{t(" evidence: ")}{t(c.status)}</p>)}
+  </>;
   return <div className="locator-fields">
   <SectionHeading section="Asset Locator" view={detail ? detail.scene.content.name : listLabel}
     trail={trail} onHome={showOverview}
@@ -331,35 +367,37 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   <ul className="locator-legend" aria-label={t('Component colors')}><li><span className="locator-photoelectric-swatch" aria-hidden="true"/>{t('Photoelectric sensor')}</li><li><span className="locator-equipment-swatch" aria-hidden="true"/>{t('Conveyors and motors')}</li></ul>
 
    </Panel><Panel className="locator-inspector">
-  {canEdit && <Actions className="locator-inspector-nav"><Button variant="secondary" onClick={() => jumpInspector(propertiesSection.current)}>{t('Component properties')}</Button><Button variant="secondary" onClick={() => jumpInspector(componentsSection.current)}>{t('Components and filters')}</Button><Button variant="secondary" onClick={() => jumpInspector(sceneSection.current)}>{t('Scene settings')}</Button></Actions>}
+  {canEdit && <Actions className="locator-inspector-nav"><CompactSelect caption="Tools" label="Tool focus" value={toolFocus(openTools)} onChange={focusTools} emptyLabel="Choose a task" choices={[{ id: 'all', label: t('All tools') }, ...toolIds.map(id => ({ id, label: t(toolLabels[id]) }))]}/><Button variant="secondary" aria-label={t('Collapse all tool sections')} disabled={!openTools.length} onClick={() => setOpenTools([])}>{t('Collapse all')}</Button></Actions>}
+  {canEdit && (placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}<Button variant="text" onClick={() => { setPlacing(''); setTrace(false); setTraceStart(undefined); }}>{t("Cancel placement")}</Button></p>}
   <div ref={inspector} className="locator-inspector-body" role={canEdit ? 'region' : undefined} aria-label={canEdit ? t('Component properties') : undefined} tabIndex={canEdit ? 0 : undefined}>
-  <div ref={propertiesSection} className="locator-fields">
+  <EditorToolSection tool="modify" editing={canEdit} open={openTools.includes('modify')} onToggle={toggleTool}>
   {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}`} component={component} assets={linkedAssets} pending={pending} scale={measurements} onValidityChange={setMetricInputValid} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
   {canEdit && selection.length > 0 && <SelectionEditor key={!!measurements ? 'metric' : 'schematic'} count={selection.length} pending={pending} change={position} scale={measurements}/>}
-  </div>
-  <div ref={componentsSection} className="locator-fields locator-component-tools">{canEdit && <h3>{t('Components and filters')}</h3>}
+  {canEdit && selectionEvidence}
+  </EditorToolSection>
+  {canEdit && <EditorToolSection tool="filters" editing={canEdit} open={openTools.includes('filters')} onToggle={toggleTool}>
   {canEdit && <ComponentFilters components={draft.components} kinds={visibleKinds} change={changeFilter} selectedCount={selection.length} visibleCount={visibleComponents.length} selectAll={() => setSelectedIds(visibleComponents.map(component => component.id))} clear={() => setSelected('')} pending={pending}/>}
   {canEdit && <label className="locator-guide-control"><input type="checkbox" checked={showGuide && !!draft.referenceId} onChange={e => setShowGuide(e.target.checked)} disabled={!draft.referenceId}/>{t('Show guide image')}</label>}
-  {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={setKind}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
-  {(placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}<Button variant="text" onClick={() => { setPlacing(''); setTrace(false); setTraceStart(undefined); }}>{t("Cancel placement")}</Button></p>}
+  </EditorToolSection>}
+  <EditorToolSection tool="components" editing={canEdit} open={openTools.includes('components')} onToggle={toggleTool}>
   <h2>{t("Components (")}{visibleComponents.length}{t(")")}</h2><p className="locator-muted">{t("The list is an accessible alternative to selecting objects in 3D.")}</p><ul className="locator-list">{visibleComponents.map(c => <li key={c.id} className="locator-component-row">{canEdit && <input type="checkbox" aria-label={`${t('Select component')}: ${c.label}`} checked={selection.includes(c.id)} disabled={pending} onChange={() => pickComponent(c.id, true)}/>}<Button variant={selection.includes(c.id) ? 'primary' : 'secondary'} aria-pressed={selection.includes(c.id)} disabled={pending} onClick={event => pickComponent(c.id, event.shiftKey || event.ctrlKey || event.metaKey)}>{c.label}{t(" \u2014 ")}{componentLabel(c.kind)}</Button>{c.assetId && problemAssets.has(c.assetId) && <Badge>{t("Reported problem")}</Badge>}<Badge>{t(c.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</Badge></li>)}</ul>
   {canEdit && !!draft.components.length && !visibleComponents.length && <p>{t('No components match the selected types.')}</p>}
   {!draft.components.length && <p>{t("No geometry is traced yet. Add components using the reference and keep physical positions pending.")}</p>}
 
-  </div>
-  <div ref={sceneSection} className="locator-fields">
-  {canEdit && <h3>{t('Scene settings')}</h3>}
+  </EditorToolSection>
+  {canEdit && <EditorToolSection tool="add" editing={canEdit} open={openTools.includes('add')} onToggle={toggleTool}>
+  {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={setKind}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
+  </EditorToolSection>}
+  {canEdit && <EditorToolSection tool="scene" editing={canEdit} open={openTools.includes('scene')} onToggle={toggleTool}>
   {canEdit && <SceneScaleEditor key={`${detail.scene.id}:${component?.id ?? ''}:${draft.widthMeters ?? ''}`} widthMeters={draft.widthMeters} aspect={sceneAspect} component={component} pending={pending} assumedConveyorWidthMeters={context.assumedConveyorWidthMeters} estimate={draft.scaleEstimate} change={(width, estimate) => update(withMetricWidth(draft, width, estimate ?? null))}/>}
   {canEdit && <><Field>{t("Registered asset search")}<Input value={assetLookup} onChange={e => setAssetLookup(e.target.value)} maxLength={160} placeholder={t("Find an exact registered asset")}/></Field>{onCreateAsset && <Button variant="secondary" onClick={onCreateAsset}>{t('Register a new asset')}</Button>}<p className="locator-muted">{t('Reuse the registered equipment identifier and link it to the selected component. Register an identifier only for new equipment.')}</p></>}
   {canEdit && <Disclosure summary="Scene details and private reference" open={detail.scene.revision === 0}><Panel><fieldset disabled={pending || !canEdit} className="locator-fields"><FieldRow><Field>{t("Scene name")}<Input value={draft.name} maxLength={160} onChange={e => update({ ...draft, name: e.target.value })}/></Field><Field>{t("Group")}<Input value={draft.group} maxLength={160} onChange={e => update({ ...draft, group: e.target.value })}/></Field></FieldRow><Field>{t("Configured location")}<Select value={draft.locationId} onChange={e => update({ ...draft, locationId: e.target.value })}><option value="">{t("Mapping pending")}</option>{context.locations.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}</Select></Field><Field>{t("Private reference")}<Select value={draft.referenceId} onChange={e => update({ ...draft, referenceId: e.target.value, widthMeters: null, calibration: 'pending', surveyNote: '', components: [] })}><option value="">{t("No reference \u2014 synthetic / manually authored")}</option>{context.references.filter(r => r.kind === 'schematic').map(r => <option key={r.id} value={r.id}>{r.group}{t(" / ")}{r.name}</option>)}</Select></Field><Field>{t("Description")}<Textarea value={draft.description} maxLength={4000} onChange={e => update({ ...draft, description: e.target.value })}/></Field><Field>{t("Calibration evidence")}<Textarea value={draft.surveyNote} maxLength={2000} onChange={e => update({ ...draft, surveyNote: e.target.value })}/></Field><Field>{t("Calibration state")}<Select value={draft.calibration} onChange={e => update({ ...draft, calibration: e.target.value as Content['calibration'] })}><option value="pending">{t("Pending physical calibration")}</option><option value="surveyed" disabled={!draft.surveyNote.trim()}>{t("Survey evidence recorded")}</option></Select></Field></fieldset>{canEdit && showGuide && draft.referenceId && <img className="locator-reference" src={referenceUrl(draft.referenceId)} alt="Original private schematic reference"/>}</Panel></Disclosure>}
   {canEdit && historyAction}
   {canEdit && historyPanel}
-  </div>
+  </EditorToolSection>}
 
   {component && !canEdit && measurements && <dl className="locator-identity"><dt>{t('Length')}</dt><dd>{formatLength(toMeters(component.width, 'width', measurements))}</dd><dt>{t('Width')}</dt><dd>{formatLength(toMeters(component.depth, 'depth', measurements))}</dd><dt>{t('Height')}</dt><dd>{formatLength(toMeters(component.height, 'height', measurements))}</dd><dt>{t('Elevation (unknown if empty)')}</dt><dd>{component.elevation === null ? t('Unknown') : formatLength(toMeters(component.elevation, 'elevation', measurements))}</dd></dl>}
-  {component && canEdit && <ClassificationHint key={component.id} application={application} assetId={component.assetId} kind={component.kind} disabled={pending} onApply={kind => { modify(changeComponentKind(component, kind)); setNote(previous => previous || 'Reviewed provisional component classification against exact imported source-message evidence.'); }}/>}
-  {component && <>{!canEdit && <dl className="locator-identity"><dt>{t('Label')}</dt><dd>{component.label}</dd><dt>{t('Reusable component')}</dt><dd>{componentLabel(component.kind)}</dd><dt>{t('Placement verification')}</dt><dd>{t(component.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</dd>{component.note && <><dt>{t('Survey / mapping evidence')}</dt><dd>{component.note}</dd></>}</dl>}<p>{t("Linked asset: ")}{linkedAssets.find(a => a.id === component.assetId)?.code || t('Unlinked schematic component')}</p>{component.assetId && canManage && onAsset && <Button variant="secondary" onClick={() => onAsset(component.assetId)}>{t("Open asset record")}</Button>}<h3>{t("Reported problems")}</h3><div className="locator-problems">{detail.problems.items.filter(p => p.assetId === component.assetId).map(p => <div className="locator-problem" key={p.kind + ':' + p.id}>{onProblem ? <Button variant="text" onClick={() => onProblem(p.kind, p.id)}>{p.title}</Button> : <strong>{p.title}</strong>}<p className="locator-muted">{t(p.kind)}{t(" \u00B7 ")}{t(p.status)}{t(" \u00B7 ")}{p.recordedAt}</p></div>)}</div>{!detail.problems.items.some(p => p.assetId === component.assetId) && <p className="locator-muted">{t("No reported problem in the available source evidence. This does not establish equipment health.")}</p>}</>}
-  {detail.problems.coverage.map(c => <p key={t(c.kind)} className="locator-muted">{t(c.kind)}{t(" evidence: ")}{t(c.status)}</p>)}
+  {!canEdit && selectionEvidence}
   </div>
   {canEdit && <div className="locator-editor-save"><Field>{t('Revision note')}<Input value={note} maxLength={2000} onChange={event => setNote(event.target.value)} placeholder={t('Describe the geometry, mapping or survey change')} disabled={pending}/></Field><Button disabled={pending || !dirty || !note.trim() || !metricInputValid} onClick={saveScene}>{t('Save scene revision')}</Button>{dirty && <p className="locator-muted">{t('Unsaved draft changes.')}</p>}</div>}
    </Panel></div>

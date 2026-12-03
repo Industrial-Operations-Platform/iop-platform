@@ -224,13 +224,22 @@ optional field retain the saved configuration for the same roller component.
 Changing between straight and curved roller templates keeps the configuration.
 
 Model editing uses a bounded workspace: the model stays beside an independently
-scrolling inspector on desktop and above it on narrow screens. **Component
-properties** puts dimensions ahead of drive groups; **Components and filters**
-contains selection, visibility, guide and add/placement controls; **Scene settings**
+scrolling inspector on desktop and above it on narrow screens. Its five tool
+sections fold independently: **Modify components** contains dimensions, drive
+groups, positioning and selected equipment evidence; **Filters** controls type
+visibility, selection and guide images; **Components** lists visible equipment;
+**Add components** contains templates and placement/tracing; **Scene settings**
 contains metric scale, scene/reference details, asset lookup and revision history.
-These shortcuts scroll only the inspector. Its native scrollbar and keyboard
-scrolling remain available, and selecting a component returns to its properties.
-Revision note and **Save scene revision** remain at the inspector's bottom.
+Use **Tools** to focus one task or show **All tools**, or **Collapse all** to hide
+the contents of every section. Each section heading also opens/closes with the
+keyboard. Editing starts with the component list, or properties if a component
+is already selected. Selecting another component reveals Modify while retaining
+other open sections. Clearing selection through filters keeps the current task.
+Folding retains typed draft values, filters, selection and camera pose; invalid
+measurements still block saving when folded. Revision note and **Save scene
+revision** remain outside the scrolling sections. Active placement/tracing and
+its cancel action remain visible even when Add is folded. Native scrollbars and
+keyboard scrolling remain available.
 Camera controls scroll horizontally where space is limited; **Scale and navigation
 help** can be expanded without leaving the model. Camera pose survives property
 changes. Ordinary viewing retains its accessible list and private-reference rules.

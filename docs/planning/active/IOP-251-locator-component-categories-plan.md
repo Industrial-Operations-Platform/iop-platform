@@ -59,3 +59,8 @@ Keep this plan active and the item In progress: the owner has not yet answered
 whether shared categories must be creatable/renameable from the interface. Scope
 that dependent management/storage increment only after the answer. The completed
 baseline remains reviewable and unpublished on its story branch.
+
+The owner's additional foldable-tool request is completed separately on this same
+branch; see its [execution evidence](../completed/IOP-251-foldable-tools-plan.md).
+It does not resolve the pending catalog-management preference or authorize
+publication.

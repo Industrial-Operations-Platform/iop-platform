@@ -1,7 +1,7 @@
 # IOP-251 — Locator component categories and variants
 
-Status: In progress; presentation baseline completed locally, category-management
-preference pending. Authorized by the owner's 2026-12-03 request to organize
+Status: In progress; category and foldable-tool presentation completed locally,
+category-management preference pending. Authorized by the owner's 2026-12-03 request to organize
 components into categories/subcategories, such as motorized rollers and belts,
 with room for future additions.
 
@@ -29,3 +29,22 @@ requested. Baseline organization is validated and committed independently of tha
 answer. Keep the item and plan open until the owner resolves that scope choice.
 
 [Execution](../active/IOP-251-locator-component-categories-plan.md).
+
+## Foldable workflow tools
+
+The owner additionally requests compactable Locator options so unrelated tools
+do not obstruct filtering, browsing components, adding or modifying equipment.
+
+- [x] Separate editing tools into independently foldable Modify, Filters,
+  Components, Add and Scene sections, with a quick task-focus selector and a
+  collapse-all action. Open useful sections by default and reveal editing on
+  component selection without forcing every section open.
+- [x] Folding preserves draft inputs, invalid-input save guards, filters, selected
+  identities and camera pose. Keep saving reachable and the model visible; retain
+  keyboard/native disclosure operation and reader/reference privacy.
+- [x] Verify focused and multi-section workflows, save/reload, invalid collapsed
+  fields and English desktop/German dark mobile rendering.
+
+[Tool-layout evidence](../completed/IOP-251-foldable-tools-plan.md). This authorized
+follow-up continues the existing review branch; category-management scope remains
+independently pending, and publication has not been approved.

@@ -51,6 +51,88 @@ for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator folds tools without losing draft validation on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    fixture.scenes[0].content.widthMeters = 20;
+    const original = structuredClone(fixture.scenes[0].content.components);
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    const focus = main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true });
+    const sections = main.locator('details[data-tool]'), canvas = main.locator('.locator-canvas');
+    await expect(sections).toHaveCount(5);
+    await expect(main.locator('details[data-tool][open]')).toHaveCount(1);
+    await expect(focus).toHaveValue('components');
+    await expect(main.locator('.locator-component-row').first()).toBeVisible();
+    const initial = await canvas.boundingBox();
+    await button('Collapse all tool sections', 'Alle Werkzeugbereiche zuklappen').click();
+    await expect(main.locator('details[data-tool][open]')).toHaveCount(0);
+    await expect(button('Collapse all tool sections', 'Alle Werkzeugbereiche zuklappen')).toBeDisabled();
+    expect((await canvas.boundingBox())!.y).toBeCloseTo(initial!.y, 0);
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-folded-tools.png') });
+    const add = main.locator('[data-tool="add"] > summary');
+    await add.focus(); await add.press('Enter');
+    await expect(main.locator('[data-tool="add"]')).toHaveAttribute('open', '');
+    await button('Place on reference', 'Auf Vorlage platzieren').click();
+    await button('Collapse all tool sections', 'Alle Werkzeugbereiche zuklappen').click();
+    await expect(button('Cancel placement', 'Platzierung abbrechen')).toBeVisible();
+    await button('Cancel placement', 'Platzierung abbrechen').click();
+    await expect(button('Cancel placement', 'Platzierung abbrechen')).toHaveCount(0);
+    await add.focus(); await add.press('Enter');
+    await main.getByRole('combobox', { name: de ? 'Vorlagenfamilie' : 'Template family', exact: true }).selectOption('rollers');
+    await button('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen').click();
+    await expect(main.locator('[data-tool="modify"]')).toHaveAttribute('open', '');
+    await expect(main.locator('[data-tool="add"]')).toHaveAttribute('open', '');
+    await main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true }).fill('Folded roller draft');
+    await main.getByRole('spinbutton', { name: de ? 'Neue Gruppengröße' : 'New group size', exact: true }).fill('7');
+    await button('Add roller drive group', 'Rollenantriebsgruppe hinzufügen').click();
+    await main.getByRole('combobox', { name: de ? 'Motorrolle 1' : 'Motor roller 1', exact: true }).selectOption('3');
+    const length = main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true });
+    await length.fill('-2');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Save a folded roller draft');
+    const before = await canvas.boundingBox();
+    await focus.selectOption('filters');
+    await expect(main.locator('details[data-tool][open]')).toHaveCount(1);
+    await expect(length).toHaveCount(0);
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await button('Show only family: Motorized rollers', 'Nur Familie anzeigen: Motorrollen').click();
+    const components = main.locator('[data-tool="components"] > summary');
+    await components.focus(); await components.press('Space');
+    await expect(main.locator('details[data-tool][open]')).toHaveCount(2);
+    await expect(button('Folded roller draft — Motorized roller conveyor', 'Folded roller draft — Motorrollenförderer')).toBeVisible();
+    await expect(main.locator('.locator-component-row')).toHaveCount(1);
+    await components.press('Enter');
+    await expect(main.locator('[data-tool="components"]')).not.toHaveAttribute('open');
+    await focus.selectOption('modify');
+    await expect(length).toHaveValue('-2');
+    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue('Folded roller draft');
+    await length.fill('5');
+    await main.getByRole('spinbutton', { name: de ? 'Breite' : 'Width', exact: true }).focus();
+    await expect(canvas).toBeInViewport();
+    const after = await canvas.boundingBox();
+    expect(after!.y).toBeCloseTo(before!.y, 0);
+    expect(after!.height).toBeCloseTo(before!.height, 0);
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-focused-tools.png') });
+    await button('Collapse all tool sections', 'Alle Werkzeugbereiche zuklappen').click();
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeInViewport();
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components.slice(0, 7)).toEqual(original);
+    expect(fixture.saves[0].content.components[7]).toMatchObject({ kind: 'roller-conveyor', label: 'Folded roller draft', width: .25, rollerGroups: [{ rollerCount: 7, motorRoller: 3 }] });
+    await focus.selectOption('components');
+    await button('Folded roller draft — Motorized roller conveyor', 'Folded roller draft — Motorrollenförderer').click();
+    await expect(main.locator('[data-tool="modify"]')).toHaveAttribute('open', '');
+    await expect(length).toHaveValue('5');
+    await expect(main.getByRole('combobox', { name: de ? 'Motorrolle 1' : 'Motor roller 1', exact: true })).toHaveValue('3');
+    await button('Finish editing', 'Bearbeitung beenden').click();
+    await expect(main.locator('.locator-component-row')).toHaveCount(8);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
   test(`Locator organizes component families and variants on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
@@ -61,6 +143,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Quarter-turn conveyor — curve', 'Quarter-turn conveyor — Kurve').click();
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     const family = main.getByRole('combobox', { name: de ? 'Komponentenfamilie' : 'Component family', exact: true });
     const variant = main.getByRole('combobox', { name: de ? 'Wiederverwendbare Komponente' : 'Reusable component', exact: true });
     await expect(family).toHaveValue('belts');
@@ -71,7 +154,7 @@ for (const scenario of [
     await main.getByRole('combobox', { name: de ? 'Motorrolle 1' : 'Motor roller 1', exact: true }).selectOption('3');
     await variant.selectOption('roller-s-curve');
     await expect(main.getByRole('combobox', { name: de ? 'Motorrolle 1' : 'Motor roller 1', exact: true })).toHaveValue('3');
-    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-component-family-picker.png') });
     await main.getByRole('combobox', { name: de ? 'Vorlagenfamilie' : 'Template family', exact: true }).selectOption('rollers');
     await main.getByRole('combobox', { name: de ? 'Komponentenvorlage' : 'Component template', exact: true }).selectOption('roller-conveyor');
@@ -116,6 +199,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Custom roller bend — Motorized roller curve', 'Custom roller bend — Motorrollenkurve').click();
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     const canvas = main.locator('.locator-canvas'), inspector = main.getByRole('region', { name: de ? 'Komponenteneigenschaften' : 'Component properties', exact: true });
     await expect(canvas).toBeInViewport();
     expect(await inspector.evaluate(element => element instanceof HTMLElement ? element.offsetWidth - element.clientWidth : 0)).toBeGreaterThan(0);
@@ -131,7 +215,7 @@ for (const scenario of [
     await type.selectOption('roller-s-curve');
     await expect(main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} 2`, exact: true })).toHaveValue('7');
     await type.selectOption('roller-curve');
-    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     const before = await canvas.boundingBox();
     await inspector.hover(); await page.mouse.wheel(0, 1500);
     await expect.poll(() => inspector.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
@@ -139,7 +223,7 @@ for (const scenario of [
     expect(after!.y).toBeCloseTo(before!.y, 0);
     expect(after!.y + after!.height).toBeLessThanOrEqual(scenario.height);
     await expect(main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true })).toBeInViewport();
-    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true }).fill('6');
     await main.getByRole('spinbutton', { name: de ? 'Breite' : 'Width', exact: true }).focus();
     await expect(canvas).toBeInViewport();
@@ -147,12 +231,12 @@ for (const scenario of [
     expect(resized!.y).toBeCloseTo(before!.y, 0);
     await inspector.focus(); await inspector.press('End');
     await expect.poll(() => inspector.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
-    await button('Scene settings', 'Szeneneinstellungen').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('filters');
     await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
     await button('Top view', 'Draufsicht').click();
     await button('Zoom in', 'Vergrößern').click();
     await button('Zoom in', 'Vergrößern').click();
-    await button('Component properties', 'Komponenteneigenschaften').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-curved-rollers-editor.png') });
     await canvas.screenshot({ path: info.outputPath('locator-curved-rollers.png') });
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Custom groups and curved roller geometry');
@@ -178,6 +262,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await main.getByRole('combobox', { name: de ? 'Komponentenfamilie' : 'Component family', exact: true }).selectOption('rollers');
     await main.getByRole('combobox', { name: de ? 'Wiederverwendbare Komponente' : 'Reusable component', exact: true }).selectOption('roller-conveyor');
     await expect(button('Assembly conveyor — Motorized roller conveyor', 'Assembly conveyor — Motorrollenförderer')).toBeVisible();
@@ -232,6 +317,7 @@ for (const scenario of [
     await button('Assembly conveyor — Motorized roller conveyor', 'Assembly conveyor — Motorrollenförderer').click();
     expect(await main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} 1`, exact: true }).count()).toBe(0);
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await expect(motor(1)).toHaveValue('4');
     await expect(motor(2)).toHaveValue('2');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -251,6 +337,7 @@ for (const scenario of [
     await expect(main.getByText(de ? /Geschätzte Maße — angenommene Bandbreite:/ : /Estimated dimensions — assumed belt width:/)).toBeVisible();
     expect(fixture.saves).toHaveLength(0);
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await expect(main.getByRole('spinbutton', { name: de ? 'Angenommene Bandbreite' : 'Assumed belt width', exact: true })).toHaveValue('0.52');
     await expect(main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true })).toHaveValue('5.2');
     await button('Apply metric scale', 'Maßstab anwenden').click();
@@ -275,6 +362,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Assembly conveyor — conveyor', 'Assembly conveyor — Förderband').click();
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await main.getByRole('spinbutton', { name: de ? 'Bekannte Komponentenlänge' : 'Known component length', exact: true }).fill('3');
     await button('Apply metric scale', 'Maßstab anwenden').click();
     const length = main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true });
@@ -320,6 +408,7 @@ for (const scenario of [
     const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
     await main.locator('.locator-scene-card').first().click();
     await button('Edit model', 'Modell bearbeiten').click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
     await button('Show only: motor', 'Nur anzeigen: Motor').click();
     await expect(main.locator('.locator-component-row')).toHaveCount(2);
     // Combine independent kinds without losing the motor-only starting point.
@@ -560,6 +649,7 @@ for (const viewport of viewports) {
     await expect(main.locator("img")).toHaveCount(0);
     expect(fixture.referenceRequests).toEqual([]);
     await main.getByRole("button", { name: "Edit model", exact: true }).click();
+    await main.getByRole('combobox', { name: 'Tool focus', exact: true }).selectOption('all');
     await expect(main.getByLabel("Revision note", { exact: true })).toBeVisible();
     await expect.poll(() => fixture.referenceRequests.length).toBeGreaterThan(0);
     const canvas = main.locator(".locator-canvas canvas");

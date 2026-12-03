@@ -14,7 +14,9 @@ const context: Context = { canManage: true, references: [reference], referenceDi
 beforeEach(() => { jest.clearAllMocks(); (createSceneRenderer as jest.Mock).mockImplementation(() => { throw new Error('No WebGL'); }); });
 function harness(canManage = true) { const gateway: Gateway = { context: jest.fn(async () => ({ ...context, canManage, references: canManage ? context.references : [] })), query: jest.fn(async () => ({ scenes: [scene], total: 1 })), detail: jest.fn(async () => ({ scene, assets: [{ id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }], problems: { items: [{ assetId: 'asset-a', kind: 'handover' as const, id: 'report-a', title: 'Reported blockage', status: 'open', recordedAt: '2026-10-14T10:00:00Z' }], coverage: [{ kind: 'handover' as const, status: 'available' as const }, { kind: 'maintenance' as const, status: 'not-authorized' as const }] } })), save: jest.fn(async (input) => ({ ...scene, revision: 2, content: input.content })), history: jest.fn(async () => ({ revisions: [], nextBefore: 0 })), search: jest.fn(async () => ({ results: [{ asset: { id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }, placements: [{ sceneId: 'scene-a', sceneName: 'Test area', componentId: 'sensor-a', label: 'Source sensor A', verification: 'provisional' as const }] }], problems: { items: [], coverage: [] }, total: 1, limit: 200 })), classification: jest.fn(async assetId => ({assetId,coverage:'unmapped' as const,totalSources:0,sources:[],suggestedKind:'' as const,matchedMessages:0})), bootstrap: jest.fn(async () => ({ created: 0, referenceCount: 0 })), locate: jest.fn(async () => ({ results: [{ asset: { id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }, placements: [{ sceneId: 'scene-a', sceneName: 'Test area', componentId: 'sensor-a', label: 'Source sensor A', verification: 'provisional' as const }] }], problems: { items: [], coverage: [] }, total: 1, limit: 1 })), modelPreview: jest.fn(async () => ({ models: [] })), applyModel: jest.fn(async ({ id, expectedRevision }) => ({ sceneId: id, revision: expectedRevision + 1, status: 'applied' as const })) }; return { gateway, application: new LocatorApplication(gateway, () => 'new-component') }; }
 
-async function editMultiple() {
+function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
+
+async function editMultiple(allTools = true) {
   const fixture = harness(), detail = await fixture.gateway.detail(scene.id);
   const components: Component[] = [
     { ...component, id: 'motor-a', label: 'Drive A', kind: 'motor', elevation: .1, verification: 'surveyed' },
@@ -25,8 +27,65 @@ async function editMultiple() {
   jest.mocked(fixture.gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, components } } });
   const view = render(<IdentityRoot><LocatorWorkspace profile="administrator" application={fixture.application} initialSceneId={scene.id}/></IdentityRoot>);
   fireEvent.click(await screen.findByRole('button', { name: 'Edit model' }));
+  if (allTools) showAllTools();
   return { ...fixture, view, components };
 }
+
+test('task focus folds unrelated tools and selecting a component reveals editing without losing filters', async () => {
+  const { view } = await editMultiple(false);
+  const focus = screen.getByRole('combobox', { name: 'Tool focus' });
+  const opened = () => [...view.container.querySelectorAll('details[data-tool][open]')].map(element => element.getAttribute('data-tool'));
+  expect(opened()).toEqual(['components']);
+  expect(screen.getByRole('button', { name: 'Add reusable component at center' })).not.toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Drive A — motor' }));
+  expect(opened()).toEqual(['modify', 'components']);
+  fireEvent.change(focus, { target: { value: 'components' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Drive A — motor' }));
+  expect(opened()).toEqual(['modify', 'components']);
+  fireEvent.change(focus, { target: { value: 'filters' } });
+  expect(opened()).toEqual(['filters']);
+  const inspector = screen.getByRole('region', { name: 'Component properties' });
+  inspector.scrollTop = 120;
+  fireEvent.click(screen.getByRole('button', { name: 'Show only: Photoelectric sensor' }));
+  expect(opened()).toEqual(['filters']);
+  expect(inspector.scrollTop).toBe(120);
+  fireEvent.change(focus, { target: { value: 'components' } });
+  expect(screen.queryByRole('button', { name: 'Drive A — motor' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Beam — Photoelectric sensor' }));
+  expect(opened()).toEqual(['modify', 'components']);
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse all tool sections' }));
+  expect(opened()).toEqual([]);
+  expect(screen.getByRole('button', { name: 'Collapse all tool sections' })).toBeDisabled();
+  expect(screen.getByLabelText('Revision note')).toBeVisible();
+});
+
+test('folded fields retain invalid typed measurements and prevent saving until corrected', async () => {
+  const { gateway } = await editMultiple(false);
+  fireEvent.click(screen.getByRole('button', { name: 'Belt — conveyor' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'scene' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Known component length' }), { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply metric scale' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'modify' } });
+  const length = screen.getByRole('spinbutton', { name: 'Length' });
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Draft belt label' } });
+  fireEvent.change(length, { target: { value: '-2' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Preserve folded draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse all tool sections' }));
+  expect(length).not.toBeVisible();
+  expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeDisabled();
+  expect(gateway.save).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'modify' } });
+  expect(screen.getByRole('spinbutton', { name: 'Length' })).toBe(length);
+  expect(length).toHaveValue(-2);
+  expect(screen.getByLabelText('Label')).toHaveValue('Draft belt label');
+  fireEvent.change(length, { target: { value: '2' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Collapse all tool sections' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(1));
+  expect(jest.mocked(gateway.save).mock.calls[0][0].content.components).toEqual([
+    expect.anything(), expect.anything(), expect.objectContaining({ id: 'belt', label: 'Draft belt label' }), expect.anything(),
+  ]);
+});
 
 test('a real reference enables metric dimensions and invalid edits cannot save a revision', async () => {
   const { gateway } = await editMultiple();
@@ -71,7 +130,7 @@ test('a scoped assumed belt width shows estimated units immediately and a normal
   expect(screen.getByText('5.2 m')).toBeInTheDocument();
   expect(screen.getByText('15.6 cm')).toBeInTheDocument();
   expect(gateway.save).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' })); showAllTools();
   expect(screen.getByRole('spinbutton', { name: 'Assumed belt width' })).toHaveValue(.52);
   fireEvent.click(screen.getByRole('button', { name: 'Apply metric scale' }));
   fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Estimate dimensions from an approximate belt width' } });
@@ -125,7 +184,7 @@ test('hiding selected types clears their selection so later moves affect only vi
   expect(saved.slice(0, 3)).toEqual(components.slice(0, 3));
   expect(saved[3]).toMatchObject({ id: 'beam', elevation: -.01 });
 });
-test('no-WebGL fallback retains selection, explicit source evidence, editing and revision save', async () => { const { application, gateway } = harness(), onProblem = jest.fn(); render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a" onProblem={onProblem}/></IdentityRoot>); await screen.findByText(/3D rendering is unavailable/); fireEvent.click(await screen.findByRole('button', {name:'Edit model'})); fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' })); await screen.findByRole('button', { name: 'Reported blockage' }); fireEvent.click(screen.getByRole('button', { name: 'Reported blockage' })); expect(onProblem).toHaveBeenCalledWith('handover', 'report-a'); fireEvent.click(screen.getByRole('button', { name: 'Move right' })); fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Adjusted provisional image-local position' } }); fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); await waitFor(() => expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'scene-a', expectedRevision: 1, note: 'Adjusted provisional image-local position', content: expect.objectContaining({ components: [expect.objectContaining({ x: expect.any(Number), verification: 'provisional' as const, elevation: null })] }) }))); expect((gateway.save as jest.Mock).mock.calls[0][0].content.components[0].x).toBeCloseTo(.41, 6); });
+test('no-WebGL fallback retains selection, explicit source evidence, editing and revision save', async () => { const { application, gateway } = harness(), onProblem = jest.fn(); render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a" onProblem={onProblem}/></IdentityRoot>); await screen.findByText(/3D rendering is unavailable/); fireEvent.click(await screen.findByRole('button', {name:'Edit model'})); showAllTools(); fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' })); await screen.findByRole('button', { name: 'Reported blockage' }); fireEvent.click(screen.getByRole('button', { name: 'Reported blockage' })); expect(onProblem).toHaveBeenCalledWith('handover', 'report-a'); fireEvent.click(screen.getByRole('button', { name: 'Move right' })); fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Adjusted provisional image-local position' } }); fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); await waitFor(() => expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ id: 'scene-a', expectedRevision: 1, note: 'Adjusted provisional image-local position', content: expect.objectContaining({ components: [expect.objectContaining({ x: expect.any(Number), verification: 'provisional' as const, elevation: null })] }) }))); expect((gateway.save as jest.Mock).mock.calls[0][0].content.components[0].x).toBeCloseTo(.41, 6); });
 test('asset search shows placement navigation and finite result context', async () => { const { application, gateway } = harness(); render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application}/></IdentityRoot>); await screen.findByRole('button', { name: 'Asset search' }); fireEvent.click(screen.getByRole('button', { name: 'Asset search' })); fireEvent.change(screen.getByLabelText('Registered asset code or name'), { target: { value: 'A' } }); await screen.findByRole('button', { name: 'Test area / Source sensor A — provisional' }); fireEvent.click(screen.getByLabelText('Unplaced assets only')); await waitFor(() => expect(gateway.search).toHaveBeenCalledWith({ search: 'A', unplacedOnly: true })); expect(screen.getByText(/Up to 200 matches/)).toBeInTheDocument(); });
 test('duplication separates physical links and movement cannot claim surveyed placement', () => { const surveyed = { ...component, verification: 'surveyed' as const, elevation: .2, note: 'Survey evidence' }; expect(duplicateComponent(surveyed, 'copy')).toMatchObject({ id: 'copy', assetId: '', verification: 'provisional' as const, note: '' }); expect(moveComponent(surveyed, -2, 2)).toMatchObject({ x: 0, y: 1, verification: 'provisional' as const }); });
 
@@ -145,7 +204,7 @@ test('reader exact asset navigation selects its reported problem without exposin
 test('administrator can register a new identifier from a selected scene without inferring its link', async () => {
   const { application, gateway } = harness(), create = jest.fn();
   render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a" onCreateAsset={create}/></IdentityRoot>);
-  fireEvent.click(await screen.findByRole('button', {name:'Edit model'}));
+  fireEvent.click(await screen.findByRole('button', {name:'Edit model'})); showAllTools();
   fireEvent.click(await screen.findByRole('button', {name: 'Register a new asset'}));
   expect(create).toHaveBeenCalledTimes(1); expect(gateway.save).not.toHaveBeenCalled();
 });
@@ -159,7 +218,7 @@ test('administrator reviews imported message provenance and explicitly changes o
   const {application, gateway} = harness();
   (gateway.classification as jest.Mock).mockResolvedValue({assetId:'asset-a',coverage:'limited',totalSources:1,suggestedKind:'photoelectric-sensor',matchedMessages:1,sources:[{sourceId:'source',area:'Original area',code:'Original code',origin:'exact-alias',mappingId:'',mappingRevision:0,total:400,evidence:[{importId:'source-import',sourceRecordNumber:42,reportingDate:'2026-10-14',message:'Lichtschranke zu lange belegt'}]}]});
   render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a"/></IdentityRoot>);
-  fireEvent.click(await screen.findByRole('button',{name:'Edit model'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Edit model'})); showAllTools();
   fireEvent.click(await screen.findByRole('button',{name:'Source sensor A — sensor'}));
   fireEvent.click(screen.getByRole('button',{name:'Check imported alarm evidence'}));
   await screen.findByText('Lichtschranke zu lange belegt');
@@ -199,7 +258,7 @@ test('guide images are absent from normal cards, fallback and details; administr
   await screen.findByText(/3D rendering is unavailable/);
   expect(view.container.querySelectorAll('img')).toHaveLength(0);
   expect(screen.queryByLabelText('Registered asset search')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button',{name:'Edit model'}));
+  fireEvent.click(screen.getByRole('button',{name:'Edit model'})); showAllTools();
   expect(view.container.querySelectorAll('img').length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Show guide image')).toBeChecked();
   fireEvent.click(screen.getByLabelText('Show guide image'));
@@ -207,7 +266,7 @@ test('guide images are absent from normal cards, fallback and details; administr
   fireEvent.click(screen.getByLabelText('Show guide image'));
   fireEvent.click(screen.getByRole('button',{name:'Finish editing'}));
   expect(view.container.querySelectorAll('img')).toHaveLength(0);
-  fireEvent.click(screen.getByRole('button',{name:'Edit model'}));
+  fireEvent.click(screen.getByRole('button',{name:'Edit model'})); showAllTools();
   view.rerender(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} readOnly/></IdentityRoot>);
   expect(view.container.querySelectorAll('img')).toHaveLength(0);
   expect(screen.queryByRole('button',{name:'Finish editing'})).not.toBeInTheDocument();
@@ -253,7 +312,7 @@ test('private fallback previews appear only during Administrator editing and dis
   render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a"/></IdentityRoot>);
   await screen.findByText(/3D rendering is unavailable/);
   expect(document.querySelector('img')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' })); showAllTools();
   await screen.findByAltText('Private source schematic — historical reference only');
   fireEvent.click(screen.getByRole('button', { name: 'Finish editing' }));
   await waitFor(() => expect(document.querySelector('img')).toBeNull());
@@ -389,7 +448,7 @@ test.each([false, true])('sidebar home rejects a late scene response after %s ex
 test('top return actions explicitly discard an unsaved model draft without saving', async () => {
   const { application, gateway } = harness();
   render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a"/></IdentityRoot>);
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
   fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
   fireEvent.click(screen.getByRole('button', { name: 'Move right' }));
   const breadcrumb = within(screen.getByRole('navigation', { name: 'Breadcrumb' }));
