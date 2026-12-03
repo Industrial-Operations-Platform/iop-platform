@@ -44,6 +44,10 @@
 .locator-type-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .locator-type-filter { display: flex; align-items: center; gap: 4px; padding-left: 8px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); max-width: 100%; }
 .locator-type-filter label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
+.locator-family-filters { display: grid; gap: 10px; }
+.locator-family-filter { min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); }
+.locator-family-filter-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; align-items: center; }
+.locator-family-filter-heading label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: var(--iop-labelWeight); }
 .locator-component-row > input { min-width: 24px; min-height: 24px; }
 .locator-length-control { display: flex; gap: 6px; min-width: 0; }
 .locator-length-control .iop-input { flex: 1; width: 0; min-width: 0; }

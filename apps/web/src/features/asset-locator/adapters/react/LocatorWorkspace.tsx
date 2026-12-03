@@ -18,6 +18,7 @@ import { componentLabel } from './component-label';
 import type { CameraState } from '../three/renderer';
 import { recenterCamera } from './camera-state';
 import { changeComponentKind } from '../../application/roller-groups';
+import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import './locator.css';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Asset Locator is unavailable.';
 export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, homeVisit = 0 }: {
@@ -52,6 +53,10 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const rememberCamera = (value: CameraState) => { camera.current = value; };
   const canManage = !!context?.canManage && profile === 'administrator' && !readOnly;
   const canEdit = canManage && editingModel;
+  const availableTemplates = context?.componentCatalog.map(template => template.kind) ?? [];
+  useEffect(() => {
+    if (context && !context.componentCatalog.some(template => template.kind === kind) && context.componentCatalog.length) setKind(context.componentCatalog[0].kind);
+  }, [context, kind]);
   const visibleComponents = useMemo(() => filterComponents(draft?.components ?? [], canEdit ? visibleKinds : componentKinds), [draft?.components, canEdit, visibleKinds]);
   const selection = useMemo(() => visibleSelection(selectedIds, visibleComponents), [selectedIds, visibleComponents]);
   const selected = selection.length === 1 ? selection[0] : '';
@@ -335,7 +340,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   <div ref={componentsSection} className="locator-fields locator-component-tools">{canEdit && <h3>{t('Components and filters')}</h3>}
   {canEdit && <ComponentFilters components={draft.components} kinds={visibleKinds} change={changeFilter} selectedCount={selection.length} visibleCount={visibleComponents.length} selectAll={() => setSelectedIds(visibleComponents.map(component => component.id))} clear={() => setSelected('')} pending={pending}/>}
   {canEdit && <label className="locator-guide-control"><input type="checkbox" checked={showGuide && !!draft.referenceId} onChange={e => setShowGuide(e.target.checked)} disabled={!draft.referenceId}/>{t('Show guide image')}</label>}
-  {canEdit && <div className="locator-toolbar"><Field>{t("Component template")}<Select value={kind} onChange={e => setKind(e.target.value as ComponentKind)}>{componentKinds.map(k => <option key={k} value={k}>{componentLabel(k)}</option>)}</Select></Field><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
+  {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={setKind}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
   {(placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}<Button variant="text" onClick={() => { setPlacing(''); setTrace(false); setTraceStart(undefined); }}>{t("Cancel placement")}</Button></p>}
   <h2>{t("Components (")}{visibleComponents.length}{t(")")}</h2><p className="locator-muted">{t("The list is an accessible alternative to selecting objects in 3D.")}</p><ul className="locator-list">{visibleComponents.map(c => <li key={c.id} className="locator-component-row">{canEdit && <input type="checkbox" aria-label={`${t('Select component')}: ${c.label}`} checked={selection.includes(c.id)} disabled={pending} onChange={() => pickComponent(c.id, true)}/>}<Button variant={selection.includes(c.id) ? 'primary' : 'secondary'} aria-pressed={selection.includes(c.id)} disabled={pending} onClick={event => pickComponent(c.id, event.shiftKey || event.ctrlKey || event.metaKey)}>{c.label}{t(" \u2014 ")}{componentLabel(c.kind)}</Button>{c.assetId && problemAssets.has(c.assetId) && <Badge>{t("Reported problem")}</Badge>}<Badge>{t(c.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</Badge></li>)}</ul>
   {canEdit && !!draft.components.length && !visibleComponents.length && <p>{t('No components match the selected types.')}</p>}

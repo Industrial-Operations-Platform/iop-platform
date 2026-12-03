@@ -176,6 +176,24 @@ components use the shared teal accent in scenes and overview tiles, with a label
 legend. Selected/reported-problem emphasis retains its separate meaning. Conveyor
 rails and supports stay proportional to the belt footprint, including narrow traces.
 
+Choose **Template family** first when adding a component, then **Component
+template** for its variant. **Component family** and **Reusable component** provide
+the same organization when editing an existing component. Transport equipment
+separates **Belt conveyors**, **Motorized rollers**, and **Transfers and lifts**;
+Devices groups motors, sensors, weighing and electrical cabinets. Straight, curve
+and S-curve variants stay available within the relevant family. Changing between
+belts and rollers retains a compatible curve shape and the component's footprint,
+identity and asset link; leaving the roller family clears roller-only drive groups.
+
+Component filters use the same family hierarchy. A family checkbox shows/hides all
+its variants; a partial check means some visible variants are hidden. **Show only**
+beside a family isolates that family, while individual type controls remain
+available for combinations. Filtering affects visibility/selection, never saved
+geometry. The central [template taxonomy](../../apps/web/src/features/asset-locator/domain/component-catalog.ts)
+owns categories, parent paths, variant labels and defaults so additional metadata
+categories flow through the same controls. This baseline organizes supported
+templates; shared create/rename category management remains pending owner scope.
+
 Use **Motorized roller conveyor**, **Motorized roller curve** or **Motorized roller
 S-curve** for straight, quarter-turn or opposing curved sections with motor rollers
 and Poly-V drives. Curved templates orient each roller across its path. They have
