@@ -112,3 +112,12 @@ Before retrying, narrow the migration to column-level grants, register only its
 read/create/removal columns behind the installed-migration check, and extend
 `infra/database/test/database.spec.cjs` to prove broader grants remain rejected.
 This is required migration integration within the existing security pattern.
+
+The second run [47399407764](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47399407764)
+passed 30 database suites, including narrow saved-search grants/reprovisioning.
+Two suites stopped in their offline demo-registration setup because
+`infra/database/demo-maintenance.ts`'s explicit supported-migration list also
+requires the new revision. Add that known revision, retaining exact-list drift
+rejection, offline leases and existing reset behavior, then repeat CI. Inspection
+of references to the prior latest migration found only this registry and the
+already corrected provisioning inventory.
