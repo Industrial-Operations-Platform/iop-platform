@@ -98,3 +98,12 @@ The first isolated Linux diagnostic passed with tracing enabled. Because tracing
 changes timing from the failed full run, the next diagnostic keeps traces off,
 matching normal CI, and repeats the exact desktop scenario 20 times. Failure-only
 geometry/screenshot collection does not change the successful interaction path.
+
+The trace-off Linux diagnostic reproduced 14 failures in 20 repetitions. The
+failure screenshot shows the outer page at its top, the editor beginning below
+the heading, and the fixed-height editor footer below the viewport. It is not
+merely a hidden icon or missing button. The successful editor has the same bounded
+height after the page is aligned with the editor. Capture passive scroll/focus/image
+load events plus failure geometry (explicit JSON file/log, as the dot reporter
+does not retain body-only attachments) in five further focused runs to locate the
+outer-page jump. No product/layout change is assumed before that evidence.

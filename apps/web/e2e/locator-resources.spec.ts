@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import { componentKinds, type Asset, type Reference, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
 
@@ -81,6 +82,17 @@ for (const scenario of [
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
   test(`Locator updates private reference images and keeps icon actions fixed on ${scenario.name}`, async ({ page }, info) => {
+    await page.addInitScript(() => {
+      const events: Record<string, string | number>[] = [];
+      Object.defineProperty(window, '__locatorScrollEvents', { value: events });
+      for (const type of ['scroll', 'focusin', 'load']) document.addEventListener(type, event => {
+        if (type === 'load' && !(event.target instanceof HTMLImageElement)) return;
+        events.push({ type, time: performance.now(), scrollY,
+          target: event.target instanceof Element ? event.target.getAttribute('class') || event.target.tagName : 'document',
+          active: document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '' });
+        if (events.length > 100) events.shift();
+      }, { capture: true, passive: true });
+    });
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language), main = page.getByRole('main'), de = scenario.language === 'de';
     const original = structuredClone(fixture.scenes[0].content), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGPQrdjyH4QBEm8EsY4rdf4AAAAASUVORK5CYII=', 'base64');
@@ -105,13 +117,16 @@ for (const scenario of [
       const action = footer.getByRole('button', { name, exact: true });
       try { await expect(action).toBeInViewport(); }
       catch (error) {
-        await info.attach('editor-geometry', { contentType: 'application/json', body: JSON.stringify(await main.locator('.locator-layout').evaluate(node => {
+        const geometry = await main.locator('.locator-layout').evaluate(node => {
           const rect = (element: Element | null) => element?.getBoundingClientRect().toJSON();
           return { scrollY, viewport: { width: innerWidth, height: innerHeight }, documentHeight: document.documentElement.scrollHeight,
             layout: rect(node), inspector: rect(node.querySelector('.locator-inspector')), body: rect(node.querySelector('.locator-inspector-body')),
             footer: rect(node.querySelector('.locator-editor-actions')), header: rect(document.querySelector('.iop-top')),
-            active: document.activeElement?.outerHTML, styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top } };
-        })) });
+            active: document.activeElement?.getAttribute('aria-label'), styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top },
+            events: (window as unknown as { __locatorScrollEvents: Record<string, string | number>[] }).__locatorScrollEvents };
+        });
+        console.log('LOCATOR_GEOMETRY ' + JSON.stringify(geometry));
+        await writeFile(info.outputPath('editor-geometry.json'), JSON.stringify(geometry, null, 2));
         await page.screenshot({ path: info.outputPath('locator-footer-failure.png') });
         throw error;
       }
