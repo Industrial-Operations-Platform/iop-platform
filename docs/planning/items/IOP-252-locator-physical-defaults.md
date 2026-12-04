@@ -1,6 +1,6 @@
 # IOP-252 — Physical template defaults and preliminary roller alignment
 
-Status: In progress; implementation/editor/group layouts validated locally and preliminary diagonal
+Status: In progress; implementation/editor/group layouts published to origin and preliminary diagonal
 correction saved; exact profile activation awaits a compatible build.
 Owner request on 2026-12-03 supplies approximate conveyor
 transport height of 0.65 m and some motor rollers with 0.05 m diameter and 0.45 m
@@ -68,3 +68,7 @@ keeping one transport component rather than creating each group separately.
   desktop/mobile English/German rendering.
 
 [Batch-group evidence](../completed/IOP-252-batch-roller-groups-plan.md).
+
+[Authorized publication evidence](../completed/IOP-252-publication-plan.md).
+The owner approved merging the story into develop and publishing both branches
+to origin on 2026-12-04. Exact-profile activation remains a separate open step.
