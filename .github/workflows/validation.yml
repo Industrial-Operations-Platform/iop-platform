@@ -15,10 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   change-scope:
-    if: >-
-      github.ref == 'refs/heads/develop' ||
-      (github.event_name == 'workflow_dispatch' &&
-       github.ref == 'refs/heads/feature/IOP-256-saved-equipment-searches')
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:

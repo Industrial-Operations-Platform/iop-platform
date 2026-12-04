@@ -1,7 +1,7 @@
 # IOP-256 — Reliable large equipment sets and saved searches
 
-Status: In progress; implementation and local API/browser checks complete,
-real PostgreSQL validation pending because no container runtime is available.
+Status: Completed; full platform/PostgreSQL tests and container verification passed
+in CI. The owner explicitly approved publication to origin/develop on 2026-12-04.
 Requested by the owner on 2026-12-04: an analysis of
 53 sensors spanning several code sections fails; Find equipment should save
 searches containing more than one component.
@@ -17,7 +17,7 @@ searches containing more than one component.
   as selection data, never authorization or copied analytical results.
 - [x] Verify boundary failures, use-case/transport isolation, accessible
   English/German desktop/mobile presentation and existing equipment workflows.
-- [ ] Execute the real PostgreSQL migration, full-total, cross-user/source and
+- [x] Execute the real PostgreSQL migration, full-total, cross-user/source and
   forced-RLS integration scenarios in an environment with a container runtime.
 
 Extends [IOP-247](IOP-247-equipment-family-selection.md) and
@@ -25,10 +25,13 @@ Extends [IOP-247](IOP-247-equipment-family-selection.md) and
 one source location remain supported; cross-location tuple analysis, shared
 searches, automatic publication and deployment are outside this request.
 
-[Execution plan](../active/IOP-256-saved-equipment-searches-plan.md).
+[Execution evidence](../completed/IOP-256-saved-equipment-searches-plan.md).
 
 Local evidence: 607 API tests, 86 focused web tests and 29 browser scenarios pass;
 the final four saved-search scenarios were repeated after visual refinements.
-The PostgreSQL suite stopped in container setup, before executing assertions.
-No migration, private-data change, merge, remote publication or deployment was
-performed. Keep this item open until database validation succeeds.
+The [remote validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47401057268)
+passed 607 API, 511 web, 344 PostgreSQL and 174 browser tests, plus all container
+builds and the synthetic Railway-image check. This includes strict provisioning
+grants, offline migration compatibility and saved-set isolation.
+Owner-approved publication is recorded in the execution evidence.
+CI uses disposable synthetic databases; local implementation changed no private data.
