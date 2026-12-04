@@ -1,6 +1,6 @@
 # IOP-253 — Searchable registered asset suggestions
 
-Status: Completed; validated locally, publication approval pending. Owner request on
+Status: Completed; integrated locally into develop, remote publication pending. Owner request on
 2026-12-04 asks to type a component's
 registered equipment code and receive suggestions rather than scroll through the
 entire asset-link selector. The registration/link controls remain available after
@@ -20,3 +20,4 @@ scene saves. No registry creation/schema/API policy change, deployment or privat
 scene edit. Publication requires separate owner approval.
 
 [Evidence](../completed/IOP-253-locator-asset-suggestions-plan.md).
+[Develop integration](../completed/IOP-253-develop-integration-plan.md).
