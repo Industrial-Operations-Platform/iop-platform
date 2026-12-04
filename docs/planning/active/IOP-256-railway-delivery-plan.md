@@ -107,3 +107,37 @@ height after the page is aligned with the editor. Capture passive scroll/focus/i
 load events plus failure geometry (explicit JSON file/log, as the dot reporter
 does not retain body-only attachments) in five further focused runs to locate the
 outer-page jump. No product/layout change is assumed before that evidence.
+
+The screenshot localizes the symptom to an outer-document jump rather than an
+oversized editor track. Test a narrowly scoped browser scroll-anchoring correction
+in `apps/web/src/features/asset-locator/adapters/react/locator.css`: exclude the
+live editor subtree from automatic scroll-anchor selection while retaining the
+existing explicit editor alignment and internal tool scrolling. This is a
+hypothesis until the same trace-off Linux repetitions pass; revert it if evidence
+does not support the correction. No control dimensions or visibility assertion is
+relaxed.
+
+The passive control reproduced all five failures. Its event sequence places the
+document jump from scrollY 231 to 0 at upload-button focus, while preview images
+are changing/loading. Editor/inspector heights remain correctly bounded, excluding
+the grid-track hypothesis. Investigate the preview's intrinsic-height changes:
+`locator-reference-preview` currently has only a maximum height, so different or
+pending image dimensions move the upload controls. Add a deterministic delayed
+image/aspect-ratio regression that compares control position within the editor.
+Remove the unproven scroll-anchoring experiment. If the regression fails on the
+original CSS, reserve the existing bounded preview height using `object-fit:
+contain`; then repeat the original trace-off Linux viewport checks without passive
+event instrumentation on their successful path.
+
+The delayed/aspect-ratio regression fails on original CSS by 24.5 px, proving a
+real flow-layout change independently of the intermittent viewport assertion.
+Reserve the existing 12rem preview box (`height` instead of `max-height`) and keep
+`object-fit: contain` so images retain their proportions. Remove passive scroll
+instrumentation and the unrelated anchoring experiment; preserve failure-only
+geometry evidence. Validate both the new regression and unchanged desktop/mobile
+footer checks, then compare 20 trace-off Linux repetitions against the control.
+
+The fixed preview passes all three focused local scenarios (delayed image,
+desktop English and mobile German), the web build/typecheck and four design
+checks. Run the two desktop scenarios 20 times each in Linux before accepting
+the correction; the original desktop check previously failed 14/20 without it.

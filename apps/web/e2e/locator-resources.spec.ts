@@ -77,22 +77,37 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
   }
 }
 
+test('Locator reserves preview space while a replacement image loads', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await installLocatorFixture(page, true);
+  let release = () => {}, requested = false;
+  const imageReady = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/locator/references/reference-1', async route => {
+    requested = true; await imageReady;
+    await route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGPQrdjyH4QBEm8EsY4rdf4AAAAASUVORK5CYII=', 'base64') });
+  });
+  const main = page.getByRole('main');
+  try {
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: 'Edit model', exact: true }).click();
+    await main.getByRole('combobox', { name: 'Tool focus', exact: true }).selectOption('reference');
+    const image = main.getByAltText('Reference image preview', { exact: true });
+    await expect(image).toHaveJSProperty('naturalWidth', 1);
+    await main.getByRole('combobox', { name: 'Private reference', exact: true }).selectOption('reference-1');
+    await expect.poll(() => requested).toBe(true);
+    const choose = main.getByRole('button', { name: 'Choose a PNG reference image', exact: true });
+    const position = () => choose.evaluate(node => node.getBoundingClientRect().top - node.closest('.locator-reference-editor')!.getBoundingClientRect().top);
+    const before = await position();
+    release(); await expect(image).toHaveJSProperty('naturalWidth', 2);
+    expect(await position()).toBeCloseTo(before, 0);
+  } finally { release(); }
+});
+
 for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
   test(`Locator updates private reference images and keeps icon actions fixed on ${scenario.name}`, async ({ page }, info) => {
-    await page.addInitScript(() => {
-      const events: Record<string, string | number>[] = [];
-      Object.defineProperty(window, '__locatorScrollEvents', { value: events });
-      for (const type of ['scroll', 'focusin', 'load']) document.addEventListener(type, event => {
-        if (type === 'load' && !(event.target instanceof HTMLImageElement)) return;
-        events.push({ type, time: performance.now(), scrollY,
-          target: event.target instanceof Element ? event.target.getAttribute('class') || event.target.tagName : 'document',
-          active: document.activeElement?.getAttribute('aria-label') || document.activeElement?.tagName || '' });
-        if (events.length > 100) events.shift();
-      }, { capture: true, passive: true });
-    });
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language), main = page.getByRole('main'), de = scenario.language === 'de';
     const original = structuredClone(fixture.scenes[0].content), png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGPQrdjyH4QBEm8EsY4rdf4AAAAASUVORK5CYII=', 'base64');
@@ -122,8 +137,7 @@ for (const scenario of [
           return { scrollY, viewport: { width: innerWidth, height: innerHeight }, documentHeight: document.documentElement.scrollHeight,
             layout: rect(node), inspector: rect(node.querySelector('.locator-inspector')), body: rect(node.querySelector('.locator-inspector-body')),
             footer: rect(node.querySelector('.locator-editor-actions')), header: rect(document.querySelector('.iop-top')),
-            active: document.activeElement?.getAttribute('aria-label'), styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top },
-            events: (window as unknown as { __locatorScrollEvents: Record<string, string | number>[] }).__locatorScrollEvents };
+            active: document.activeElement?.getAttribute('aria-label'), styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top } };
         });
         console.log('LOCATOR_GEOMETRY ' + JSON.stringify(geometry));
         await writeFile(info.outputPath('editor-geometry.json'), JSON.stringify(geometry, null, 2));
