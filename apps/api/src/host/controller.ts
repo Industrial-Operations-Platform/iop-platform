@@ -50,6 +50,7 @@ import {
   SourceMappingError,
 } from "../modules/integrations";
 import { AnalyticsError } from "../modules/oip/domain/analytics";
+import { SavedEquipmentSearchError } from "../modules/oip/domain/saved-equipment-search";
 import { ProblemDetails, BusinessException } from "./problem-details";
 import * as C from "./contracts";
 async function operation<T>(work: () => Promise<T>): Promise<T> {
@@ -75,6 +76,8 @@ async function operation<T>(work: () => Promise<T>): Promise<T> {
               : 400,
         e.code,
       );
+    if (e instanceof SavedEquipmentSearchError)
+      throw new BusinessException(409, e.code);
     if (e instanceof ImportBatchError)
       throw new BusinessException(
         e.code === "capacity"
@@ -447,6 +450,28 @@ export class PlatformController {
   async report(@Req() req: IncomingMessage, @Body() body: C.ReportRequestDto) {
     const r = this.active(req);
     return operation(async () => r.reports.query(await r.actor(req), body));
+  }
+  @Get("analytics/equipment-searches")
+  @ApiOkResponse({ type: [C.SavedEquipmentSearchDto] })
+  async savedEquipmentSearches(@Req() req: IncomingMessage) {
+    const r = this.active(req);
+    return operation(async () => r.savedEquipmentSearches.list(await r.actor(req)));
+  }
+  @Post("analytics/equipment-searches")
+  @ApiBody({ type: C.EquipmentSearchSetDto })
+  @ApiCreatedResponse({ type: C.SavedEquipmentSearchDto })
+  async saveEquipmentSearch(@Req() req: IncomingMessage, @Body() body: C.EquipmentSearchSetDto) {
+    const r = this.active(req);
+    return operation(async () => r.savedEquipmentSearches.create(await r.actor(req), body));
+  }
+  @Post("analytics/equipment-searches/:id/remove")
+  @ApiCreatedResponse({ type: C.RemovedEquipmentSearchDto })
+  async removeEquipmentSearch(@Req() req: IncomingMessage, @Param("id") id: string) {
+    const r = this.active(req);
+    return operation(async () => {
+      await r.savedEquipmentSearches.remove(await r.actor(req), id);
+      return { removed: true };
+    });
   }
   @Post("analytics/query")
   @ApiBody({ type: C.AnalyticalRequestDto })

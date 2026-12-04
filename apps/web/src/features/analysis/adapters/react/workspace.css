@@ -1,4 +1,39 @@
 /* Analysis-specific arrangements; shared appearance belongs to design/components. */
+.analysis-saved-searches {
+  border-block: 1px solid var(--iop-line);
+  padding-block: 12px;
+  margin-block: 12px;
+}
+.analysis-save-search { margin-top: 12px; }
+.analysis-save-search form { display: grid; gap: 12px; }
+.analysis-saved-search-tools { align-items: end; }
+.analysis-saved-search-list {
+  list-style: none;
+  padding: 0;
+  max-height: min(30vh, 240px);
+  overflow-y: auto;
+}
+.analysis-saved-search-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  margin-block: 8px;
+}
+.analysis-saved-search-list > li > .iop-button:first-child {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  text-align: left;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.analysis-saved-search-list small {
+  color: var(--iop-muted);
+  font-size: var(--iop-captionSize);
+}
+.analysis-saved-search-confirm { grid-column: 1 / -1; }
 .analysis-equipment-prefix {
   overflow-wrap: anywhere;
 }

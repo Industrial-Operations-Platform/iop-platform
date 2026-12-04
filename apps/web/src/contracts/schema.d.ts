@@ -1400,6 +1400,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/equipment-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PlatformController_savedEquipmentSearches"];
+        put?: never;
+        post: operations["PlatformController_saveEquipmentSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/equipment-searches/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PlatformController_removeEquipmentSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/query": {
         parameters: {
             query?: never;
@@ -3694,6 +3726,7 @@ export interface components {
             period: "day" | "week" | "month";
             /** @enum {string} */
             metric: "frequency" | "duration";
+            /** @description At most 100 equipment codes, 50 values per other dimension, and 200 values in total. */
             filters?: {
                 [key: string]: string[];
             };
@@ -3787,6 +3820,27 @@ export interface components {
             page: number;
             pageCount: number;
             unclassifiedCount: number;
+        };
+        SavedEquipmentSearchDto: {
+            name: string;
+            sector: string;
+            area: string;
+            /** @description Exact equipment codes at one location; the complete request is limited to 20,000 JSON characters. */
+            codes: string[];
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EquipmentSearchSetDto: {
+            name: string;
+            sector: string;
+            area: string;
+            /** @description Exact equipment codes at one location; the complete request is limited to 20,000 JSON characters. */
+            codes: string[];
+        };
+        RemovedEquipmentSearchDto: {
+            removed: boolean;
         };
         AnalyticalRequestDto: {
             /** @description Inclusive Gregorian reporting-date label. */
@@ -6839,6 +6893,210 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportDto"];
+                };
+            };
+            /** @description Invalid bounded input or unavailable reference. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Select a configured local demo user. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scope, current grants, host or browser origin denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Revision changed or import capacity/recovery conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Exact analytical total exceeds the supported integer range. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Local mode inactive, maintenance, busy upload or persistence unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformController_savedEquipmentSearches: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Value 1 required on POST, together with an allowed Origin and local session cookie. */
+                "X-IOP-Demo"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedEquipmentSearchDto"][];
+                };
+            };
+            /** @description Invalid bounded input or unavailable reference. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Select a configured local demo user. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scope, current grants, host or browser origin denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Revision changed or import capacity/recovery conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Exact analytical total exceeds the supported integer range. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Local mode inactive, maintenance, busy upload or persistence unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformController_saveEquipmentSearch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Value 1 required on POST, together with an allowed Origin and local session cookie. */
+                "X-IOP-Demo"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentSearchSetDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedEquipmentSearchDto"];
+                };
+            };
+            /** @description Invalid bounded input or unavailable reference. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Select a configured local demo user. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scope, current grants, host or browser origin denied. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Revision changed or import capacity/recovery conflict. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Exact analytical total exceeds the supported integer range. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Local mode inactive, maintenance, busy upload or persistence unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PlatformController_removeEquipmentSearch: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Value 1 required on POST, together with an allowed Origin and local session cookie. */
+                "X-IOP-Demo"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedEquipmentSearchDto"];
                 };
             };
             /** @description Invalid bounded input or unavailable reference. */

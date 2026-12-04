@@ -119,10 +119,10 @@ export function reportRequest(input: unknown): ReportRequest {
   )
     throw new AnalyticsError("invalid_selection");
   let count = 0;
-  for (const values of Object.values(filters)) {
+  for (const [dimension, values] of Object.entries(filters)) {
     if (
       !Array.isArray(values) ||
-      values.length > 50 ||
+      values.length > (dimension === "equipment" ? 100 : 50) ||
       values.some(
         (x) => typeof x !== "string" || x.length > 4096 || /[\0\r\n]/.test(x),
       )

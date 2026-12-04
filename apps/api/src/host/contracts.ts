@@ -302,6 +302,7 @@ export class ReportRequestDto {
   @ApiPropertyOptional({
     type: "object",
     additionalProperties: { type: "array", items: { type: "string" } },
+    description: "At most 100 equipment codes, 50 values per other dimension, and 200 values in total.",
   })
   filters?: Record<string, string[]>;
   @ApiPropertyOptional() search?: string;
@@ -384,6 +385,21 @@ export class MessageCatalogRequestDto {
 }
 export class EquipmentSearchRequestDto {
   @ApiProperty({ maxLength: 200, description: "Literal case-insensitive equipment code fragment; nonblank." }) search!: string;
+}
+export class EquipmentSearchSetDto {
+  @ApiProperty({ maxLength: 80 }) name!: string;
+  @ApiProperty({ maxLength: 4096 }) sector!: string;
+  @ApiProperty({ maxLength: 4096 }) area!: string;
+  @ApiProperty({ type: [String], minItems: 2, maxItems: 100, uniqueItems: true,
+    description: "Exact equipment codes at one location; the complete request is limited to 20,000 JSON characters." })
+  codes!: string[];
+}
+export class SavedEquipmentSearchDto extends EquipmentSearchSetDto {
+  @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiProperty({ format: "date-time" }) createdAt!: string;
+}
+export class RemovedEquipmentSearchDto {
+  @ApiProperty() removed!: boolean;
 }
 export class EquipmentChoiceDto {
   @ApiProperty() code!: string;

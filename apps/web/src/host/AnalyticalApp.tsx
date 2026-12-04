@@ -19,6 +19,8 @@ import { HttpHandoverGateway } from "../features/shift-handover/adapters/http/ga
 import { AccessApplication } from "../features/access/application/access";
 import { HttpAccessGateway } from "../features/access/adapters/http/gateway";
 import { AnalysisWorkspace } from "../features/analysis/application/workspace";
+import { SavedEquipmentSearches } from "../features/analysis/application/saved-equipment-searches";
+import { HttpSavedEquipmentSearches } from "../features/analysis/adapters/http/saved-equipment-searches";
 import { HttpAnalysisGateway } from "../features/analysis/adapters/http/gateway";
 import { WorkspaceApp } from "./WorkspaceApp";
 
@@ -42,7 +44,8 @@ const maintenance = new MaintenanceApplication(
 const assets = new AssetsApplication(new HttpAssetsGateway(), () =>
   crypto.randomUUID(),
 );
-const application = new AnalysisWorkspace(new HttpAnalysisGateway());
+const application = new AnalysisWorkspace(new HttpAnalysisGateway(), undefined, undefined,
+  new SavedEquipmentSearches(new HttpSavedEquipmentSearches()));
 const handover = new HandoverApplication(new HttpHandoverGateway(), () =>
   crypto.randomUUID(),
 );

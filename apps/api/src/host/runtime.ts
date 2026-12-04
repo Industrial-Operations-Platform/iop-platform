@@ -52,6 +52,8 @@ import { accessTransaction } from "../persistence/access-transaction";
 import { composeAccess } from "./access-composition";
 import { AuthenticationError } from "../modules/authentication/domain/identity";
 import { DataExplorer } from "../modules/oip/application/data-explorer";
+import { SavedEquipmentSearches } from "../modules/oip/application/saved-equipment-searches";
+import { PgSavedEquipmentSearches } from "../modules/oip/adapters/postgres/saved-equipment-searches";
 import { PgDataExplorer } from "../modules/oip/adapters/postgres/data-explorer";
 import { hitlisteAnalysisCalendar } from "./adapters/hitliste-analysis-calendar";
 import { hitlisteReportingProfile } from "./adapters/hitliste-reporting-profile";
@@ -273,6 +275,7 @@ export class PlatformRuntime {
   readonly profiles: ReportingProfiles;
   readonly reports: OipReports;
   readonly explorer: DataExplorer;
+  readonly savedEquipmentSearches: SavedEquipmentSearches;
   readonly principals: LocalPrincipals;
   readonly imports: ReturnType<typeof createImportWorkflow>;
   startupActor: string;
@@ -526,6 +529,7 @@ export class PlatformRuntime {
     this.principals = new LocalPrincipals(config.users);
     this.profiles = new ReportingProfiles(profileRepository);
     this.explorer = new DataExplorer(new PgDataExplorer(profileRepository));
+    this.savedEquipmentSearches = new SavedEquipmentSearches(new PgSavedEquipmentSearches(profileRepository));
     this.reports = new OipReports(
       new PgReportRepository(profileRepository, hitlisteAnalysisCalendar),
     );

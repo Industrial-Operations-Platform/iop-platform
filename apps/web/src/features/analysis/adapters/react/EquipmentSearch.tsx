@@ -5,6 +5,7 @@ import type { AnalysisWorkspace, EquipmentSearchMode } from "../../application/w
 import type { EquipmentChoice, EquipmentSearchResult } from "../../domain/models";
 import { canSelectEquipment, equipmentPrefixSelection, mergeEquipmentSelection, sameEquipment, toggleEquipment } from "../../domain/equipment-selection";
 import { EquipmentCodeCaption } from "./EquipmentDesignation";
+import { SavedEquipmentSearchPanel } from "./SavedEquipmentSearches";
 
 /** Draft lookup changes the current report only after the explicit open action. */
 export function EquipmentSearch({ application, months, currentEquipment = [], onSelect, onClose }: {
@@ -66,6 +67,11 @@ export function EquipmentSearch({ application, months, currentEquipment = [], on
       <p className="analysis-footnote" id={`${id}-context`}>
         {mode === 'add' ? t('Months: {0}. Current filters stay applied when adding equipment.', [monthSelectionSummary(months)]) : t("Months: {0}. Other dimension filters will be replaced by the selected equipment.", [monthSelectionSummary(months)])}
       </p>
+      {application.savedSearches && <SavedEquipmentSearchPanel application={application.savedSearches}
+        selected={selected} disabled={placePending} onRestore={equipment => {
+          setSelected(equipment); setMode('new'); setQuery(''); setResponse(undefined);
+          setFailed(undefined); setPlaceError(undefined); setInspectSelected(true);
+        }} />}
       <Field>
         {t("Equipment code")}
         <Input ref={input} type="text" role="searchbox" autoComplete="off" disabled={placePending}

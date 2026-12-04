@@ -15,7 +15,13 @@ export class ApiError extends Error {
     readonly traceId?: string,
     readonly importId?: string,
   ) {
+    const savedSearchMessage = code === "saved_search_limit"
+      ? "You have 50 saved searches. Remove one before saving another."
+      : code === "saved_search_name_in_use"
+        ? "A saved search already uses this name. Choose another name."
+        : undefined;
     super(
+      savedSearchMessage ?? (
       code === "analytics_projection_unavailable"
         ? "The analytical history needs preparation. Restart the local application with an administrator configured."
         : code === "analytics_revision_changed"
@@ -32,7 +38,7 @@ export class ApiError extends Error {
                     ? "Use the supported filename Hitliste-YYYYMMDD.csv."
                     : code === "import_capacity"
                       ? "The local storage limit has been reached."
-                      : "The operation could not be completed. Check the input and try again.",
+                      : "The operation could not be completed. Check the input and try again."),
     );
   }
 }
