@@ -53,6 +53,15 @@ historical preparation. Reads require `analytics.read`; saves require `imports.s
 Import-time facts remain immutable; explicit profile changes update the relational
 analytical projection. See the operator guide for normalization and sector editing.
 
+`GET/POST /api/v1/analytics/equipment-searches` lists/creates personal named
+equipment sets; `POST /api/v1/analytics/equipment-searches/:id/remove` removes one.
+Each operation requires current `analytics.read` authority and binds the actor and
+configured organization/site/source. Saved selections grant no analytical access.
+These personal selection records are not site-material operational changes.
+The [analysis guide](../../docs/product/analysis-settings.md) records selection,
+name and capacity limits. Apply the saved-search migration through normal setup
+before running the updated API; the application does not migrate at startup.
+
 ## Validation and generated contracts
 
 From the root with Node 24.21.0/npm 10.9.2 and installed dependencies:

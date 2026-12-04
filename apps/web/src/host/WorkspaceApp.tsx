@@ -162,7 +162,7 @@ export function WorkspaceApp({
     [pending, setPending] = useState(false),
     [connectionAttempt, setConnectionAttempt] = useState(0);
   const analysis = useMemo(
-    () => new AnalysisWorkspace(application.gateway, undefined, hitlisteEquipmentInterpreter(context?.scope)),
+    () => new AnalysisWorkspace(application.gateway, undefined, hitlisteEquipmentInterpreter(context?.scope), application.savedSearches),
     [application, context, preview?.profile],
   );
   // Each new authenticated session starts with its destinations visible.

@@ -1283,6 +1283,52 @@ test("replacement HTTP headers bind confirmation and lost commit acknowledgement
   } finally { await ref.close(); }
 });
 
+test("53 sensors across five sections retain full totals and personal saved-search isolation", async () => {
+  const codes = Array.from({ length: 100 }, (_, index) => `=01+11.${index % 5}.01-B${index}`);
+  const header = "Häufigkeit;Dauer;Bereich;Betriebsmittelkennzeichen;Meldetext;Typ;Meldegruppe";
+  const rows = codes.map(code => `2;0 0:01:30;Area A;${code};Large equipment set;01;001`);
+  expect((await runtime.submit("demo-a", "Hitliste-20261002.csv", Buffer.from("\ufeff" + header + "\r\n" + rows.join("\r\n") + "\r\n", "utf16le"))).outcome).toBe("succeeded");
+  const equipment = codes.slice(0, 53);
+  const query = { ...selection, from: "2026-10-02", toExclusive: "2026-10-03", dimension: "equipment",
+    filters: { equipment, area: ["Area A"] } };
+  const report = await runtime.reports.query("demo-a", query);
+  expect(report.totals).toMatchObject({ records: 53, frequency: 106, seconds: 4770 });
+  expect(report.groups).toHaveLength(53); expect(report.records).toHaveLength(50);
+  expect(report.groups.reduce((sum, row) => sum + row.frequency, 0)).toBe(106);
+  expect((await runtime.reports.query("demo-a", { ...query, filters: { equipment: codes } })).totals.records).toBe(100);
+
+  const set = { name: "Five sensor sections", sector: report.records[0].sector, area: "Area A", codes: equipment };
+  const saved = await runtime.savedEquipmentSearches.create("demo-a", set);
+  const pool = new Pool({ ...configs.runtime, max: 2 });
+  const otherBrowser = new PlatformRuntime(pool, runtimeConfig);
+  try {
+    expect(await otherBrowser.savedEquipmentSearches.list("demo-a")).toContainEqual(saved);
+    expect(await runtime.savedEquipmentSearches.list("demo-b")).not.toContainEqual(saved);
+    await runtime.savedEquipmentSearches.remove("demo-b", saved.id);
+    expect(await runtime.savedEquipmentSearches.list("demo-a")).toContainEqual(saved);
+    const otherSource = new PlatformRuntime(new Pool({ ...configs.runtime, max: 2 }), { ...runtimeConfig,
+      local: { ...runtimeConfig.local, source: { ...runtimeConfig.local.source, id: "other-saved-search-source" } } });
+    try { expect(await otherSource.savedEquipmentSearches.list("demo-a")).toEqual([]); }
+    finally { await otherSource.close(); }
+    // Exercise actual forced RLS independently of repository predicates.
+    const client = new Client(configs.runtime);
+    try {
+      await client.connect(); await client.query("BEGIN");
+      for (const [organization, site, user] of [[scope.organizationId, scope.siteId, "demo-b"],
+        [scope.organizationId, "other-site", "demo-a"], ["other-org", scope.siteId, "demo-a"]]) {
+        await client.query("SELECT set_config('iop.organization_id',$1,true),set_config('iop.site_id',$2,true),set_config('iop.user_id',$3,true)", [organization, site, user]);
+        expect((await client.query("SELECT search_id FROM oip.saved_equipment_searches WHERE search_id=$1", [saved.id])).rows).toEqual([]);
+        expect((await client.query("UPDATE oip.saved_equipment_searches SET removed_at=now() WHERE search_id=$1", [saved.id])).rowCount).toBe(0);
+      }
+      await client.query("ROLLBACK");
+    } finally { await client.end(); }
+    await runtime.savedEquipmentSearches.remove("demo-a", saved.id);
+    expect(await otherBrowser.savedEquipmentSearches.list("demo-a")).not.toContainEqual(saved);
+    const policy = (await admin("SELECT relrowsecurity,relforcerowsecurity,has_table_privilege('iop_runtime','oip.saved_equipment_searches','DELETE') AS deletion FROM pg_class WHERE oid='oip.saved_equipment_searches'::regclass")).rows[0];
+    expect(policy).toEqual({ relrowsecurity: true, relforcerowsecurity: true, deletion: false });
+  } finally { await otherBrowser.close(); }
+});
+
 test("bounded repeated reports preserve exact totals on a 4000-row synthetic import", async () => {
   const header = "Häufigkeit;Dauer;Bereich;Betriebsmittelkennzeichen;Meldetext;Typ;Meldegruppe";
   const rows = Array.from({ length: 4000 }, (_, index) => `2;0 0:01:30;Area A;=CACHE-${index % 40};Cache benchmark;01;001`);
@@ -1302,4 +1348,5 @@ test("bounded repeated reports preserve exact totals on a 4000-row synthetic imp
   await admin("UPDATE users_rbac.site_role_assignments SET is_active=false WHERE organization_id=$1 AND site_id=$2 AND user_id='demo-a'", [scope.organizationId, scope.siteId]);
   await expect(runtime.reports.query("demo-a", request)).rejects.toThrow();
   await expect(runtime.explorer.equipment("demo-a", {search:"=EQ"})).rejects.toThrow();
+  await expect(runtime.savedEquipmentSearches.list("demo-a")).rejects.toThrow();
 });

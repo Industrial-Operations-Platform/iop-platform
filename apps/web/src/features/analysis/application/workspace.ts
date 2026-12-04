@@ -19,6 +19,7 @@ import { needsDailyTimeline } from "../domain/single-equipment";
 import { equipmentSelectionLimit, sameEquipment, sameEquipmentLocation } from "../domain/equipment-selection";
 import { completeFamilyBreakdown, familyBreakdownSelection, selectedEquipmentFamily } from "../domain/equipment-family";
 import type { EquipmentInterpreter } from "./equipment-interpretation";
+import type { SavedEquipmentSearches } from "./saved-equipment-searches";
 
 export interface AnalysisGateway {
   equipment(search: string): Promise<import("../domain/models").EquipmentSearchResult>;
@@ -169,6 +170,7 @@ export class AnalysisWorkspace {
     readonly gateway: AnalysisGateway,
     private readonly reportCache = new AnalysisReportCache(),
     private readonly equipmentInterpreter?: EquipmentInterpreter,
+    readonly savedSearches?: SavedEquipmentSearches,
   ) {}
   describeEquipment(code: string) {
     return this.equipmentInterpreter?.describe(code);

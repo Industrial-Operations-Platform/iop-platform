@@ -76,6 +76,25 @@ duration filters have separate aligned fields and concise localized hints.
 Frequency accepts an exact count; duration filtering uses exact accumulated alarm
 **seconds**, while report totals/charts continue to display minutes.
 
+With at least two equipment items marked, **Save this selection** opens a name
+field. **Save search** retains the complete explicit set, including codes from
+different sections within the same Halle / Bereich. Expand **Saved searches** to
+filter names, load a set into the draft or remove a saved search. Loading does not
+change the current report until **Open analysis**; it starts a fresh equipment
+selection using the currently selected months. Closing cancels the draft.
+
+Saved searches belong to the signed-in user and current organization/site/source,
+and are available in another browser after signing in. Keep up to 50 named searches,
+each containing 2–100 distinct codes at one exact location. Names are limited to
+80 characters and cannot duplicate an active personal name (case insensitive).
+The complete saved-search request is bounded to 20,000 JSON characters. Saved
+codes are references, not a live prefix or cached report: newly imported matching
+codes are not added automatically, and absent activity remains absent. Removing a
+search leaves the current draft, reports and equipment unchanged.
+
+The report endpoint accepts all 100 selected equipment codes; other dimensions
+remain limited to 50 values each and the combined filter budget remains 200.
+
 ## Equipment family analysis
 
 Selecting several equipment codes in one exact Halle / Bereich opens **Equipment

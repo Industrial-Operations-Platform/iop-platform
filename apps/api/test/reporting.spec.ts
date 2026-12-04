@@ -165,3 +165,20 @@ test("month selection is canonical, bounded and admits only complete valid month
     reportRequest({ ...request, executive: true, months: ["2024-02"] }),
   ).toThrow("invalid_selection");
 });
+
+test("equipment filters admit 53 codes across five sections up to the picker's 100-code limit", async () => {
+  const codes = (length: number) => Array.from({ length }, (_, index) => `=01+11.${index % 5}.01-B${index}`);
+  const query = jest.fn().mockResolvedValue({ revision: "r1" });
+  const application = new OipReports({ query });
+  const input = { from: "2026-01-01", toExclusive: "2026-09-01", months: ["2026-01", "2026-08"],
+    dimension: "area", period: "day", metric: "frequency" };
+  for (const count of [50, 51, 53, 100]) {
+    const filters = { sector: ["Hall A"], area: ["Area A"], equipment: codes(count) };
+    await application.query("reader", { ...input, filters });
+    expect(query).toHaveBeenLastCalledWith("reader", expect.objectContaining({ filters }));
+  }
+  expect(() => reportRequest({ ...input, filters: { equipment: codes(100), message: codes(50), type: codes(50) } })).not.toThrow();
+  for (const filters of [ { equipment: codes(101) }, { message: codes(51) },
+    { equipment: codes(100), message: codes(50), type: codes(50), area: ["Area A"] } ])
+    expect(() => reportRequest({ ...input, filters })).toThrow("invalid_selection");
+});
