@@ -1,10 +1,12 @@
 # IOP-256 — Execution plan
 
 Status: In progress; implementation/local validation complete, real PostgreSQL
-validation unavailable on this machine. Owner request on 2026-12-04 and instruction to
-continue authorize implementation. Story branch:
+validation pending remote CI. The owner approved publication to remote develop on
+2026-12-04, including the offered story-first CI gate and subsequent merge/push of
+both refs. Original request and instruction to continue authorize implementation.
+Story branch:
 `feature/IOP-256-saved-equipment-searches`, created from the inspected `develop`
-at `a9d0879` (IOP-255 is present in this base). No merge/push is performed here.
+at `a9d0879` (IOP-255 is present in this base).
 Scope: [permanent item](../items/IOP-256-saved-equipment-searches.md).
 
 ## Changes and steps
@@ -85,6 +87,19 @@ Results on 2026-12-04:
 
 Run `reporting-workspace.spec.cjs` against a fresh migrated PostgreSQL test database
 in an environment with Docker (the existing CI runs `npm run test:poc`). Record
-the result before completing this item/archiving this plan. No active database or
-private data was changed. No publication/deployment is authorized by this request.
-Retain the validated local implementation commit and story branch for owner review.
+the result before completing this item/archiving this plan. Local implementation
+did not change active databases or private data. Retain the story branch.
+
+## Owner-approved publication
+
+1. Fetch origin and verify the working tree/ref relationship. The fetched develop
+   remains the story's base `a9d0879`.
+2. The existing workflow runs only on develop, including its manual job guard.
+   Temporarily allow manual validation on this exact story ref, then push the
+   story and dispatch with `deploy: false`. This uses the existing full PostgreSQL
+   platform checks without expanding other branch triggers or deployment authority.
+3. Inspect/fix any in-scope regression. After successful CI, restore the workflow's
+   original guard, record evidence and close/archive the plan. Validate publication
+   documentation and commit the evidence on the story.
+4. Fetch again; merge this story into current develop without rewriting history,
+   push both approved refs to origin and verify remote SHAs and resulting CI.
