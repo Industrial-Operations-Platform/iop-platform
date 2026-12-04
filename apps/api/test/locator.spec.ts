@@ -195,3 +195,14 @@ test('context exposes configured metric defaults without applying them to existi
   expect((await h.app.context('manager')).templateDefaults).toEqual(defaults);
   expect((await h.app.detail('manager', saved.id)).scene.content).toEqual(content);
 });
+
+test('five eight-roller groups persist within one component and one immutable scene revision', async () => {
+  const h = harness(), content = demonstration();
+  const roller = { ...content.components[0], kind: 'roller-conveyor' as const, rollerGroups: Array.from({ length: 5 }, () => ({ rollerCount: 8, motorRoller: null })) };
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'One transport section with five drive groups', content: { ...content, components: [roller] } });
+  const detail = await h.app.detail('manager', saved.id);
+  expect(detail.scene.content.components).toHaveLength(1);
+  expect(detail.scene.content.components[0]).toEqual(roller);
+  expect(detail.scene.content.components[0].rollerGroups?.reduce((total, group) => total + group.rollerCount, 0)).toBe(40);
+  expect(h.revisions).toHaveLength(1);
+});

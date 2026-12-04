@@ -1,6 +1,6 @@
 # IOP-252 — Physical template defaults and preliminary roller alignment
 
-Status: In progress; implementation/editor controls validated locally and preliminary diagonal
+Status: In progress; implementation/editor/group layouts validated locally and preliminary diagonal
 correction saved; exact profile activation awaits a compatible build.
 Owner request on 2026-12-03 supplies approximate conveyor
 transport height of 0.65 m and some motor rollers with 0.05 m diameter and 0.45 m
@@ -54,3 +54,17 @@ visible rollers and requests organized fields plus a gamepad-style movement pad.
   keyboard controls and desktop/mobile English/German rendering.
 
 [Editor-controls evidence](../completed/IOP-252-editor-controls-plan.md).
+
+## Repeated groups within one transport component
+
+The owner requests defining, for example, five groups of eight rollers while
+keeping one transport component rather than creating each group separately.
+
+- [x] Configure group count and a common roller count in one operation, showing
+  the resulting total and updating one component in place.
+- [x] Preserve compatible motor assignments, independent couplings, individual
+  group exceptions, component dimensions/identity and existing bounded revisions.
+- [x] Validate the 5×8 layout and save/reload, limits, resize/mixed cases and
+  desktop/mobile English/German rendering.
+
+[Batch-group evidence](../completed/IOP-252-batch-roller-groups-plan.md).

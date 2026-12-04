@@ -204,7 +204,16 @@ component**, then save a scene revision. Type changes retain component identity,
 dimensions and registered links; other belt sections keep their existing type.
 Filters can isolate roller conveyors independently from belts and external motors.
 
-Under **Roller drive groups**, choose **Rollers in group 1** to create the first
+Under **Roller drive groups**, **Group layout in this section** sets a repeated
+layout in one operation. Enter **Number of groups** = 5 and **Rollers per group**
+= 8, then choose **Apply group layout**: the section contains 40 rollers in five
+independent drive groups under one component identity. Compatible existing motor
+choices are retained by group order; new groups have no assigned motor. Individual
+groups remain editable afterward, including exceptions to the common size. Mixed
+sizes appear explicitly until a new common layout is chosen. Use **Length** to set
+the physical extent independently of the group counts.
+
+Choose **Rollers in group 1** to create the first
 group and immediately update the preview. Selecting 6 then 8 changes that same
 group; no extra plus action is needed. All integer counts from 1 to 64 remain
 available. **Rollers in group** adjusts an existing count. **Add another drive

@@ -61,6 +61,52 @@ for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator creates five eight-roller groups within one component on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const original = { ...fixture.scenes[0].content.components[1], kind: 'roller-conveyor' as const, label: 'One grouped section', x: .5, y: .5, width: .25, depth: .052,
+      height: .05 / 6, elevation: .6 / 6, rollerGroups: [], rollerDimensions: { diameter: .05 / 6, length: .045 } };
+    fixture.scenes[0].content = { ...fixture.scenes[0].content, widthMeters: 20, components: [original] };
+    const main = page.getByRole('main'), de = scenario.language === 'de', errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    const number = (en: string, german: string) => main.getByRole('spinbutton', { name: de ? german : en, exact: true });
+    const group = (index: number) => main.getByRole('combobox', { name: `${de ? 'Rollen je Gruppe' : 'Rollers in group'} ${index}`, exact: true });
+    const motor = (index: number) => main.getByRole('combobox', { name: `${de ? 'Motorrolle' : 'Motor roller'} ${index}`, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('One grouped section — Motorized roller conveyor', 'One grouped section — Motorrollenförderer').click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Top view', 'Draufsicht').click();
+    await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
+    const groups = number('Number of groups', 'Anzahl der Gruppen'), size = number('Rollers per group', 'Rollen pro Gruppe');
+    await groups.fill('5'); await size.fill('8');
+    await expect(main.getByRole('status', { name: de ? 'Vorschau der Gruppenaufteilung' : 'Group layout preview', exact: true })).toContainText('5 × 8 = 40');
+    await expect(group(1)).toHaveValue('');
+    await button('Apply group layout', 'Gruppenaufteilung anwenden').click();
+    await expect(main.getByRole('combobox', { name: de ? /^Rollen je Gruppe / : /^Rollers in group / })).toHaveCount(5);
+    await expect(group(5)).toHaveValue('8');
+    for (let index = 1; index <= 5; index++) await expect(motor(index)).toHaveValue('');
+    await motor(1).selectOption('3'); await motor(5).selectOption('2');
+    await group(3).selectOption('6'); await expect(size).toHaveValue('');
+    await group(3).selectOption('8'); await expect(size).toHaveValue('8');
+    await size.fill('64'); await expect(button('Apply group layout', 'Gruppenaufteilung anwenden')).toBeDisabled();
+    await expect(group(5)).toHaveValue('8');
+    await size.fill('8');
+    await groups.scrollIntoViewIfNeeded();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-five-by-eight-groups.png') });
+    await main.locator('.locator-canvas').screenshot({ path: info.outputPath('locator-single-grouped-section.png') });
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('One section with five groups of eight rollers');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    const saved = fixture.saves[0].content.components;
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ ...original, rollerGroups: Array.from({ length: 5 }, (_, index) => ({ rollerCount: 8, motorRoller: index === 0 ? 3 : index === 4 ? 2 : null })) });
+    await expect(groups).toHaveValue('5'); await expect(size).toHaveValue('8');
+    await expect(motor(5)).toHaveValue('2');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
   test(`Locator organizes fields and moves with an arrow pad on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);

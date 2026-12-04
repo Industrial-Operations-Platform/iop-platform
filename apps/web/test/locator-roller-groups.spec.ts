@@ -1,7 +1,32 @@
-import { addRollerGroup, changeComponentKind, editRollerGroup, removeRollerGroup, rollerLayout } from '../src/features/asset-locator/application/roller-groups';
+import { addRollerGroup, canConfigureRollerGroups, configureRollerGroups, changeComponentKind, editRollerGroup, removeRollerGroup, rollerLayout } from '../src/features/asset-locator/application/roller-groups';
 import type { Component } from '../src/features/asset-locator/domain/models';
 
 const component: Component = { id: 'section', kind: 'roller-conveyor', label: 'Reviewed section', x: .4, y: .5, elevation: .1, rotation: 90, width: .4, depth: .08, height: .03, assetId: 'asset-a', verification: 'surveyed', note: 'Retained source evidence' };
+
+test.each(['roller-conveyor', 'roller-curve', 'roller-s-curve'] as const)('five groups of eight retain one %s identity and independent connections', kind => {
+  const original = { ...component, kind };
+  const configured = configureRollerGroups(original, 5, 8), layout = rollerLayout(configured.rollerGroups!);
+  expect(configured).toMatchObject({ ...original, verification: 'provisional' });
+  expect(configured.rollerGroups).toHaveLength(5);
+  expect(layout.count).toBe(40); expect(layout.connections).toHaveLength(35); expect(layout.motorIndexes).toEqual([]);
+  for (const boundary of [7, 15, 23, 31]) expect(layout.connections).not.toContain(boundary);
+  expect(original).not.toHaveProperty('rollerGroups');
+});
+
+test('repeated layouts preserve fitting indexed motors, clear oversized choices and enforce limits before allocation', () => {
+  const original = { ...component, rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 10, motorRoller: 9 }] };
+  const configured = configureRollerGroups(original, 5, 8);
+  expect(configured.rollerGroups?.map(group => group.motorRoller)).toEqual([3, null, null, null, null]);
+  expect(configureRollerGroups(configured, 1, 2).rollerGroups).toEqual([{ rollerCount: 2, motorRoller: null }]);
+  expect(original.rollerGroups[1].motorRoller).toBe(9);
+  for (const [groups, size] of [[0, 8], [33, 8], [1.5, 8], [5, 0], [5, 65], [5, 8.5], [5, 64], [Infinity, 8], [5, NaN]]) {
+    expect(canConfigureRollerGroups(groups, size)).toBe(false);
+    expect(() => configureRollerGroups(component, groups, size)).toThrow(RangeError);
+  }
+  expect(configureRollerGroups(component, 32, 8).rollerGroups).toHaveLength(32);
+  expect(canConfigureRollerGroups(4, 64)).toBe(true);
+  expect(() => configureRollerGroups({ ...component, kind: 'conveyor' }, 5, 8)).toThrow(RangeError);
+});
 
 test('separate 8/10 groups connect internally and assign only explicitly selected motors', () => {
   const grouped = addRollerGroup(addRollerGroup(component, 8), 10);

@@ -40,6 +40,27 @@ test('choosing 6 then 8 immediately changes actual roller geometry, while additi
   expect(current).toMatchObject({ ...base, rollerGroups: [{ rollerCount: 6, motorRoller: null }, { rollerCount: 10, motorRoller: null }] });
 });
 
+test('batch layout drafts configure one section, stay through motor edits and disclose mixed sizes', () => {
+  const initial: Component = { ...base, rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 10, motorRoller: 9 }] };
+  let current = initial;
+  function Editor() { const [value, setValue] = useState(initial); current = value; return <RollerGroupsEditor component={value} change={setValue}/>; }
+  render(<IdentityRoot><Editor/></IdentityRoot>);
+  const count = screen.getByLabelText('Number of groups'), size = screen.getByLabelText('Rollers per group'), apply = screen.getByRole('button', { name: 'Apply group layout' });
+  expect(count).toHaveValue(2); expect(size).toHaveValue(null); expect(apply).toBeDisabled();
+  fireEvent.change(count, { target: { value: '5' } }); fireEvent.change(size, { target: { value: '8' } });
+  expect(current.rollerGroups).toHaveLength(2);
+  expect(screen.getByRole('status', { name: 'Group layout preview' })).toHaveTextContent('5 × 8 = 40');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Motor roller 1' }), { target: { value: '4' } });
+  expect(count).toHaveValue(5); expect(size).toHaveValue(8);
+  fireEvent.click(apply);
+  expect(current.rollerGroups).toEqual([{ rollerCount: 8, motorRoller: 4 }, ...Array.from({ length: 4 }, () => ({ rollerCount: 8, motorRoller: null }))]);
+  expect(current.id).toBe(initial.id); expect(current.width).toBe(initial.width); expect(apply).toBeDisabled();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Rollers in group 5' }), { target: { value: '6' } });
+  expect(size).toHaveValue(null);
+  fireEvent.change(size, { target: { value: '64' } });
+  expect(apply).toBeDisabled();
+});
+
 test('arrow-only controls have accessible names/tooltips and block every axis for an invalid movement step', () => {
   const change = jest.fn();
   render(<IdentityRoot><SelectionEditor count={1} pending={false} change={change} scale={metricScale(20, 2)}/></IdentityRoot>);

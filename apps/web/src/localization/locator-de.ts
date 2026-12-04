@@ -1,5 +1,17 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Group layout in this section': 'Gruppen in diesem Abschnitt',
+  'Number of groups': 'Anzahl der Gruppen',
+  'Rollers per group': 'Rollen pro Gruppe',
+  'Mixed sizes': 'Unterschiedliche Größen',
+  'Group layout preview': 'Vorschau der Gruppenaufteilung',
+  'Groups have different sizes. Choose a common size to apply a repeated layout.': 'Die Gruppen haben unterschiedliche Größen. Eine gemeinsame Rollenzahl für die neue Aufteilung wählen.',
+  'rollers in one component': 'Rollen in einer Komponente',
+  'Check the group counts. Maximum total rollers:': 'Gruppenzahlen prüfen. Maximale Gesamtzahl der Rollen:',
+  'Apply group layout': 'Gruppenaufteilung anwenden',
+  'Sets the groups in this section. Existing motor choices are retained where their roller number still fits.': 'Legt die Gruppen dieses Abschnitts fest. Vorhandene Motorzuordnungen bleiben erhalten, sofern ihre Rollennummer noch passt.',
+  'Configured groups:': 'Konfigurierte Gruppen:',
+  'Total rollers:': 'Rollen insgesamt:',
   'Body and transport dimensions': 'Körper- und Transportmaße',
   'Position and movement': 'Position und Bewegung',
   'Asset link and evidence': 'Anlagenzuordnung und Nachweise',

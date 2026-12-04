@@ -4,9 +4,20 @@ import { componentKinds, type Component } from '../src/features/asset-locator/do
 import * as THREE from 'three';
 import { withTemplateDimensions } from '../src/features/asset-locator/application/template-dimensions';
 import { metricScale } from '../src/features/asset-locator/domain/measurements';
+import { configureRollerGroups, editRollerGroup } from '../src/features/asset-locator/application/roller-groups';
 jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: class {
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
+
+test('one continuous roller section renders five groups of eight with 35 internal couplings', () => {
+  const configured = editRollerGroup(configureRollerGroups({ ...base, kind: 'roller-conveyor', width: .25, depth: .052, height: .05 / 6, rollerDimensions: { diameter: .05 / 6, length: .045 } }, 5, 8), 4, { motorRoller: 8 });
+  const object = componentGeometry(configured, identity, false, false, 50, true);
+  expect((object.getObjectByName('idler-rollers') as THREE.InstancedMesh).count).toBe(39);
+  expect((object.getObjectByName('motor-rollers') as THREE.InstancedMesh).count).toBe(1);
+  expect((object.getObjectByName('poly-v-couplings') as THREE.InstancedMesh).count).toBe(35 * 3);
+  expect(object.children.filter(child => child.name === 'roller-rail')).toHaveLength(2);
+  object.traverse(child => expect(child.userData.componentId).toBe(base.id));
+});
 
 test.each(['roller-conveyor', 'roller-curve', 'roller-s-curve'] as const)('explicit %s barrels retain metric diameter, axial length and transport height', kind => {
   const scale = metricScale(20, 2)!;
