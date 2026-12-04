@@ -16,6 +16,42 @@ function harness(canManage = true) { const gateway: Gateway = { context: jest.fn
 
 function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
 
+test('live link suggestions retain identity until an exact choice and save only that selected component link', async () => {
+  const { application, gateway } = harness();
+  const next = { id: 'canonical-b', code: 'VR-076', name: 'Registered drive', locationId: 'area', status: 'unverified' };
+  const detail = await gateway.detail(scene.id);
+  jest.mocked(gateway.save).mockImplementation(async input => {
+    const saved = { ...scene, revision: input.expectedRevision + 1, content: input.content };
+    jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: saved, assets: [...detail.assets, next] });
+    return saved;
+  });
+  jest.mocked(gateway.search).mockResolvedValue({ results: [{ asset: next, placements: [] }], total: 1, limit: 200, problems: { items: [], coverage: [] } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
+  const input = screen.getByRole('combobox', { name: 'Registered asset link' });
+  fireEvent.change(input, { target: { value: 'VR-076' } });
+  expect(screen.getByText('Linked asset: A — Sensor A')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeDisabled();
+  const option = await screen.findByRole('option', { name: 'VR-076 — Registered drive' });
+  expect(gateway.search).toHaveBeenCalledWith({ search: 'VR-076', unplacedOnly: false });
+  await act(async () => { fireEvent.click(option); });
+  expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: 'Arbitrary unregistered draft' } });
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Link the reviewed registered drive' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledWith({ id: scene.id, expectedRevision: 1, note: 'Link the reviewed registered drive', content: { ...content, components: [{ ...component, assetId: next.id }] } }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Unlink asset' })).toBeEnabled());
+  expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlink asset' })); });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Remove this placement link' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 2, content: { ...content, components: [{ ...component, assetId: '' }] } })));
+  await screen.findByText('Scene revision saved.');
+});
+
 test('movement step survives switching components and single/multiple selection in the reorganized inspector', async () => {
   const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
   const second = { ...component, id: 'drive-b', label: 'Drive B', kind: 'motor' as const, assetId: '' };
@@ -213,7 +249,7 @@ test('reader exact asset navigation selects its reported problem without exposin
   await screen.findByText('Reported blockage');
   expect(gateway.locate).toHaveBeenCalledWith('asset-a');
   expect(screen.getByRole('button', {name: 'Source sensor A — sensor'})).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.queryByLabelText('Registered asset search')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Registered asset link')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Label')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Revision note')).not.toBeInTheDocument();
   for (const name of ['Move right', 'Add reusable component at center', 'Save scene revision', 'Register a new asset'])
@@ -246,7 +282,7 @@ test('administrator reviews imported message provenance and explicitly changes o
   expect(screen.getByLabelText('Reusable component')).toHaveValue('sensor');
   fireEvent.click(screen.getByRole('button',{name:'Apply suggestion to draft'}));
   expect(screen.getByLabelText('Reusable component')).toHaveValue('photoelectric-sensor');
-  expect(screen.getByLabelText('Registered asset link')).toHaveValue('asset-a');
+  expect(screen.getByText('Linked asset: A — Sensor A')).toBeInTheDocument();
   expect(gateway.save).not.toHaveBeenCalled();
   expect(screen.getByLabelText('Revision note')).toHaveValue('Reviewed provisional component classification against exact imported source-message evidence.');
 });
@@ -276,7 +312,7 @@ test('guide images are absent from normal cards, fallback and details; administr
   fireEvent.click(await screen.findByRole('button',{name:/Test area Fixture group/}));
   await screen.findByText(/3D rendering is unavailable/);
   expect(view.container.querySelectorAll('img')).toHaveLength(0);
-  expect(screen.queryByLabelText('Registered asset search')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Registered asset link')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button',{name:'Edit model'})); showAllTools();
   expect(view.container.querySelectorAll('img').length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Show guide image')).toBeChecked();
@@ -298,7 +334,7 @@ test('read-only users inspect an area without configuration or disabled editor f
   render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId="scene-a"/></IdentityRoot>);
   await screen.findByText(/3D rendering is unavailable/);
   expect(screen.queryByRole('button', { name: 'Edit model' })).toBeNull();
-  expect(screen.queryByLabelText('Registered asset search')).toBeNull();
+  expect(screen.queryByLabelText('Registered asset link')).toBeNull();
   expect(screen.queryByLabelText('Revision note')).toBeNull();
   expect(screen.queryByText('Scene details and private reference')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
