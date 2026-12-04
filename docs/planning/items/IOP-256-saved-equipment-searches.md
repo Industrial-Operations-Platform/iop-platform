@@ -1,8 +1,8 @@
 # IOP-256 — Reliable large equipment sets and saved searches
 
-Status: In progress; implementation passed full story CI, but the subsequent
-develop run failed and Railway deployment was skipped. The owner requested
-delivery recovery on 2026-12-04 after approving publication to origin/develop.
+Status: Completed on 2026-12-04; implementation, full develop validation and
+owner-authorized Railway delivery are verified. The delivery recovery corrected
+a reference-preview layout shift that had blocked the original deployment.
 Requested by the owner on 2026-12-04: an analysis of
 53 sensors spanning several code sections fails; Find equipment should save
 searches containing more than one component.
@@ -20,7 +20,7 @@ searches containing more than one component.
   English/German desktop/mobile presentation and existing equipment workflows.
 - [x] Execute the real PostgreSQL migration, full-total, cross-user/source and
   forced-RLS integration scenarios in an environment with a container runtime.
-- [ ] Resolve the failed develop validation, complete the owner-requested Railway
+- [x] Resolve the failed develop validation, complete the owner-requested Railway
   update and verify the exact served revision while preserving remote data.
 
 Extends [IOP-247](IOP-247-equipment-family-selection.md) and
@@ -29,7 +29,7 @@ one source location remain supported; cross-location tuple analysis, shared
 searches, automatic publication and deployment are outside this request.
 
 [Execution evidence](../completed/IOP-256-saved-equipment-searches-plan.md).
-[Delivery recovery](../active/IOP-256-railway-delivery-plan.md).
+[Delivery recovery](../completed/IOP-256-railway-delivery-plan.md).
 
 Local evidence: 607 API tests, 86 focused web tests and 29 browser scenarios pass;
 the final four saved-search scenarios were repeated after visual refinements.
@@ -39,3 +39,9 @@ builds and the synthetic Railway-image check. This includes strict provisioning
 grants, offline migration compatibility and saved-set isolation.
 Owner-approved publication is recorded in the execution evidence.
 CI uses disposable synthetic databases; local implementation changed no private data.
+
+The [final develop run](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47424631999)
+passed 607 API, 511 web, 344 PostgreSQL and 175 browser tests, container validation
+and Railway deployment. Independent HTTPS verification confirms runtime merge
+`c787a13`; imported months and existing business-table counts are preserved.
+The owner-authorized private backup and verification evidence remain outside Git.
