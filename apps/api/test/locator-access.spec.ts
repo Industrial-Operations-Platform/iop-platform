@@ -28,3 +28,11 @@ test('Administrator remains read-only when only its current manager grant is rev
   await expect(store.run('actor', 'locator.manage', work)).rejects.toBeInstanceOf(Error);
   expect(work).not.toHaveBeenCalled();
 });
+
+test('reference uploads use the existing scoped management lock and audit only safe content identity', async () => {
+  lookups.audit = jest.fn(async () => undefined);
+  const store = new PgLocator({} as Pool, { organizationId: 'org', siteId: 'site' }, lookups);
+  await store.run('actor', 'locator.manage', transaction => transaction.recordReference!('a'.repeat(64), '2026-12-04T12:00:00.000Z'));
+  expect(tx.query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext('iop-locator'),hashtext($1))", ['org:site']);
+  expect(lookups.audit).toHaveBeenCalledWith(tx, { subjectType: 'locator-reference', id: 'a'.repeat(64), action: 'created', revision: 1, beforeRevision: 0, state: 'available', beforeState: '', occurredAt: '2026-12-04T12:00:00.000Z' });
+});

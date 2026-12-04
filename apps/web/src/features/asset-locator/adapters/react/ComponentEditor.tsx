@@ -1,6 +1,6 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useState, type ReactNode } from 'react';
-import { Actions, Button, DeleteButton, Disclosure, Field, FieldRow, Input, Select, Textarea } from '../../../../design/components';
+import { Disclosure, Field, FieldRow, Input, Select, Textarea } from '../../../../design/components';
 import { isRollerKind, isTransportKind, type Component } from '../../domain/models';
 import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import { dimensionFactor, fromMeters, toMeters, type MetricScale } from '../../domain/measurements';
@@ -8,13 +8,11 @@ import { MetricLengthField } from './MetricLengthField';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
 import { RollerDimensionsEditor } from './RollerDimensionsEditor';
-export function ComponentEditor({ component, assetLinkControl, pending, change, duplicate, remove, scale, onValidityChange, positionControls }: {
+export function ComponentEditor({ component, assetLinkControl, pending, change, scale, onValidityChange, positionControls }: {
   component: Component;
   assetLinkControl: ReactNode;
   pending: boolean;
   change: (component: Component) => void;
-  duplicate: () => void;
-  remove: () => void;
   scale?: MetricScale;
   onValidityChange?: (valid: boolean) => void;
   positionControls?: ReactNode;
@@ -61,6 +59,5 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
         <Field>{t('Placement verification')}<Select value={component.verification} onChange={event => change({ ...component, verification: event.target.value as Component['verification'] })}><option value="provisional">{t('Provisional \u2014 physical position pending')}</option><option value="surveyed" disabled={!component.assetId || component.elevation === null || !component.note.trim()}>{t('Surveyed \u2014 explicit asset, elevation and evidence')}</option></Select></Field>
       </div>
     </Disclosure>
-    <Actions><Button variant="secondary" onClick={duplicate}>{t('Duplicate component')}</Button><DeleteButton label={t('Remove component from draft scene')} onClick={remove}/></Actions>
   </fieldset>;
 }

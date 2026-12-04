@@ -96,6 +96,7 @@ export interface Problems {
   }[];
 }
 export interface SaveScene {
+  referenceChange?: { fromReferenceId: string; keepComponents: boolean };
   id: string;
   expectedRevision: number;
   note: string;

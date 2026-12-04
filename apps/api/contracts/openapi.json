@@ -716,6 +716,59 @@
         ]
       }
     },
+    "/api/v1/locator/upload-reference": {
+      "post": {
+        "operationId": "LocatorController_uploadReference",
+        "parameters": [
+          {
+            "name": "X-IOP-Reference-Group",
+            "in": "header",
+            "description": "URI-encoded reference group, at most 160 decoded characters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-IOP-Reference-Name",
+            "in": "header",
+            "description": "URI-encoded image name, at most 160 decoded characters.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "maxLength": 4194304,
+                "description": "Static PNG, at most 4 MiB and 16 megapixels."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatorReferenceDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asset Locator"
+        ]
+      }
+    },
     "/api/v1/locator/query": {
       "post": {
         "operationId": "LocatorController_query",
@@ -6262,6 +6315,10 @@
       "LocatorContextDto": {
         "type": "object",
         "properties": {
+          "canUploadReference": {
+            "type": "boolean",
+            "description": "Current Administrator can add bounded private PNG references."
+          },
           "templateDefaults": {
             "description": "Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available.",
             "allOf": [
@@ -6314,6 +6371,7 @@
           }
         },
         "required": [
+          "canUploadReference",
           "canManage",
           "references",
           "referenceDimensions",
@@ -6755,9 +6813,34 @@
           "problems"
         ]
       },
+      "LocatorReferenceChangeDto": {
+        "type": "object",
+        "properties": {
+          "fromReferenceId": {
+            "type": "string",
+            "description": "Original reference from the expected saved revision."
+          },
+          "keepComponents": {
+            "type": "boolean",
+            "description": "Explicitly retain provisional components for manual alignment. False starts from fresh component identities."
+          }
+        },
+        "required": [
+          "fromReferenceId",
+          "keepComponents"
+        ]
+      },
       "LocatorSaveDto": {
         "type": "object",
         "properties": {
+          "referenceChange": {
+            "description": "Explicit reviewed image replacement; never an implicit reassignment of surveyed positions.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorReferenceChangeDto"
+              }
+            ]
+          },
           "id": {
             "type": "string"
           },

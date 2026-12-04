@@ -1,13 +1,14 @@
-import { readFile, lstat, realpath } from 'node:fs/promises';
+import { readFile, lstat, realpath, mkdir, writeFile, rename, unlink } from 'node:fs/promises';
 import { resolve, join, sep } from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { LocatorError, validComponent, validTemplateDefaults, exact, type TemplateDefaults, type Component, type Reference } from '../../domain/locator';
 import type { References } from '../../application/locator';
+import { pngDimensions } from './png-image';
 const signature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 /** Only scoped content-addressed PNG files under an operator-owned private directory. */
 export class PrivateReferences implements References {
   private readonly directory: string;
-  constructor(root: string, private readonly scope: {
+  constructor(private readonly root: string, private readonly scope: {
     organizationId: string;
     siteId: string;
   }) {
@@ -15,7 +16,45 @@ export class PrivateReferences implements References {
       throw new LocatorError('invalid_locator');
     this.directory = resolve(root, scope.organizationId, scope.siteId);
   }
-  async list(): Promise<Reference[]> {
+  /** Caller holds the existing organization/site Locator management lock. */
+  async add(input: { name: string; group: string; bytes: Uint8Array; importedAt: string }): Promise<Reference> {
+    const dimensions = pngDimensions(input.bytes), sha256 = createHash('sha256').update(input.bytes).digest('hex');
+    let temporary = '';
+    try {
+      await mkdir(this.root, { recursive: true });
+      let directory = await realpath(this.root);
+      for (const segment of [this.scope.organizationId, this.scope.siteId]) {
+        const next = join(directory, segment);
+        try { const info = await lstat(next); if (!info.isDirectory() || info.isSymbolicLink()) throw new Error(); }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; await mkdir(next, { mode: 0o700 }); }
+        if (await realpath(next) !== next) throw new Error();
+        directory = next;
+      }
+      const { references, metadata } = await this.catalog(), existing = references.find(reference => reference.id === sha256);
+      if (existing) { await this.bytes(existing.id); return existing; }
+      if (references.length >= 250 || references.reduce((sum, reference) => sum + reference.bytes, input.bytes.length) > 67108864) throw new LocatorError('locator_capacity');
+      const reference: Reference = { id: sha256, sha256, name: input.name, group: input.group, sourcePath: 'Uploaded/' + input.name,
+        ...dimensions, bytes: input.bytes.length, importedAt: input.importedAt, kind: 'schematic' };
+      const manifest = JSON.stringify({ ...metadata, version: 1, ...this.scope, references: [...(Array.isArray(metadata.references) ? metadata.references : references), reference] });
+      if (Buffer.byteLength(manifest) > 1048576) throw new LocatorError('locator_capacity');
+      const image = join(this.directory, sha256 + '.png');
+      try { await writeFile(image, input.bytes, { flag: 'wx', mode: 0o600 }); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        const info = await lstat(image);
+        if (!info.isFile() || info.isSymbolicLink() || info.size !== input.bytes.length || !(await readFile(image)).equals(Buffer.from(input.bytes))) throw new Error();
+      }
+      temporary = join(this.directory, '.manifest-' + randomUUID() + '.tmp');
+      await writeFile(temporary, manifest, { flag: 'wx', mode: 0o600 });
+      await rename(temporary, join(this.directory, 'manifest.json')); temporary = '';
+      return reference;
+    } catch (error) {
+      if (error instanceof LocatorError) throw error;
+      throw new LocatorError('locator_reference_unavailable');
+    } finally { if (temporary) await unlink(temporary).catch(() => undefined); }
+  }
+  async list(): Promise<Reference[]> { return (await this.catalog()).references; }
+  private async catalog(): Promise<{ metadata: Record<string, unknown>; references: Reference[] }> {
     let content: string;
     try {
       const path = join(this.directory, 'manifest.json');
@@ -26,7 +65,7 @@ export class PrivateReferences implements References {
     }
     catch (e) {
       if ((e as NodeJS.ErrnoException).code === 'ENOENT')
-        return [];
+        return { metadata: {}, references: [] };
       throw new LocatorError('locator_reference_unavailable');
     }
     try {
@@ -39,7 +78,7 @@ export class PrivateReferences implements References {
           throw new Error();
       if (new Set(refs.map(r => r.id)).size !== refs.length)
         throw new Error();
-      return refs.map(r => ({ id: r.id, name: r.name, group: r.group, sourcePath: r.sourcePath, sha256: r.sha256, width: r.width, height: r.height, bytes: r.bytes, importedAt: r.importedAt, kind: r.kind }));
+      return { metadata: value, references: refs.map(r => ({ id: r.id, name: r.name, group: r.group, sourcePath: r.sourcePath, sha256: r.sha256, width: r.width, height: r.height, bytes: r.bytes, importedAt: r.importedAt, kind: r.kind })) };
     }
     catch {
       throw new LocatorError('locator_reference_unavailable');

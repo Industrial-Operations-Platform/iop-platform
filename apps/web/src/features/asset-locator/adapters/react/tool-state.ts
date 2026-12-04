@@ -1,8 +1,8 @@
-export const toolIds = ['modify', 'filters', 'components', 'add', 'scene'] as const;
+export const toolIds = ['modify', 'filters', 'components', 'add', 'reference', 'scene'] as const;
 export type ToolId = typeof toolIds[number];
 export const toolLabels: Record<ToolId, string> = {
   modify: 'Modify components', filters: 'Filters', components: 'Components',
-  add: 'Add components', scene: 'Scene settings',
+  add: 'Add components', reference: 'Reference image', scene: 'Scene settings',
 };
 
 export function setToolOpen(current: readonly ToolId[], tool: ToolId, open: boolean): readonly ToolId[] {

@@ -96,6 +96,20 @@ it. Optional scoped metric template defaults affect newly created transport only
 remain separate from scene calibration and introduce no plant-wide dimensions.
 Transport surface height is body-base elevation plus body height.
 
+IOP-254 adds Administrator-owned PNG ingestion to the same scoped private reference
+catalog. Original content-addressed images remain immutable; bounded structural/
+checksum admission precedes file publication. The existing Locator management
+lock serializes catalog writes, published by atomic manifest replacement. Safe
+reference-creation Audit contains only the hash identity/state, never image bytes
+or source labels. File publication and database Audit are separate durability
+boundaries: retrying an uncertain upload reuses the same image identity and can
+complete its idempotent audit; it never applies a scene change automatically.
+Scene save accepts optional `referenceChange` with the expected prior reference
+and an explicit retain-versus-empty decision. Retained placements become
+provisional and old snapshots retain their original image. Empty-model replacement
+admits fresh traces while rejecting retained old identities. Existing optimistic
+revision and scope checks continue to own scene/placement atomicity.
+
 Optional `scaleEstimate` provenance records the assumed transverse belt width and
 reference component identity. Scoped private measurement configuration can supply
 an approximate belt width for previewing otherwise unscaled, unsurveyed scenes;

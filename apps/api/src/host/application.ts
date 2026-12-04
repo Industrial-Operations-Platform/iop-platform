@@ -57,7 +57,7 @@ export async function createApplication(
       try {
         if (runtime) {
           runtime.protect(req, port);
-          if (req.method === "POST" && req.url?.split("?")[0] === "/imports") {
+          if (req.method === "POST" && ["/imports", "/locator/upload-reference"].includes(req.url?.split("?")[0] ?? "")) {
             await runtime.actor(req);
             const release = runtime.reserveUpload();
             const timer = setTimeout(() => req.destroy(), 30000);

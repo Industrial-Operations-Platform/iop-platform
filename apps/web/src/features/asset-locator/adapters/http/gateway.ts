@@ -6,6 +6,13 @@ const messages: Record<string, string> = { invalid_locator: 'Check the scene fie
 async function request<T>(path: string, body: unknown): Promise<T> { const response = await fetch('/api/v1/locator/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-IOP-Demo': '1' }, body: JSON.stringify(body) }); const data = await response.json(); if (!response.ok)
   throw new Error(messages[data.code] ?? 'Asset Locator is unavailable. Sign in again or retry.'); return data; }
 export class HttpLocatorGateway implements Gateway {
+  async uploadReference(input: { name: string; group: string; bytes: Uint8Array }) {
+    const response = await fetch('/api/v1/locator/upload-reference', { method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/octet-stream', 'X-IOP-Demo': '1', 'X-IOP-Reference-Name': encodeURIComponent(input.name), 'X-IOP-Reference-Group': encodeURIComponent(input.group) }, body: new Uint8Array(input.bytes) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.code === 'invalid_locator' ? 'Choose a valid static PNG up to 4 MiB and 16 megapixels.' : messages[data.code] ?? 'Reference image upload is unavailable.');
+    return data as Schema['LocatorReferenceDto'];
+  }
   context() { return request<Schema["LocatorContextDto"]>('context', {}); }
   query(input: {
     search: string;
