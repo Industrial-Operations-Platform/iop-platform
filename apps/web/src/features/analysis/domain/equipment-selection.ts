@@ -21,6 +21,16 @@ export function toggleEquipment(selected: EquipmentChoice[], choice: EquipmentCh
   return canSelectEquipment(selected, choice) ? [...selected, choice] : selected;
 }
 
+export function mergeEquipmentSelection(selected: EquipmentChoice[], additions: EquipmentChoice[]): EquipmentChoice[] | undefined {
+  const location = selected[0] ?? additions[0];
+  const result: EquipmentChoice[] = [];
+  for (const choice of [...selected, ...additions]) {
+    if (!sameEquipmentLocation(location, choice)) return undefined;
+    if (!result.some(value => sameEquipment(value, choice))) result.push(choice);
+  }
+  return result.length <= equipmentSelectionLimit ? result : undefined;
+}
+
 /** A literal prefix selects exact codes in one explicitly chosen source location. */
 export function equipmentPrefixSelection(
   selected: EquipmentChoice[], choices: EquipmentChoice[], prefix: string, more: boolean,
@@ -29,11 +39,7 @@ export function equipmentPrefixSelection(
   const matches = choices.filter(choice => choice.code.toLowerCase().startsWith(prefix.trim().toLowerCase()));
   const location = selected[0] ?? matches[0];
   if (!location || (!selected.length && matches.some(choice => !sameEquipmentLocation(location, choice)))) return undefined;
-  const result = [...selected];
   const local = matches.filter(choice => sameEquipmentLocation(location, choice));
   if (!local.length) return undefined;
-  for (const choice of local) {
-    if (!result.some(value => sameEquipment(value, choice))) result.push(choice);
-  }
-  return result.length <= equipmentSelectionLimit ? result : undefined;
+  return mergeEquipmentSelection(selected, local);
 }

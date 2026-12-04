@@ -126,7 +126,7 @@ for (const scenario of [
   await input.fill("SENSOR");
   await expect(matches.getByRole("checkbox")).toHaveCount(4);
   const prefix = dialog.getByRole("button", { name: translate("Select prefix: {0}").replace("{0}", "SENSOR"), exact: true });
-  await expect(prefix).toBeDisabled();
+  await expect(prefix).toBeEnabled();
   await matches.getByRole("checkbox").nth(1).check();
   await prefix.click();
   await expect(matches.getByRole("checkbox").nth(2)).toBeChecked();
@@ -138,7 +138,7 @@ for (const scenario of [
   expect(reports.length).toBe(beforeFamily);
   await dialog.getByRole("button", { name: translate("Open analysis ({0})").replace("{0}", "2"), exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect.poll(() => reports.at(-1)?.filters).toEqual({ sector: ["Hall B"], area: ["Area B"], equipment: ["SENSOR-001", "SENSOR-M01"] });
+  await expect.poll(() => reports.at(-1)?.filters).toEqual({ sector: ["Hall B"], area: ["Area B"], equipment: ["SENSOR-001", "SENSOR-M01"], message: ['Guard blocked'] });
   expect(reports.at(-1)?.months).toEqual(["2025-01", "2026-11"]);
   await expect(detail).toHaveCount(0);
   await expect(page.locator(".analysis-family-detail").getByRole("heading", { name: translate("Equipment family detail"), exact: true })).toBeVisible();
@@ -147,6 +147,7 @@ for (const scenario of [
 
   const beforeCancel = reports.length;
   await find.click();
+  await dialog.getByRole('button', { name: translate('Start a new selection'), exact: true }).click();
   await input.fill("SENSOR");
   await matches.getByRole("checkbox").nth(0).check();
   await page.keyboard.press("Escape");

@@ -1,21 +1,23 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Actions, Alert, Button, Dialog, Field, Input, monthSelectionSummary } from "../../../../design/components";
 import { t } from "../../../../localization/i18n";
-import type { AnalysisWorkspace } from "../../application/workspace";
+import type { AnalysisWorkspace, EquipmentSearchMode } from "../../application/workspace";
 import type { EquipmentChoice, EquipmentSearchResult } from "../../domain/models";
-import { canSelectEquipment, equipmentPrefixSelection, sameEquipment, toggleEquipment } from "../../domain/equipment-selection";
+import { canSelectEquipment, equipmentPrefixSelection, mergeEquipmentSelection, sameEquipment, toggleEquipment } from "../../domain/equipment-selection";
 import { EquipmentCodeCaption } from "./EquipmentDesignation";
 
 /** Draft lookup changes the current report only after the explicit open action. */
-export function EquipmentSearch({ application, months, onSelect, onClose }: {
+export function EquipmentSearch({ application, months, currentEquipment = [], onSelect, onClose }: {
   application: AnalysisWorkspace;
   months: string[];
-  onSelect: (equipment: EquipmentChoice[]) => void;
+  currentEquipment?: EquipmentChoice[];
+  onSelect: (equipment: EquipmentChoice[], mode?: EquipmentSearchMode) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
   const search = query.trim();
-  const [selected, setSelected] = useState<EquipmentChoice[]>([]);
+  const [selected, setSelected] = useState<EquipmentChoice[]>(() => [...currentEquipment]);
+  const [mode, setMode] = useState<EquipmentSearchMode>(currentEquipment.length ? 'add' : 'new');
   const [response, setResponse] = useState<{ search: string; result: EquipmentSearchResult }>();
   const [failed, setFailed] = useState<string>();
   const [retry, setRetry] = useState(0);
@@ -29,6 +31,10 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
   const loading = !!search && !current && failed !== search;
   const choices = current?.values ?? [];
   const prefixSelection = current && equipmentPrefixSelection(selected, choices, search, current.more);
+  const mark = (equipment: EquipmentChoice) => {
+    const next = toggleEquipment(selected, equipment); setSelected(next);
+    if (!next.length) setMode('new');
+  };
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => () => { placeRequest.current++; }, []);
   useEffect(() => {
@@ -45,8 +51,20 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
   return (
     <Dialog title={t("Find equipment")} onClose={onClose}>
       <p>{t("Mark equipment manually or select a code prefix, then open the combined Daily / monthly analysis.")}</p>
+      {!!currentEquipment.length && <div className="analysis-equipment-mode" role="group" aria-label={t('Existing analysis')}>
+        <Actions>
+          <Button variant={mode === 'add' ? 'primary' : 'secondary'} aria-pressed={mode === 'add'} disabled={placePending} onClick={() => {
+            if (mode === 'add') return;
+            setMode('add'); setSelected([...currentEquipment]); setInspectSelected(true); setPlaceError(undefined); input.current?.focus();
+          }}>{t('Add to current selection ({0})', [currentEquipment.length])}</Button>
+          <Button variant={mode === 'new' ? 'primary' : 'secondary'} aria-pressed={mode === 'new'} disabled={placePending} onClick={() => {
+            if (mode === 'new') return;
+            setMode('new'); setSelected([]); setQuery(''); setResponse(undefined); setFailed(undefined); setPlaceError(undefined); input.current?.focus();
+          }}>{t('Start a new selection')}</Button>
+        </Actions>
+      </div>}
       <p className="analysis-footnote" id={`${id}-context`}>
-        {t("Months: {0}. Other dimension filters will be replaced by the selected equipment.", [monthSelectionSummary(months)])}
+        {mode === 'add' ? t('Months: {0}. Current filters stay applied when adding equipment.', [monthSelectionSummary(months)]) : t("Months: {0}. Other dimension filters will be replaced by the selected equipment.", [monthSelectionSummary(months)])}
       </p>
       <Field>
         {t("Equipment code")}
@@ -82,7 +100,11 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
             const request = ++placeRequest.current;
             setPlacePending(true); setPlaceError(undefined);
             void application.equipmentAtSamePlace(selected[0]).then(values => {
-              if (request === placeRequest.current) { setSelected(values); setInspectSelected(true); }
+              if (request === placeRequest.current) {
+                const combined = mergeEquipmentSelection(selected, values);
+                if (!combined) throw new Error('The combined selection exceeds the 100-equipment limit or changes location.');
+                setSelected(combined); setInspectSelected(true);
+              }
             }).catch(error => {
               if (request === placeRequest.current) setPlaceError(error instanceof Error ? error.message : "Place selection could not be loaded. Try again.");
             }).finally(() => { if (request === placeRequest.current) setPlacePending(false); });
@@ -98,7 +120,7 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
           return <li key={JSON.stringify(equipment)} data-selected={checked}>
             <Field layout="inline">
               <Input type="checkbox" checked={checked} disabled={placePending || !canSelectEquipment(selected, equipment)}
-                onChange={() => setSelected(values => toggleEquipment(values, equipment))} />
+                onChange={() => mark(equipment)} />
               <span><strong>{equipment.code}</strong><small>{equipment.sector || t("Unclassified")} · {equipment.area || t("Unclassified")}</small>
                 <EquipmentCodeCaption application={application} code={equipment.code} /></span>
             </Field>
@@ -111,15 +133,15 @@ export function EquipmentSearch({ application, months, onSelect, onClose }: {
         <ul className="analysis-equipment-results" aria-label={t("Selected equipment")}>
           {selected.map(equipment => <li key={equipment.code}>
             <Field layout="inline"><Input type="checkbox" checked disabled={placePending}
-              onChange={() => setSelected(values => toggleEquipment(values, equipment))} />
+              onChange={() => mark(equipment)} />
               <span>{equipment.code}<EquipmentCodeCaption application={application} code={equipment.code} /></span></Field>
           </li>)}
         </ul>
       </details>}
       <p className="analysis-footnote">{t("Select up to 100 equipment items in one location. Selections stay marked when you change the search.")}</p>
       <Actions>
-        <Button disabled={!selected.length || placePending} onClick={() => onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
-        <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => setSelected([])}>{t("Clear equipment selection")}</Button>
+        <Button disabled={!selected.length || placePending} onClick={() => mode === 'add' ? onSelect(selected, mode) : onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
+        <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => { setSelected([]); setMode('new'); }}>{t("Clear equipment selection")}</Button>
       </Actions>
     </Dialog>
   );

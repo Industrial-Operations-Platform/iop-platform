@@ -208,41 +208,53 @@ export function ReportFilters({
         </FieldRow>
         {view > 1 && (
           <>
-            <FieldRow>
-              {reportViews[view].filters.map((d) => d !== "frequency" && d !== "duration" ? (
-                <Field key={d}>
-                  {labels[d]}
-                  <Select
-                    aria-label={labels[d] + t(" filter")}
-                    value={draft.filters?.[d]?.[0] ?? ""}
-                    disabled={!!loadOptions && !optionsFor(d)}
-                    onChange={(event) => {
-                      setFailedKey(undefined);
-                      setDraft({
-                        ...draft,
-                        filters: changeReportFilter(draft.filters, d, event.target.value),
-                      });
-                    }}
-                  >
-                    <option value="">{t("All")}</option>
-                    {[...new Set([...(optionsFor(d) ?? []), ...(draft.filters?.[d] ?? [])])].map((value) => (
-                      <option key={value} value={value}>{value}</option>
-                    ))}
-                  </Select>
-                </Field>
-              ) : (
+            <FieldRow className="analysis-dimension-filters">
+              {reportViews[view].filters.filter(d => d !== 'frequency' && d !== 'duration').map(d => {
+                const selected = draft.filters?.[d] ?? [];
+                const choices = [...new Set([...(optionsFor(d) ?? []), ...selected])];
+                const multiple = d === 'equipment' && selected.length > 1;
+                let summaryValue = '__selected_equipment__';
+                while (choices.includes(summaryValue)) summaryValue += '_';
+                return (
+                  <Field key={d}>
+                    {labels[d]}
+                    <Select
+                      aria-label={labels[d] + t(" filter")}
+                      value={multiple ? summaryValue : selected[0] ?? ""}
+                      disabled={!!loadOptions && !optionsFor(d)}
+                      onChange={(event) => {
+                        if (multiple && event.target.value === summaryValue) return;
+                        setFailedKey(undefined);
+                        setDraft({
+                          ...draft,
+                          filters: changeReportFilter(draft.filters, d, event.target.value),
+                        });
+                      }}
+                    >
+                      {multiple && <option value={summaryValue} disabled>{t('{0} selected', [selected.length])}</option>}
+                      <option value="">{t("All")}</option>
+                      {choices.map((value) => (
+                        <option key={value} value={value}>{value}</option>
+                      ))}
+                    </Select>
+                    {multiple && <small>{t('Use Find equipment to review or change this set.')}</small>}
+                  </Field>
+                );
+              })}
+            </FieldRow>
+            {!!reportViews[view].filters.some(d => d === 'frequency' || d === 'duration') && <FieldRow className="analysis-number-filters" role="group" aria-label={t('Numeric filters')}>
+              {reportViews[view].filters.filter(d => d === 'frequency' || d === 'duration').map(d => (
                 <ValueFilter
                   key={d}
-                  label={labels[d]}
+                  label={d === 'duration' ? t('Duration (seconds)') : t('Frequency')}
                   value={draft.filters?.[d]?.[0] ?? ""}
                   options={optionsFor(d)}
                   hint={
                     d === "duration"
-                      ? t(
-                          "Exact seconds for this filter. Type an exact value; up to 200 suggestions.",
-                        )
-                      : undefined
+                      ? t('Exact accumulated alarm seconds.')
+                      : t('Exact occurrence count.')
                   }
+                  inputMode={d === 'duration' ? 'decimal' : 'numeric'}
                   onChange={(value) =>
                     setDraft({
                       ...draft,
@@ -251,7 +263,7 @@ export function ReportFilters({
                   }
                 />
               ))}
-            </FieldRow>
+            </FieldRow>}
             <p>
               {t("Selecting a lower filter fills its unique higher filters. Ambiguous values stay All. Changing a higher filter clears the following filters.")}
             </p>

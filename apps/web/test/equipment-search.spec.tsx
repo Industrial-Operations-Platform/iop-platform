@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AnalysisWorkspace, type AnalysisGateway } from "../src/features/analysis/application/workspace";
 import { EquipmentSearch } from "../src/features/analysis/adapters/react/EquipmentSearch";
-import type { EquipmentSearchResult } from "../src/features/analysis/domain/models";
+import type { EquipmentChoice, EquipmentSearchResult } from "../src/features/analysis/domain/models";
 import type { EquipmentInterpreter } from "../src/features/analysis/application/equipment-interpretation";
 import { SitEquipmentInterpreter } from "../src/features/analysis/adapters/hitliste/sit-designation";
 
@@ -14,14 +14,45 @@ beforeAll(() => {
 });
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
-function setup(equipment: jest.Mock, interpreter?: EquipmentInterpreter) {
+function setup(equipment: jest.Mock, interpreter?: EquipmentInterpreter, currentEquipment: EquipmentChoice[] = []) {
   const onSelect = jest.fn(), onClose = jest.fn(), report = jest.fn();
   const application = new AnalysisWorkspace({ equipment, report } as unknown as AnalysisGateway, undefined, interpreter);
-  render(<EquipmentSearch application={application} months={["2026-11"]} onSelect={onSelect} onClose={onClose} />);
+  render(<EquipmentSearch application={application} months={["2026-11"]} currentEquipment={currentEquipment} onSelect={onSelect} onClose={onClose} />);
   return { input: screen.getByRole("searchbox"), onSelect, onClose, report };
 }
 const debounce = () => act(async () => { jest.advanceTimersByTime(250); });
 const matches = () => within(screen.getByRole("list", { name: "Matching equipment" }));
+
+test('reopening starts from the current set and adds an exact item without opening reports while searching', async () => {
+  const elsewhere = { ...choice, area: 'Other' };
+  const { input, onSelect, report } = setup(jest.fn().mockResolvedValue({ values: [choice, motor, elsewhere], more: false }), undefined, [choice]);
+  expect(screen.getByRole('button', { name: 'Add to current selection (1)' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText(/Current filters stay applied/)).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: 'SPACE' } }); await debounce();
+  const checks = matches().getAllByRole('checkbox'); expect(checks[0]).toBeChecked(); expect(checks[2]).toBeDisabled();
+  fireEvent.click(checks[1]); expect(report).not.toHaveBeenCalled(); expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Open analysis (2)' }));
+  expect(onSelect).toHaveBeenCalledWith([choice, motor], 'add');
+});
+
+test('new selection clears the draft, permits another location and restores the current set only on explicit continuation', async () => {
+  const elsewhere = { ...choice, area: 'Other' };
+  const { input, onSelect, onClose } = setup(jest.fn().mockResolvedValue({ values: [elsewhere], more: false }), undefined, [choice, motor]);
+  fireEvent.click(screen.getByRole('button', { name: 'Start a new selection' }));
+  expect(input).toHaveValue(''); expect(screen.getByRole('button', { name: 'Open analysis (0)' })).toBeDisabled();
+  fireEvent.change(input, { target: { value: 'SPACE' } }); await debounce();
+  expect(matches().getByRole('checkbox')).toBeEnabled();
+  fireEvent.click(matches().getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Add to current selection (2)' }));
+  expect(screen.getByRole('button', { name: 'Open analysis (2)' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Start a new selection' }));
+  fireEvent.change(input, { target: { value: 'SPACE' } }); await debounce();
+  fireEvent.click(matches().getByRole('checkbox'));
+  fireEvent.click(screen.getByRole('button', { name: 'Open analysis (1)' }));
+  expect(onSelect).toHaveBeenCalledWith([elsewhere]);
+  onSelect.mockClear(); fireEvent.click(screen.getByRole('button', { name: 'Close Find equipment' }));
+  expect(onClose).toHaveBeenCalledTimes(1); expect(onSelect).not.toHaveBeenCalled();
+});
 
 test("source-aware search selects a complete place family and exposes all selected component meanings", async () => {
   const motor = { ...choice, code: "=01+11.07.01-M1:A1" };

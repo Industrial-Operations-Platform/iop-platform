@@ -36,6 +36,7 @@ import {
   filterGroup,
   selectView,
   equipmentAnalysisSelection,
+  equipmentChoicesFromSelection,
   reportViews,
 } from "../../application/workspace";
 import {
@@ -221,11 +222,12 @@ export function ReportWorkspace({
       />
       {equipmentSearch && selection && !administration && <EquipmentSearch
         application={application} months={selection.months ?? [selection.from.slice(0, 7)]}
+        currentEquipment={equipmentChoicesFromSelection(selection)}
         onClose={() => setEquipmentSearch(false)}
-        onSelect={equipment => {
+        onSelect={(equipment, mode) => {
           setEquipmentSearch(false);
           setTemplate(5);
-          setSelection(equipmentAnalysisSelection(selection, equipment, months));
+          setSelection(equipmentAnalysisSelection(selection, equipment, months, mode));
         }} />}
       <Notice error={error} />
       {administration && fileView ? (

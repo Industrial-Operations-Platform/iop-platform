@@ -87,6 +87,30 @@ function reportFor(request: ReportRequest, options: Report["options"]): Report {
   return { selection: request, options } as Report;
 }
 
+test('multi-equipment filters show the complete count, preserve the set and keep real codes distinct from the summary', () => {
+  const codes = ['__selected_equipment__', 'SENSOR-2'];
+  const initial = { ...selection, filters: { sector: ['Hall A'], area: ['Area A'], equipment: codes, message: ['Jam'] } };
+  const onApply = jest.fn(), { container } = render(<ReportFilters selection={initial} months={months} view={5}
+    report={reportFor(initial, { equipment: codes })} onApply={onApply}/>);
+  container.querySelector('details')!.open = true;
+  const equipment = screen.getByRole('combobox', { name: 'Betriebsmittelkennzeichen filter' }) as HTMLSelectElement;
+  expect(equipment.selectedOptions[0].textContent).toBe('2 selected');
+  expect(equipment.value).not.toBe(codes[0]);
+  expect(screen.getByRole('option', { name: '2 selected' })).toBeDisabled();
+  expect(screen.getByRole('group', { name: 'Numeric filters' })).toContainElement(screen.getByLabelText('Frequency filter'));
+  expect(screen.getByLabelText('Duration (seconds) filter')).toHaveAttribute('inputmode', 'decimal');
+  fireEvent.change(screen.getByLabelText('Frequency filter'), { target: { value: '3' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { ...initial.filters, frequency: ['3'] } }));
+  fireEvent.change(equipment, { target: { value: codes[0] } });
+  expect(equipment).toHaveValue(codes[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { sector: ['Hall A'], area: ['Area A'], equipment: [codes[0]] } }));
+  fireEvent.change(equipment, { target: { value: '' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { sector: ['Hall A'], area: ['Area A'] } }));
+});
+
 test("selecting equipment fills its unique draft parents, revalidates choices and applies explicitly", async () => {
   jest.useFakeTimers();
   try {
@@ -218,7 +242,7 @@ test("adding and removing months retains applied and unsaved criteria even with 
     const { container } = render(<ReportFilters selection={initial} months={months} view={5}
       report={reportFor(initial, options)} loadOptions={loadOptions} onApply={onApply} />);
     container.querySelector("details")!.open = true;
-    fireEvent.change(screen.getByLabelText("Dauer (minutes) filter"), { target: { value: "120" } });
+    fireEvent.change(screen.getByLabelText("Duration (seconds) filter"), { target: { value: "120" } });
     const expected = { ...filters, duration: ["120"] };
     fireEvent.click(monthCheckbox("May 2026"));
     expect(dropdown("Sector / Halle")).toHaveValue("A");
@@ -231,8 +255,8 @@ test("adding and removing months retains applied and unsaved criteria even with 
       expect(dropdown(label)).toHaveValue(value);
       expect(dropdown(label)).toBeEnabled();
     }
-    expect(screen.getByLabelText("Häufigkeit filter")).toHaveValue("2");
-    expect(screen.getByLabelText("Dauer (minutes) filter")).toHaveValue("120");
+    expect(screen.getByLabelText("Frequency filter")).toHaveValue("2");
+    expect(screen.getByLabelText("Duration (seconds) filter")).toHaveValue("120");
     expect(onApply).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
     expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05"], filters: expected,

@@ -6,8 +6,25 @@ import {
   selectView,
   drillInto,
   equipmentAnalysisSelection,
+  equipmentChoicesFromSelection,
   type AnalysisGateway,
 } from "../src/features/analysis/application/workspace";
+
+test('continuing an equipment analysis retains its full exact set, months and applied restrictions', () => {
+  const current = { ...historySelection(['2025-01-01', '2026-11-20'])!, months: ['2025-01', '2026-11'],
+    filters: { sector: ['Hall A'], area: ['Area A'], equipment: ['S1', 'S2', 'S1'], message: ['Jam'], frequency: ['2'], duration: ['120'] },
+    period: 'week' as const, metric: 'duration' as const, search: 'Guard', revision: 'old', page: 4 };
+  const choices = equipmentChoicesFromSelection(current);
+  expect(choices).toEqual([{ code: 'S1', sector: 'Hall A', area: 'Area A' }, { code: 'S2', sector: 'Hall A', area: 'Area A' }]);
+  const next = equipmentAnalysisSelection(current, [...choices, { ...choices[0], code: 'M1' }], [], 'add');
+  expect(next).toMatchObject({ months: current.months, filters: { ...current.filters, equipment: ['S1', 'S2', 'M1'] }, search: 'Guard', metric: 'duration', period: 'week', page: 1 });
+  expect(next.revision).toBeUndefined();
+  expect(equipmentAnalysisSelection(current, [choices[0]], [], 'new').filters).toEqual({ sector: ['Hall A'], area: ['Area A'], equipment: ['S1'] });
+  expect(() => equipmentAnalysisSelection(current, [{ ...choices[0], area: 'Other' }], [], 'add')).toThrow('same location');
+  expect(equipmentChoicesFromSelection({ ...current, filters: { equipment: ['S1'], sector: ['Hall A', 'Hall B'], area: ['Area A'] } })).toEqual([]);
+  expect(equipmentChoicesFromSelection({ ...current, filters: {} })).toEqual([]);
+  expect(current.filters.equipment).toEqual(['S1', 'S2', 'S1']);
+});
 
 test("quick equipment access keeps nonconsecutive months and replaces conflicting filters", () => {
   const selection = equipmentAnalysisSelection({

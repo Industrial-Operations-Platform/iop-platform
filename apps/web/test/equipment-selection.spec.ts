@@ -1,8 +1,17 @@
-import { canSelectEquipment, equipmentPrefixSelection, toggleEquipment } from "../src/features/analysis/domain/equipment-selection";
+import { canSelectEquipment, equipmentPrefixSelection, mergeEquipmentSelection, toggleEquipment } from "../src/features/analysis/domain/equipment-selection";
 
 const sensor = { code: "=SPACE_%S01", sector: "Hall", area: "Area" };
 const motor = { ...sensor, code: "=SPACE_%M01" };
 const elsewhere = { ...sensor, area: "Other" };
+
+test('bulk additions retain exact selections without duplicates, location changes or aggregate overflow', () => {
+  expect(mergeEquipmentSelection([sensor], [sensor, motor])).toEqual([sensor, motor]);
+  expect(mergeEquipmentSelection([sensor], [elsewhere])).toBeUndefined();
+  const full = Array.from({ length: 100 }, (_, index) => ({ ...sensor, code: String(index) }));
+  expect(mergeEquipmentSelection(full, [full[0]])).toHaveLength(100);
+  expect(mergeEquipmentSelection(full, [motor])).toBeUndefined();
+  expect(mergeEquipmentSelection([], [])).toEqual([]);
+});
 
 test("manual selection retains exact identities and is limited to one location", () => {
   expect(toggleEquipment([sensor], motor)).toEqual([sensor, motor]);

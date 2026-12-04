@@ -45,6 +45,15 @@ history. Mark several checkboxes manually, or enter the shared start of their
 codes and use **Select prefix**. Prefix matching is literal and case insensitive;
 it includes only codes starting with that text. You can unmark individual results.
 
+When an exact equipment analysis is already open, search starts with its complete
+selection marked. **Add to current selection** continues it, retaining applied
+months, message/type/numeric filters, search text and reporting period. **Start a
+new selection** clears the dialog draft so another location can be chosen; opening
+that fresh analysis replaces unrelated filters while retaining the selected months.
+Neither choice changes the report until **Open analysis**. Closing cancels the
+dialog draft. The continuation button can also restore the original selection
+after starting a fresh draft.
+
 The first marked item fixes its exact Halle / Bereich. If the same prefix occurs
 in several locations, mark one item in the intended location before selecting
 the prefix. Other locations are disabled until the selection is cleared. Codes
@@ -53,11 +62,19 @@ selection summary to inspect or remove them.
 
 Select up to 100 equipment items. Search returns at most 100 tuples; when more
 exist, narrow the code before using prefix selection so the family is complete.
-**Open analysis** applies the selected exact codes to **Daily / monthly**, retaining
-the selected months and replacing other dimension filters. Multiple codes in the
+**Open analysis** applies the selected exact codes to **Daily / monthly**, using
+the chosen continuation/fresh-selection behavior. Multiple codes in the
 same location use the focused family view below; one code uses the single-equipment
 view. Closing the dialog discards the draft. Prefix selection does not register a physical location
 or create asset relationships.
+
+The equipment filter displays the complete selected count for a multi-code set;
+it never presents only its first code as the full selection. Applying another
+filter retains every selected code. Use **Find equipment** to review/change the
+set, or choose a single code/**All** explicitly in the filter. Frequency and
+duration filters have separate aligned fields and concise localized hints.
+Frequency accepts an exact count; duration filtering uses exact accumulated alarm
+**seconds**, while report totals/charts continue to display minutes.
 
 ## Equipment family analysis
 

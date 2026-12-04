@@ -9,6 +9,7 @@ See the [workflow](workflow.md).
 | Task context | Status |
 | --- | --- |
 | [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; published through develop and verified on Railway |
+| [IOP-255 — Continue equipment analysis and clarify report filters](items/IOP-255-analysis-equipment-refinements.md) | Completed; validated locally, publication approval pending |
 
 ## Owner-requested same-date import replacement
 

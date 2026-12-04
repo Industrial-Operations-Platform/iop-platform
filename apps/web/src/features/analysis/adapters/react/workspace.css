@@ -342,6 +342,14 @@
 .analysis-filter-panel summary {
   overflow-wrap: anywhere;
 }
+.iop-ui .analysis-dimension-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; margin-top: 12px; }
+.iop-ui .analysis-dimension-filters .iop-field { min-width: 0; overflow-wrap: anywhere; }
+.iop-ui .analysis-number-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; max-width: 40rem; margin-top: 12px; }
+.iop-ui .analysis-number-filters .iop-field { min-width: 0; }
+.analysis-equipment-mode { margin: 12px 0; }
+@media (min-width: 1600px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .iop-ui .analysis-dimension-filters { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 620px) {
   .analysis-filters {
     grid-template-columns: minmax(0, 1fr);
