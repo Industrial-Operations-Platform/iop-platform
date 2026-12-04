@@ -63,6 +63,21 @@ test('fresh provisioning, simultaneous first migrations and unchanged rerun', as
   expect(tables.rows.sort((a, b) => `${a.schemaname}.${a.tablename}`.localeCompare(`${b.schemaname}.${b.tablename}`))).toEqual(migrationTables());
 });
 
+test('saved-search provisioning admits only column-level creation and removal grants', async () => {
+  const grants = (await query('bootstrap', `SELECT
+    has_table_privilege('iop_runtime','oip.saved_equipment_searches','SELECT,INSERT,UPDATE,DELETE') AS broad,
+    has_column_privilege('iop_runtime','oip.saved_equipment_searches','codes','SELECT') AS reads,
+    has_column_privilege('iop_runtime','oip.saved_equipment_searches','codes','INSERT') AS creates,
+    has_column_privilege('iop_runtime','oip.saved_equipment_searches','codes','UPDATE') AS changes_codes,
+    has_column_privilege('iop_runtime','oip.saved_equipment_searches','created_at','INSERT') AS forges_time,
+    has_column_privilege('iop_runtime','oip.saved_equipment_searches','removed_at','UPDATE') AS removes`)).rows[0];
+  expect(grants).toEqual({ broad: false, reads: true, creates: true, changes_codes: false, forges_time: false, removes: true });
+  await query('migrator', 'GRANT UPDATE(name) ON oip.saved_equipment_searches TO iop_runtime');
+  try { await expect(provision(configs)).rejects.toThrow('privileges'); }
+  finally { await query('migrator', 'REVOKE UPDATE(name) ON oip.saved_equipment_searches FROM iop_runtime'); }
+  await provision(configs);
+});
+
 test('runtime connects but cannot migrate, change history, create objects or assume elevated roles', async () => {
   expect((await query('runtime', 'SELECT current_user AS name')).rows[0].name).toBe('iop_runtime');
   await expect(migrate(configs.runtime)).rejects.toThrow('migrator');

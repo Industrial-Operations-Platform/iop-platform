@@ -23,5 +23,7 @@ CREATE POLICY personal_equipment_search_scope ON oip.saved_equipment_searches TO
  WITH CHECK (organization_id=current_setting('iop.organization_id',true)
    AND site_id=current_setting('iop.site_id',true) AND user_id=current_setting('iop.user_id',true));
 REVOKE ALL ON oip.saved_equipment_searches FROM PUBLIC;
-GRANT SELECT, INSERT ON oip.saved_equipment_searches TO iop_runtime;
+GRANT SELECT(organization_id,site_id,source_id,user_id,search_id,name,sector,area,codes,created_at,removed_at),
+ INSERT(organization_id,site_id,source_id,user_id,search_id,name,sector,area,codes)
+ ON oip.saved_equipment_searches TO iop_runtime;
 GRANT UPDATE(removed_at) ON oip.saved_equipment_searches TO iop_runtime;

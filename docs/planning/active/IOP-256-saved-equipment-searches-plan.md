@@ -103,3 +103,12 @@ did not change active databases or private data. Retain the story branch.
    documentation and commit the evidence on the story.
 4. Fetch again; merge this story into current develop without rewriting history,
    push both approved refs to origin and verify remote SHAs and resulting CI.
+
+The first manual CI run [47398076563](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47398076563)
+passed all 607 API and 511 web tests but stopped during database reprovisioning:
+the new table used table-level grants, and its columns were missing from
+`infra/database/provision.ts`'s strict installed-migration privilege inventory.
+Before retrying, narrow the migration to column-level grants, register only its
+read/create/removal columns behind the installed-migration check, and extend
+`infra/database/test/database.spec.cjs` to prove broader grants remain rejected.
+This is required migration integration within the existing security pattern.

@@ -325,6 +325,16 @@ async function verifyRuntimeAccess(client: Client): Promise<void> {
     allowedColumns.push(...replacementColumns.map(name => `oip.publication_supersessions.${name}`));
     inserts.push(...replacementColumns.filter(name => name !== 'superseded_at').map(name => `oip.publication_supersessions.${name}`));
   }
+  const savedEquipmentSearchesInstalled = installed && (await client.query(
+    "SELECT 1 FROM iop_migrations.history WHERE name='20261204000000-saved-equipment-searches'",
+  )).rowCount;
+  if (savedEquipmentSearchesInstalled) {
+    const fields = ['organization_id', 'site_id', 'source_id', 'user_id', 'search_id', 'name', 'sector', 'area', 'codes'];
+    const columns = fields.map(name => `oip.saved_equipment_searches.${name}`);
+    allowedColumns.push(...columns, 'oip.saved_equipment_searches.created_at', 'oip.saved_equipment_searches.removed_at');
+    inserts.push(...columns);
+    updates.push('oip.saved_equipment_searches.removed_at');
+  }
   const result = await client.query(`SELECT
     has_database_privilege($1, current_database(), 'CREATE,TEMPORARY') OR
     EXISTS (SELECT 1 FROM pg_namespace n WHERE nspname NOT LIKE 'pg_%'
