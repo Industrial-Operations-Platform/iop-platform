@@ -10,7 +10,7 @@ See the [workflow](workflow.md).
 | --- | --- |
 | [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; published through develop and verified on Railway |
 | [IOP-255 — Continue equipment analysis and clarify report filters](items/IOP-255-analysis-equipment-refinements.md) | Completed; validated locally, publication approval pending |
-| [IOP-256 — Reliable large equipment sets and saved searches](items/IOP-256-saved-equipment-searches.md) | In progress; develop CI failed, owner-requested Railway recovery underway |
+| [IOP-256 — Reliable large equipment sets and saved searches](items/IOP-256-saved-equipment-searches.md) | Completed; full develop CI and Railway revision verified, remote data preserved |
 
 ## Owner-requested same-date import replacement
 
