@@ -1,6 +1,6 @@
 # IOP-252 — Physical template defaults and preliminary roller alignment
 
-Status: In progress; implementation validated locally and preliminary diagonal
+Status: In progress; implementation/editor controls validated locally and preliminary diagonal
 correction saved; exact profile activation awaits a compatible build.
 Owner request on 2026-12-03 supplies approximate conveyor
 transport height of 0.65 m and some motor rollers with 0.05 m diameter and 0.45 m
@@ -39,3 +39,18 @@ deployment, plant control or broad scene rewrite is authorized by this request.
 
 [Implementation and preliminary-correction evidence](../completed/IOP-252-locator-physical-defaults-plan.md).
 [Remaining profile activation](../active/IOP-252-roller-profile-activation-plan.md).
+
+## Component-editor follow-ups
+
+The owner reports that entering 6/8 in the new-group draft does not update the
+visible rollers and requests organized fields plus a gamepad-style movement pad.
+
+- [x] Make choosing the first group's roller count immediately create/update its
+  preview, distinguishing existing counts from the additional-group draft.
+- [x] Replace six long movement labels with an accessible planar arrow cross and
+  separate elevation arrows; organize field groups, aligned metric inputs/units
+  and reachable save controls without losing selection settings or invalid drafts.
+- [x] Verify real count changes, group/motor bounds, movement, save/reload,
+  keyboard controls and desktop/mobile English/German rendering.
+
+[Editor-controls evidence](../completed/IOP-252-editor-controls-plan.md).

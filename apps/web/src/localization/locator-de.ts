@@ -1,5 +1,17 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Body and transport dimensions': 'Körper- und Transportmaße',
+  'Position and movement': 'Position und Bewegung',
+  'Asset link and evidence': 'Anlagenzuordnung und Nachweise',
+  'Drawing plane': 'Zeichnungsebene',
+  'Move in drawing plane': 'In der Zeichnungsebene verschieben',
+  'Elevation': 'Höhenlage',
+  'Change elevation': 'Höhenlage ändern',
+  'Choose roller count': 'Rollenzahl wählen',
+  'Choose a roller count to configure the first group and update the preview.': 'Rollenzahl wählen, um die erste Gruppe anzulegen und die Vorschau zu aktualisieren.',
+  'Add another drive group': 'Weitere Antriebsgruppe hinzufügen',
+  'Additional group size': 'Rollenzahl für neue Gruppe',
+  'Use + to add a separate group. Edit an existing group count above to resize it.': 'Mit + eine separate Gruppe hinzufügen. Die Rollenzahl vorhandener Gruppen wird oben geändert.',
   'Transport surface height': 'Transportoberkante',
   'Roller measurements': 'Rollenmaße',
   'Roller diameter': 'Rollendurchmesser',

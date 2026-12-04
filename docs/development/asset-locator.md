@@ -204,9 +204,13 @@ component**, then save a scene revision. Type changes retain component identity,
 dimensions and registered links; other belt sections keep their existing type.
 Filters can isolate roller conveyors independently from belts and external motors.
 
-Under **Roller drive groups**, enter **New group size** and add a group with any
-integer count from 1 to 64, including 6, 8, 10 or custom counts. **Rollers in group**
-can adjust an existing count; a section allows up to 32 groups
+Under **Roller drive groups**, choose **Rollers in group 1** to create the first
+group and immediately update the preview. Selecting 6 then 8 changes that same
+group; no extra plus action is needed. All integer counts from 1 to 64 remain
+available. **Rollers in group** adjusts an existing count. **Add another drive
+group** contains a separate **Additional group size** draft and the plus action;
+typing there prepares an additional group rather than resizing the current one.
+A section allows up to 32 groups
 and 256 rollers overall. Groups follow the section's local length and rotation,
 sharing its footprint and elevation. Poly-V belts connect adjacent rollers only
 within each group; no belt spans a boundary. All groups use the section's uniform
@@ -254,13 +258,24 @@ non-roller kind. Explicit curved profiles keep their dimensions without footprin
 stretching. Review roller spacing after choosing custom group counts.
 
 Model editing uses a bounded workspace: the model stays beside an independently
-scrolling inspector on desktop and above it on narrow screens. Its five tool
-sections fold independently: **Modify components** contains dimensions, drive
+scrolling inspector on desktop and above it on narrow screens. Within a selected
+component, paired fields group body and transport dimensions above position,
+rotation and movement. The planar arrow pad
+moves left/right/up/down in drawing coordinates; its separate elevation pair moves
+higher/lower. Buttons retain translated accessible names, hover tooltips and native
+Tab/Enter/Space operation. **Movement step** uses the same physical increment on
+every axis and survives switching between single and multiple selection. Invalid
+steps disable all six movement actions. Metric displays hide floating-point noise
+when synchronized, while focused typing and precise saved values are retained.
+Asset linking and evidence expand separately; revision note/save stay reachable.
+
+Its five top-level tool sections fold independently: **Modify components** contains dimensions, drive
 groups, positioning and selected equipment evidence; **Filters** controls type
 visibility, selection and guide images; **Components** lists visible equipment;
 **Add components** contains templates and placement/tracing; **Scene settings**
 contains metric scale, scene/reference details, asset lookup and revision history.
-Use **Tools** to focus one task or show **All tools**, or **Collapse all** to hide
+Use **Tools** to focus one task or show **All tools**, or the **Collapse all tool
+sections** icon to hide
 the contents of every section. Each section heading also opens/closes with the
 keyboard. Editing starts with the component list, or properties if a component
 is already selected. Selecting another component reveals Modify while retaining

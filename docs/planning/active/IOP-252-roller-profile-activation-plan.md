@@ -7,6 +7,8 @@ and any explicit deployment remain separate owner-controlled steps.
 
 [Context](../items/IOP-252-locator-physical-defaults.md) and
 [completed implementation](../completed/IOP-252-locator-physical-defaults-plan.md).
+The later [editor-control refinement](../completed/IOP-252-editor-controls-plan.md)
+also remains validated locally on this branch; it changes no private scene data.
 Continue `feature/IOP-252-locator-physical-defaults` for evidence and any necessary
 bounded fix, preserving unrelated stories. Private artifacts are under ignored
 `.railway/IOP-252/`; do not copy coordinates, scope IDs or source geometry into Git.

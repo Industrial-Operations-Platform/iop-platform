@@ -1,6 +1,6 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Actions, AddButton, Alert, Badge, Button, CompactSelect, Disclosure, Field, FieldRow, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
+import { Actions, AddButton, Alert, Badge, Button, CompactSelect, Disclosure, Field, FieldRow, IconButton, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
 import type { LocatorApplication } from '../../application/locator';
 import { componentKinds, duplicateComponent, emptyContent, type Component, type ComponentKind, type Context, type Detail, type Scene, type Content, type SearchResults, type History, type Asset } from '../../domain/models';
 import { filterComponents, positionSelection, selectComponent, visibleSelection, type PositionChange } from '../../application/component-editing';
@@ -8,7 +8,7 @@ import { referenceUrl } from '../http/gateway';
 import { SceneViewport } from './SceneViewport';
 import { ComponentEditor } from './ComponentEditor';
 import { ComponentFilters } from './ComponentFilters';
-import { SelectionEditor } from './SelectionEditor';
+import { SelectionEditor, useSelectionSettings } from './SelectionEditor';
 import { SceneScaleEditor } from './SceneScaleEditor';
 import { estimateMetricContent, formatLength, metricScale, sceneUnits, toMeters, withMetricWidth } from '../../domain/measurements';
 import { PlantOverview } from './PlantOverview';
@@ -42,6 +42,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   }, [baseDraft, context]);
   const [visibleKinds, setVisibleKinds] = useState<ComponentKind[]>([...componentKinds]);
   const [metricInputValid, setMetricInputValid] = useState(true);
+  const movementSettings = useSelectionSettings();
   const setSelected = (id: string) => setSelectedIds(id ? [id] : []);
   const [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [tab, setTab] = useState('overview'), [group, setGroup] = useState(''), [sceneSearch, setSceneSearch] = useState(''), [assetSearch, setAssetSearch] = useState(''), [unplaced, setUnplaced] = useState(false), [results, setResults] = useState<SearchResults>(), [assetOptions, setAssetOptions] = useState<Asset[]>([]), [assetLookup, setAssetLookup] = useState('');
@@ -327,6 +328,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     { label: detail.scene.content.name },
   ] : undefined;
   const historyPanel = history && detail && <Panel><h2>{t("Immutable revision history")}</h2><ul>{history.revisions.map(r => <li key={r.scene.revision}>{t("Revision ")}{r.scene.revision}{t(" \u2014 ")}{r.at}{t(" \u2014 ")}{r.note}{t("(")}{r.actorId}{t(")")}</li>)}</ul>{history.nextBefore > 0 && <Button variant="secondary" onClick={() => act(async () => { const next = await application.history(detail.scene.id, history.nextBefore); setHistory({ revisions: [...history.revisions, ...next.revisions], nextBefore: next.nextBefore }); })}>{t("Load earlier revisions")}</Button>}</Panel>;
+  const selectionControls = <SelectionEditor key={!!measurements ? 'metric' : 'schematic'} count={selection.length} pending={pending} change={position} scale={measurements} settings={movementSettings}/>;
   const selectionEvidence = detail && <>
   {component && canEdit && <ClassificationHint key={component.id} application={application} assetId={component.assetId} kind={component.kind} disabled={pending} onApply={kind => { modify(changeComponentKind(component, kind)); setNote(previous => previous || 'Reviewed provisional component classification against exact imported source-message evidence.'); }}/>}
   {component && <>{!canEdit && <dl className="locator-identity"><dt>{t('Label')}</dt><dd>{component.label}</dd><dt>{t('Reusable component')}</dt><dd>{componentLabel(component.kind)}</dd><dt>{t('Placement verification')}</dt><dd>{t(component.verification === 'provisional' ? 'Position pending' : 'Surveyed')}</dd>{component.note && <><dt>{t('Survey / mapping evidence')}</dt><dd>{component.note}</dd></>}</dl>}<p>{t("Linked asset: ")}{linkedAssets.find(a => a.id === component.assetId)?.code || t('Unlinked schematic component')}</p>{component.assetId && canManage && onAsset && <Button variant="secondary" onClick={() => onAsset(component.assetId)}>{t("Open asset record")}</Button>}<h3>{t("Reported problems")}</h3><div className="locator-problems">{detail.problems.items.filter(p => p.assetId === component.assetId).map(p => <div className="locator-problem" key={p.kind + ':' + p.id}>{onProblem ? <Button variant="text" onClick={() => onProblem(p.kind, p.id)}>{p.title}</Button> : <strong>{p.title}</strong>}<p className="locator-muted">{t(p.kind)}{t(" \u00B7 ")}{t(p.status)}{t(" \u00B7 ")}{p.recordedAt}</p></div>)}</div>{!detail.problems.items.some(p => p.assetId === component.assetId) && <p className="locator-muted">{t("No reported problem in the available source evidence. This does not establish equipment health.")}</p>}</>}
@@ -371,12 +373,12 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   <ul className="locator-legend" aria-label={t('Component colors')}><li><span className="locator-photoelectric-swatch" aria-hidden="true"/>{t('Photoelectric sensor')}</li><li><span className="locator-equipment-swatch" aria-hidden="true"/>{t('Conveyors and motors')}</li></ul>
 
    </Panel><Panel className="locator-inspector">
-  {canEdit && <Actions className="locator-inspector-nav"><CompactSelect caption="Tools" label="Tool focus" value={toolFocus(openTools)} onChange={focusTools} emptyLabel="Choose a task" choices={[{ id: 'all', label: t('All tools') }, ...toolIds.map(id => ({ id, label: t(toolLabels[id]) }))]}/><Button variant="secondary" aria-label={t('Collapse all tool sections')} disabled={!openTools.length} onClick={() => setOpenTools([])}>{t('Collapse all')}</Button></Actions>}
+  {canEdit && <Actions className="locator-inspector-nav"><CompactSelect caption="Tools" label="Tool focus" value={toolFocus(openTools)} onChange={focusTools} emptyLabel="Choose a task" choices={[{ id: 'all', label: t('All tools') }, ...toolIds.map(id => ({ id, label: t(toolLabels[id]) }))]}/><IconButton label={t('Collapse all tool sections')} disabled={!openTools.length} onClick={() => setOpenTools([])}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h14M8 12l4-4 4 4M8 19l4-4 4 4"/></svg></IconButton></Actions>}
   {canEdit && (placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}<Button variant="text" onClick={() => { setPlacing(''); setTrace(false); setTraceStart(undefined); }}>{t("Cancel placement")}</Button></p>}
   <div ref={inspector} className="locator-inspector-body" role={canEdit ? 'region' : undefined} aria-label={canEdit ? t('Component properties') : undefined} tabIndex={canEdit ? 0 : undefined}>
   <EditorToolSection tool="modify" editing={canEdit} open={openTools.includes('modify')} onToggle={toggleTool}>
-  {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}`} component={component} assets={linkedAssets} pending={pending} scale={measurements} onValidityChange={setMetricInputValid} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
-  {canEdit && selection.length > 0 && <SelectionEditor key={!!measurements ? 'metric' : 'schematic'} count={selection.length} pending={pending} change={position} scale={measurements}/>}
+  {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}`} component={component} assets={linkedAssets} pending={pending} scale={measurements} positionControls={selectionControls} onValidityChange={setMetricInputValid} change={modify} duplicate={() => { const copy = duplicateComponent(component, application.newId()); update({ ...draft, components: [...draft.components, copy] }); setSelected(copy.id); }} remove={() => { update({ ...draft, components: draft.components.filter(c => c.id !== component.id) }); setSelected(''); }}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
+  {canEdit && selection.length > 1 && selectionControls}
   {canEdit && selectionEvidence}
   </EditorToolSection>
   {canEdit && <EditorToolSection tool="filters" editing={canEdit} open={openTools.includes('filters')} onToggle={toggleTool}>

@@ -85,3 +85,20 @@ test('group movement uses one centimetre on all three axes after calibration', (
   for (const name of ['Move right', 'Move down', 'Move higher']) fireEvent.click(screen.getByRole('button', { name }));
   expect(change.mock.calls.map(([value]) => value)).toEqual([{ x: .001 }, { y: .002 }, { elevationDelta: .01 / 3 }]);
 });
+
+test('synchronized metric displays hide floating noise without changing saved or focused precision', () => {
+  const change = jest.fn();
+  const view = render(<MetricLengthField label="Elevation" value={.700000000002} min={-6} max={6} change={change}/>);
+  const input = screen.getByRole('spinbutton', { name: 'Elevation' });
+  expect(input).toHaveValue(.7);
+  expect(change).not.toHaveBeenCalled();
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '0.7123456789' } });
+  expect(input).toHaveValue(.7123456789);
+  expect(change).toHaveBeenLastCalledWith(.7123456789);
+  view.rerender(<MetricLengthField label="Elevation" value={.7123456789} min={-6} max={6} change={change}/>);
+  expect(input).toHaveValue(.7123456789);
+  fireEvent.blur(input);
+  expect(input).toHaveValue(.712346);
+  expect(change).toHaveBeenCalledTimes(1);
+});

@@ -18,7 +18,7 @@ export function RollerDimensionsEditor({ component, scale, change, onValidityCha
   const band = component.kind === 'roller-conveyor' ? toMeters(component.depth, 'depth', scale) :
     Math.min(toMeters(component.width, 'width', scale), toMeters(component.depth, 'depth', scale)) * (component.kind === 'roller-curve' ? .5 : .4);
   const update = (diameter: number, length: number) => change({ ...component, rollerDimensions: { diameter, length }, verification: 'provisional' });
-  return <fieldset className="locator-fields"><legend>{t('Roller measurements')}</legend>
+  return <fieldset className="locator-fields locator-form-section"><legend>{t('Roller measurements')}</legend>
     <p className="locator-muted">{t('Diameter and axial length apply to this section only. Review other roller sizes separately.')}</p>
     {!profile ? <Button variant="secondary" onClick={() => update(component.height, fromMeters(band * .8, 'depth', scale))}>{t('Set roller measurements from body')}</Button> :
       <FieldRow>{(['diameter', 'length'] as const).map(key => <MetricLengthField key={key}
