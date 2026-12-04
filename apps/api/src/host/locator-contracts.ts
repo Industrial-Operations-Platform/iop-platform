@@ -150,6 +150,8 @@ export class LocatorTemplateDefaultsDto {
   rollerLengthMeters!: number;
 }
 export class LocatorContextDto {
+  @ApiProperty({ description: 'Current Administrator can add bounded private PNG references.' })
+  canUploadReference!: boolean;
   @ApiPropertyOptional({ type: LocatorTemplateDefaultsDto, description: 'Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available.' })
   templateDefaults?: LocatorTemplateDefaultsDto;
   @ApiPropertyOptional({ type: Number, minimum: .01, maximum: 10, description: 'Scoped operator assumption for approximate scene scale, in metres. No global default is inferred.' })
@@ -181,7 +183,15 @@ export class LocatorPageDto {
   @ApiProperty()
   total!: number;
 }
+export class LocatorReferenceChangeDto {
+  @ApiProperty({ description: 'Original reference from the expected saved revision.' })
+  fromReferenceId!: string;
+  @ApiProperty({ description: 'Explicitly retain provisional components for manual alignment. False starts from fresh component identities.' })
+  keepComponents!: boolean;
+}
 export class LocatorSaveDto {
+  @ApiPropertyOptional({ type: LocatorReferenceChangeDto, description: 'Explicit reviewed image replacement; never an implicit reassignment of surveyed positions.' })
+  referenceChange?: LocatorReferenceChangeDto;
   @ApiProperty()
   id!: string;
   @ApiProperty()

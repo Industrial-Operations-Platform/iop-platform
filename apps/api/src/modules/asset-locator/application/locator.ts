@@ -4,6 +4,7 @@ import { isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
+  recordReference?(id: string, at: string): Promise<void>;
   canManage: boolean;
   scenes(): Promise<Scene[]>;
   get(id: string): Promise<Scene | null>;
@@ -17,6 +18,7 @@ export interface Store {
   run<T>(actor: string, permission: 'locator.read' | 'locator.manage', work: (tx: Transaction) => Promise<T>): Promise<T>;
 }
 export interface References {
+  add?(input: { name: string; group: string; bytes: Uint8Array; importedAt: string }): Promise<Reference>;
   templateDefaults?(): Promise<TemplateDefaults | undefined>;
   assumedConveyorWidthMeters?(): Promise<number | undefined>;
   list(): Promise<Reference[]>;
@@ -29,6 +31,17 @@ export class Locator {
     label: string;
     parentId: string;
   }[], private readonly ids: () => string, private readonly now: () => string, private readonly models?: ModelSource, private readonly classificationEvidence?: ClassificationEvidenceSource) { }
+  uploadReference(actor: string, input: { name: string; group: string; bytes: Uint8Array }) {
+    return this.store.run(actor, 'locator.manage', async tx => {
+      if (!tx.canManage) throw new LocatorError('locator_denied');
+      const name = text(input.name, 160, true), group = text(input.group, 160);
+      if (!(input.bytes instanceof Uint8Array) || input.bytes.length > 4194304 || input.bytes.length < 57) throw new LocatorError('invalid_locator');
+      if (!this.references.add) throw new LocatorError('locator_reference_unavailable');
+      const importedAt = this.now(), reference = await this.references.add({ name, group, bytes: input.bytes, importedAt });
+      await tx.recordReference?.(reference.id, importedAt);
+      return reference;
+    });
+  }
   context(actor: string) {
     return this.store.run(actor, 'locator.read', async (tx) => {
       const references = await this.references.list();
@@ -38,6 +51,7 @@ export class Locator {
         ...(templateDefaults ? { templateDefaults } : {}),
         ...(assumedConveyorWidthMeters !== undefined ? { assumedConveyorWidthMeters } : {}),
         canManage: tx.canManage,
+        canUploadReference: tx.canManage && !!this.references.add,
         references: tx.canManage ? references : [],
         referenceDimensions: references.filter(reference => reference.kind === 'schematic').map(({ id, width, height }) => ({ id, width, height })),
         locations: this.locations,
@@ -64,7 +78,13 @@ export class Locator {
     } return { scene, assets, problems: await tx.problems(assetIds) }; });
   }
   async save(actor: string, input: SaveScene) {
-    exact(input, ['id', 'expectedRevision', 'note', 'content']);
+    const changesReference = !!input && typeof input === 'object' && Object.hasOwn(input, 'referenceChange');
+    exact(input, ['id', 'expectedRevision', 'note', 'content', ...(changesReference ? ['referenceChange'] : [])]);
+    if (changesReference) {
+      exact(input.referenceChange, ['fromReferenceId', 'keepComponents']);
+      identifier(input.referenceChange.fromReferenceId);
+      if (typeof input.referenceChange.keepComponents !== 'boolean') throw new LocatorError('invalid_locator');
+    }
     const id = identifier(input.id), note = text(input.note, 2000, true), content = validContent(input.content);
     if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 || (!id && input.expectedRevision !== 0))
       throw new LocatorError('invalid_locator');
@@ -76,8 +96,15 @@ export class Locator {
       const previous = id ? await this.existing(tx, id) : null;
       if (previous && previous.revision !== input.expectedRevision)
         throw new LocatorError('locator_conflict');
-      if (previous && previous.content.referenceId !== content.referenceId && content.components.length)
+      if (changesReference && (!previous || input.referenceChange!.fromReferenceId !== previous.content.referenceId || content.referenceId === previous.content.referenceId))
         throw new LocatorError('invalid_locator');
+      if (previous && previous.content.referenceId !== content.referenceId && content.components.length && !changesReference)
+        throw new LocatorError('invalid_locator');
+      if (changesReference) {
+        if (!input.referenceChange!.keepComponents && content.components.some(component => previous!.content.components.some(before => before.id === component.id))) throw new LocatorError('invalid_locator');
+        content.calibration = 'pending'; content.surveyNote = '';
+        content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
+      }
       // A legacy client cannot silently discard an existing drive-group configuration.
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
       content.components = content.components.map(component => {

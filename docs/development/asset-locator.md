@@ -67,7 +67,8 @@ source filenames, paths or separate provenance fields.
 Normal navigation renders geometry only: overview tiles, area cards, scene view,
 read-only details and no-WebGL fallback do not request or display guide images.
 Administrator chooses **Edit model** to reveal authoring controls; **Show guide
-image** then controls the original private reference plane and reference preview.
+image** then controls the original private reference plane. The separate
+**Reference image** tool previews a private image only while that section is open.
 **Finish editing** returns to geometry-only navigation. Save or discard changes
 before finishing. Reader profiles have no authoring/guide controls.
 
@@ -79,8 +80,22 @@ In model editing, select a component in 3D or the accessible list, edit its fiel
 it through labelled controls. Duplication deliberately clears the canonical asset
 link and survey evidence. Save requires a revision note; stale edits conflict rather
 than overwriting another user's revision. Revisions and former placements remain
-immutable. Changing a scene's reference starts an empty draft so old coordinates are
-not silently reinterpreted on another drawing.
+immutable. **Reference image** offers an explicit choice to keep provisional
+components for manual alignment or start empty. Choose the replacement, review its
+preview and use the Apply icon; save the scene revision to persist the change.
+Keeping components retains their normalized coordinates, dimensions, links and
+roller groups; review alignment and scale against the new drawing. Calibration and
+placement verification return to provisional, and the prior scale is cleared.
+Older clients cannot silently change the reference of an occupied scene.
+
+Administrator can choose a PNG file with the image icon, review its preview/name
+and upload it with the upload icon. Admission allows static PNGs up to 4 MiB and
+16 megapixels, within the existing 250-reference/64 MiB private catalog budget.
+Upload preserves the original bytes and content hash; duplicate content reuses its
+registered reference. Canceling a preview or discarding a scene draft does not
+delete images from the private library or old revisions. The scene and image
+library are separate saves. The existing authenticated raw-upload concurrency and
+deadline budgets also cover `POST /api/v1/locator/upload-reference`.
 
 **Filter components** isolates one type with **Show only**; check additional types
 to combine motors, conveyors, photoelectric sensors or other templates. The 3D
@@ -278,11 +293,13 @@ steps disable all six movement actions. Metric displays hide floating-point nois
 when synchronized, while focused typing and precise saved values are retained.
 Asset linking and evidence expand separately; revision note/save stay reachable.
 
-Its five top-level tool sections fold independently: **Modify components** contains dimensions, drive
+Its six top-level tool sections fold independently: **Modify components** contains dimensions, drive
 groups, positioning and selected equipment evidence; **Filters** controls type
 visibility, selection and guide images; **Components** lists visible equipment;
-**Add components** contains templates and placement/tracing; **Scene settings**
-contains metric scale, scene/reference details, asset lookup and revision history.
+**Add components** contains templates and placement/tracing; **Reference image**
+contains image preview, upload and replacement; **Scene settings** contains metric
+scale, scene details, registration and revision history. Registered-asset lookup
+is inside the selected component's link control.
 Use **Tools** to focus one task or show **All tools**, or the **Collapse all tool
 sections** icon to hide
 the contents of every section. Each section heading also opens/closes with the
@@ -291,8 +308,14 @@ is already selected. Selecting another component reveals Modify while retaining
 other open sections. Clearing selection through filters keeps the current task.
 Folding retains typed draft values, filters, selection and camera pose; invalid
 measurements still block saving when folded. Revision note and **Save scene
-revision** remain outside the scrolling sections. Active placement/tracing and
-its cancel action remain visible even when Add is folded. Native scrollbars and
+revision** remain outside the scrolling sections. The fixed icon row saves,
+discards all draft changes, duplicates or deletes the selected component(s), and
+cancels placement/tracing or closes a clean editor. Saving still requires a note
+and valid fields; discard restores the loaded revision and clears invalid inputs.
+Icons retain accessible names/tooltips and 44px targets. The tools occupy the left
+desktop column; narrow layouts keep the model above the bounded tools pane.
+Active placement/tracing and its cancel action remain visible even when Add is
+folded. Native scrollbars and
 keyboard scrolling remain available.
 Camera controls scroll horizontally where space is limited; **Scale and navigation
 help** can be expanded without leaving the model. Camera pose survives property

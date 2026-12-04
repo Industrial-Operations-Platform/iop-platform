@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-const shapes: Record<string, ReactNode> = {
+const shapes = {
   user: (
     <>
       <circle cx="12" cy="8" r="3.5" />
@@ -22,11 +22,18 @@ const shapes: Record<string, ReactNode> = {
   ),
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   appearance: <path d="M20.6 13.2A9 9 0 0 1 10.8 3.4 9 9 0 1 0 20.6 13.2Z" />,
-};
+  save: <><path d="M5 3h12l4 4v14H3V3h2M7 3v6h10V3M7 21v-8h10v8"/><path d="M14 3v4"/></>,
+  discard: <><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/></>,
+  close: <path d="m6 6 12 12M18 6 6 18"/>,
+  copy: <><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V3H3v13h5"/></>,
+  image: <><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></>,
+  upload: <path d="M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5"/>,
+  check: <path d="m5 12 4 4L19 6"/>,
+} satisfies Record<string, ReactNode>;
 export function ActionIcon({
   name,
 }: {
-  name: "user" | "logout" | "chevron" | "bell" | "search" | "arrow" | "appearance";
+  name: keyof typeof shapes;
 }) {
   return (
     <svg

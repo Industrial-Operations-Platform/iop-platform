@@ -88,6 +88,7 @@ export interface Problems {
   }[];
 }
 export interface Context {
+  canUploadReference?: boolean;
   templateDefaults?: TemplateDefaults;
   assumedConveyorWidthMeters?: number;
   canManage: boolean;
@@ -113,6 +114,7 @@ export interface Detail {
   problems: Problems;
 }
 export interface Save {
+  referenceChange?: { fromReferenceId: string; keepComponents: boolean };
   id: string;
   expectedRevision: number;
   note: string;

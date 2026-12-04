@@ -1,5 +1,5 @@
 import { Body, Controller, Inject, Post, Get, Param, Req, Res, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
-import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiTags, ApiProduces } from '@nestjs/swagger';
+import { ApiBody, ApiCreatedResponse, ApiOkResponse, ApiTags, ApiProduces, ApiConsumes, ApiHeader } from '@nestjs/swagger';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { PLATFORM_RUNTIME, type PlatformRuntime } from './runtime';
 import type { Locator } from '../modules/asset-locator/application/locator';
@@ -42,6 +42,19 @@ export class LocatorController {
   req: IncomingMessage,
   @Body()
   body: C.LocatorEmptyDto) { return this.operation(req, (locator, actor) => { exact(body, []); return locator.context(actor); }); }
+  @Post('upload-reference')
+  @ApiConsumes('application/octet-stream')
+  @ApiHeader({ name: 'X-IOP-Reference-Name', required: true, description: 'URI-encoded image name, at most 160 decoded characters.' })
+  @ApiHeader({ name: 'X-IOP-Reference-Group', required: true, description: 'URI-encoded reference group, at most 160 decoded characters.' })
+  @ApiBody({ schema: { type: 'string', format: 'binary', maxLength: 4194304, description: 'Static PNG, at most 4 MiB and 16 megapixels.' } })
+  @ApiCreatedResponse({ type: C.LocatorReferenceDto })
+  uploadReference(@Req() req: IncomingMessage, @Body() body: Buffer) {
+    return this.operation(req, (locator, actor) => {
+      if (!Buffer.isBuffer(body) || String(req.headers['content-type']).split(';')[0] !== 'application/octet-stream') throw new LocatorError('invalid_locator');
+      const header = (name: string) => { const value = req.headers[name]; if (typeof value !== 'string' || value.length > 2000) throw new LocatorError('invalid_locator'); try { return decodeURIComponent(value); } catch { throw new LocatorError('invalid_locator'); } };
+      return locator.uploadReference(actor, { name: header('x-iop-reference-name'), group: header('x-iop-reference-group'), bytes: body });
+    });
+  }
   @Post('query')
   @ApiBody({ type: C.LocatorQueryDto })
   @ApiCreatedResponse({ type: C.LocatorPageDto })

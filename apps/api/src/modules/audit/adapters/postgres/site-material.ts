@@ -21,6 +21,7 @@ const subjects = {
   "improvement-evidence": { module: "improvement-tracking", states: ["retained","corrected"] },
   "improvement-comparison": { module: "improvement-tracking", states: ["retained"] },
   "locator-scene": { module: "asset-locator", states: ["pending","surveyed"] },
+  "locator-reference": { module: "asset-locator", states: ["available"] },
   "integration-connection": { module: "integrations", states: ["enabled","disabled"] },
   "import-batch": { module: "integrations", states: ["received","succeeded","rejected","failed","superseded"] },
   "reporting-profile": { module: "configuration", states: ["configured"] },

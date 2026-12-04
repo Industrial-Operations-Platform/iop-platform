@@ -33,6 +33,9 @@ export class PgLocator implements Store {
 class PgLocatorTransaction implements Transaction {
   constructor(private readonly tx: SiteTransaction, readonly canManage: boolean, private readonly lookups: LocatorLookups) { }
   private get scope() { return [this.tx.context.organizationId, this.tx.context.siteId]; }
+  async recordReference(id: string, at: string): Promise<void> {
+    await this.lookups.audit?.(this.tx, { subjectType: 'locator-reference', id, action: 'created', revision: 1, beforeRevision: 0, state: 'available', beforeState: '', occurredAt: at });
+  }
   async scenes(): Promise<Scene[]> { const result = await this.tx.query('SELECT snapshot FROM asset_locator.scenes WHERE organization_id=$1 AND site_id=$2 ORDER BY id LIMIT $3', [...this.scope, locatorLimits.scenes + 1]); if (result.rows.length > locatorLimits.scenes || result.rows.reduce((bytes, row) => bytes + Buffer.byteLength(JSON.stringify(row.snapshot)), 0) > locatorLimits.siteSceneBytes)
     throw new LocatorError('locator_capacity'); return result.rows.map(r => r.snapshot as Scene); }
   async get(id: string): Promise<Scene | null> { const result = await this.tx.query('SELECT snapshot FROM asset_locator.scenes WHERE organization_id=$1 AND site_id=$2 AND id=$3', [...this.scope, id]); return (result.rows[0]?.snapshot as Scene) ?? null; }

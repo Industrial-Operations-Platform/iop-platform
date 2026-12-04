@@ -1,9 +1,10 @@
-import type { Context, Detail, Save, Scene, SearchResults, History, Component, ComponentKind, ModelPreview, ModelResult, Classification } from '../domain/models';
+import type { Context, Detail, Save, Scene, SearchResults, History, Component, ComponentKind, ModelPreview, ModelResult, Classification, Reference } from '../domain/models';
 import { isRollerKind } from '../domain/models';
 import { withTemplateDimensions } from './template-dimensions';
 import type { MetricScale } from '../domain/measurements';
 import type { TemplateDefaults } from '../domain/models';
 export interface Gateway {
+  uploadReference?(input: { name: string; group: string; bytes: Uint8Array }): Promise<Reference>;
   context(): Promise<Context>;
   query(input: {
     search: string;
@@ -31,6 +32,10 @@ export interface Gateway {
 export class LocatorApplication {
   constructor(private readonly gateway: Gateway, private readonly ids: () => string) { }
   context() { return this.gateway.context(); }
+  uploadReference(input: { name: string; group: string; bytes: Uint8Array }) {
+    if (!this.gateway.uploadReference) throw new Error('Reference image upload is unavailable.');
+    return this.gateway.uploadReference(input);
+  }
   query(search = '', group = '') { return this.gateway.query({ search, group }); }
   detail(id: string) { return this.gateway.detail(id); }
   save(input: Save) { return this.gateway.save(input); }

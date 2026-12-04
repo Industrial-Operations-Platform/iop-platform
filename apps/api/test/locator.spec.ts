@@ -8,6 +8,49 @@ test('scene edits retain immutable revisions and reject optimistic conflicts', a
 test('exact asset links drive placement search; unplaced and authorized evidence are explicit', async () => { const h = harness(), content = demonstration(); content.components[0].assetId = 'asset-a'; const scene = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Explicit link', content }); const results = await h.app.search('manager', { search: '', unplacedOnly: true }); expect(results.results.map(r => r.asset.id)).toEqual(['asset-b']); const found = await h.app.search('manager', { search: 'A', unplacedOnly: false }); expect(found.results[0].placements[0].sceneId).toBe(scene.id); const detail = await h.app.detail('manager', scene.id); expect(detail.problems.items[0].title).toBe('Reported blockage'); expect(detail.problems.coverage[1].status).toBe('not-authorized'); });
 test('unknown/retired asset references, unknown locations and private reference ids are rejected', async () => { const h = harness(), content = demonstration(); content.components[0].assetId = 'foreign-asset'; await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Invalid link', content })).rejects.toMatchObject({ code: 'invalid_locator' }); content.components[0].assetId = 'asset-a'; h.assets[0].status = 'retired'; await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Retired link', content })).rejects.toMatchObject({ code: 'invalid_locator' }); content.components[0].assetId = ''; content.locationId = 'foreign-area'; await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Invalid location', content })).rejects.toMatchObject({ code: 'invalid_locator' }); content.locationId = ''; content.referenceId = 'foreign-reference'; await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Invalid reference', content })).rejects.toMatchObject({ code: 'invalid_locator' }); expect(h.scenes.size).toBe(0); });
 test('revoked management permits reads but denies saves/bootstrap', async () => { const h = harness(); await h.app.bootstrap('manager'); h.deny(); expect((await h.app.context('manager')).canManage).toBe(false); await expect(h.app.bootstrap('manager')).rejects.toMatchObject({ code: 'locator_denied' }); await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Denied', content: demonstration() })).rejects.toMatchObject({ code: 'locator_denied' }); });
+
+test('uploading a reference requires current management before writing or recording its safe identity', async () => {
+  const h = harness(), add = jest.fn(async () => reference), record = jest.fn(async () => undefined);
+  expect((await h.app.context('manager')).canUploadReference).toBe(false);
+  h.references.add = add; h.tx.recordReference = record;
+  expect((await h.app.context('manager')).canUploadReference).toBe(true);
+  const input = { name: 'Updated.png', group: 'Area', bytes: new Uint8Array(60) };
+  expect(await h.app.uploadReference('manager', input)).toEqual(reference);
+  expect(record).toHaveBeenCalledWith(reference.id, expect.any(String));
+  await expect(h.app.uploadReference('manager', { ...input, bytes: new Uint8Array(4194305) })).rejects.toMatchObject({ code: 'invalid_locator' });
+  h.deny();
+  await expect(h.app.uploadReference('manager', input)).rejects.toMatchObject({ code: 'locator_denied' });
+  expect(add).toHaveBeenCalledTimes(1); expect(record).toHaveBeenCalledTimes(1);
+});
+
+test('a reviewed reference change keeps explicit identities provisional and retains old image history', async () => {
+  const h = harness(), replacement = { ...reference, id: 'c'.repeat(64), sha256: 'c'.repeat(64) };
+  jest.spyOn(h.references, 'list').mockResolvedValue([reference, replacement]);
+  const content = { ...demonstration(), referenceId: reference.id, widthMeters: 20 };
+  content.components[0] = { ...content.components[0], assetId: 'asset-a', elevation: .1, verification: 'surveyed', note: 'Old-image position evidence' };
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original image alignment', content });
+  const next = { ...content, referenceId: replacement.id, widthMeters: null as number | null, scaleEstimate: null };
+  const input = { id: original.id, expectedRevision: 1, note: 'Review replacement image alignment', content: next };
+  await expect(h.app.save('manager', input)).rejects.toMatchObject({ code: 'invalid_locator' });
+  await expect(h.app.save('manager', { ...input, referenceChange: { fromReferenceId: 'wrong', keepComponents: true } })).rejects.toMatchObject({ code: 'invalid_locator' });
+  const saved = await h.app.save('manager', { ...input, referenceChange: { fromReferenceId: reference.id, keepComponents: true } });
+  expect(saved.content.components).toEqual(content.components.map(component => ({ ...component, verification: 'provisional' })));
+  expect(saved.content.referenceId).toBe(replacement.id); expect(saved.content.calibration).toBe('pending');
+  expect(h.revisions[0].scene.content.referenceId).toBe(reference.id);
+  expect(h.revisions[0].scene.content.components[0].assetId).toBe('asset-a');
+  await expect(h.app.save('manager', { ...input, referenceChange: { fromReferenceId: reference.id, keepComponents: true } })).rejects.toMatchObject({ code: 'locator_conflict' });
+  expect(h.revisions).toHaveLength(2);
+});
+
+test('empty-model reference replacement accepts fresh traces and rejects retained old identities', async () => {
+  const h = harness(), replacement = { ...reference, id: 'd'.repeat(64), sha256: 'd'.repeat(64) };
+  jest.spyOn(h.references, 'list').mockResolvedValue([reference, replacement]);
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original model', content: { ...demonstration(), referenceId: reference.id } });
+  const input = { id: original.id, expectedRevision: 1, note: 'Fresh image traces', referenceChange: { fromReferenceId: reference.id, keepComponents: false }, content: { ...original.content, referenceId: replacement.id } };
+  await expect(h.app.save('manager', input)).rejects.toMatchObject({ code: 'invalid_locator' });
+  const fresh = { ...original.content.components[0], id: 'new-trace' };
+  expect((await h.app.save('manager', { ...input, content: { ...input.content, components: [fresh] } })).content.components).toEqual([fresh]);
+});
 test('finite coordinates, unique components, survey evidence and exact input shape are enforced', () => { const content = demonstration(); for (const invalid of [NaN, Infinity, -.1, 1.1])
   expect(() => validContent({ ...content, components: [{ ...content.components[0], x: invalid }] })).toThrow(LocatorError); expect(() => validContent({ ...content, components: [content.components[0], content.components[0]] })).toThrow(LocatorError); expect(() => validContent({ ...content, calibration: 'surveyed', surveyNote: '' })).toThrow(LocatorError); expect(() => validContent({ ...content, components: [{ ...content.components[0], verification: 'surveyed' }] })).toThrow(LocatorError); expect(() => validContent({ ...content, hidden: true })).toThrow(LocatorError); });
 

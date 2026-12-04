@@ -376,6 +376,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locator/upload-reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LocatorController_uploadReference"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locator/query": {
         parameters: {
             query?: never;
@@ -2309,6 +2325,8 @@ export interface components {
             height: number;
         };
         LocatorContextDto: {
+            /** @description Current Administrator can add bounded private PNG references. */
+            canUploadReference: boolean;
             /** @description Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available. */
             templateDefaults?: components["schemas"]["LocatorTemplateDefaultsDto"];
             /** @description Scoped operator assumption for approximate scene scale, in metres. No global default is inferred. */
@@ -2426,7 +2444,15 @@ export interface components {
             assets: components["schemas"]["LocatorAssetDto"][];
             problems: components["schemas"]["LocatorProblemsDto"];
         };
+        LocatorReferenceChangeDto: {
+            /** @description Original reference from the expected saved revision. */
+            fromReferenceId: string;
+            /** @description Explicitly retain provisional components for manual alignment. False starts from fresh component identities. */
+            keepComponents: boolean;
+        };
         LocatorSaveDto: {
+            /** @description Explicit reviewed image replacement; never an implicit reassignment of surveyed positions. */
+            referenceChange?: components["schemas"]["LocatorReferenceChangeDto"];
             id: string;
             expectedRevision: number;
             note: string;
@@ -4612,6 +4638,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocatorContextDto"];
+                };
+            };
+        };
+    };
+    LocatorController_uploadReference: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description URI-encoded reference group, at most 160 decoded characters. */
+                "X-IOP-Reference-Group": string;
+                /** @description URI-encoded image name, at most 160 decoded characters. */
+                "X-IOP-Reference-Name": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocatorReferenceDto"];
                 };
             };
         };

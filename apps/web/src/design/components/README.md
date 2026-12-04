@@ -47,6 +47,7 @@ surface tokens represent backgrounds. Keep charts on the same selected identity.
 | `DateField` | Compact native calendar-day control with inline label, emphasized value and browser picker; forwards input props and refs |
 | `DeleteButton` | Shared trash icon with required accessible label/title and danger styling |
 | `Button` | `primary`, `secondary`, `text`, `danger`; common sizing, radius, spacing and native disabled/focus behavior |
+| `ActionIcon` | Shared semantic toolbar glyphs, including save/discard/close/copy and image/upload/apply; pair with a labelled IconButton |
 | `Field`, `Input`, `Textarea`, `Select`, `FieldRow` | Labelled native controls; stacked/inline fields and wrapping rows |
 | `CompactSelect`, `DepartmentScope` | Inline caption/divider/native value selection; caller-owned choices and filtering, with a compatible department/location wrapper |
 | `ValueFilter` | Editable column value with native suggestions, unique accessible hint IDs and caller-owned matching semantics |

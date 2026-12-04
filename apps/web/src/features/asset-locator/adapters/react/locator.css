@@ -8,7 +8,8 @@
 .locator-fields { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .locator-fields legend { font-weight: var(--iop-headingWeight); margin-bottom: 12px; }
 .locator-component-editor { width: 100%; max-width: 100%; min-inline-size: 0; box-sizing: border-box; }
-.iop-ui .locator-component-editor :is(.iop-field, .iop-input, .iop-select, .iop-textarea) { min-width: 0; max-width: 100%; }
+.iop-ui .locator-component-editor :is(.iop-field, .iop-input, .iop-select, .iop-textarea),
+.iop-ui .locator-reference-editor :is(.iop-field, .iop-input, .iop-select) { min-width: 0; max-width: 100%; }
 .iop-ui .locator-component-editor .iop-field-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 .iop-ui .locator-component-editor .iop-field-row .iop-field { min-width: 0; }
 .locator-muted { color: var(--iop-muted); font-size: var(--iop-captionSize); margin: 0; }
@@ -20,6 +21,7 @@
   .locator-component-row button { flex-basis: 100%; max-width: 100%; overflow-wrap: anywhere; }
 }
 .locator-reference { max-width: 100%; max-height: 28rem; object-fit: contain; }
+.locator-reference-preview { display: block; width: 100%; max-height: 12rem; object-fit: contain; }
 .locator-scene-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,18rem),1fr)); gap: 12px; }
 .locator-scene-card { display: grid; gap: 8px; font: inherit; text-align: left; min-width: 0; padding: var(--iop-panelPadding); border: 1px solid var(--iop-line); border-radius: var(--iop-cardRadius); background: var(--iop-surface); color: var(--iop-ink); cursor: pointer; }
 .locator-scene-card:hover, .locator-scene-card:focus-visible { border-color: var(--iop-primary); background: var(--iop-activeSurface); }
@@ -56,11 +58,16 @@
 .locator-metric-swatch { display: inline-block; width: 1.5rem; border-top: 2px solid var(--iop-primary); }
 
 .locator-layout[data-editing="true"] {
+  position: sticky;
+  top: calc(var(--shell-header-height, var(--iop-shellHeaderHeight)) + 12px);
+  grid-template-columns: minmax(18rem, 25rem) minmax(0, 1fr);
   height: calc(100dvh - var(--shell-header-height, var(--iop-shellHeaderHeight)) - 24px);
-  min-height: 30rem;
+  min-height: 0;
   align-items: stretch;
   scroll-margin-top: calc(var(--shell-header-height, var(--iop-shellHeaderHeight)) + 12px);
 }
+.locator-layout[data-editing="true"] > .locator-inspector { grid-column: 1; grid-row: 1; }
+.locator-layout[data-editing="true"] > .locator-model-pane { grid-column: 2; grid-row: 1; }
 .locator-layout[data-editing="true"] > :is(.locator-model-pane, .locator-inspector) {
   display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; box-sizing: border-box;
 }
@@ -81,7 +88,8 @@
 .locator-inspector-body::-webkit-scrollbar-track { background: var(--iop-canvas); }
 .locator-inspector-body::-webkit-scrollbar-thumb { background: var(--iop-muted); border: 2px solid var(--iop-canvas); border-radius: var(--iop-inputRadius); }
 .locator-layout[data-editing="true"] .locator-inspector-body .locator-list { max-height: none; overflow: visible; }
-.locator-editor-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; border-top: 1px solid var(--iop-line); padding-top: 10px; }
+.locator-editor-save { display: grid; gap: 8px; flex-shrink: 0; border-top: 1px solid var(--iop-line); padding-top: 10px; }
+.locator-editor-actions { flex-wrap: nowrap; gap: 8px; }
 .locator-editor-save > p { grid-column: 1 / -1; }
 .locator-form-section { min-width: 0; border: 0; border-top: 1px solid var(--iop-line); padding: 10px 0 0; margin: 4px 0 0; }
 .locator-form-section > legend { padding: 0 6px 0 0; margin-bottom: 0; }
@@ -113,7 +121,9 @@
 .locator-layout[data-editing="true"] .locator-inspector-body { gap: 4px; }
 .locator-layout[data-editing="true"] .locator-inspector-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: visible; }
 @media (max-width: 1000px) {
-  .locator-layout[data-editing="true"] { grid-template-rows: minmax(14rem, .45fr) minmax(15rem, .55fr); gap: 10px; }
+  .locator-layout[data-editing="true"] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(10rem, .4fr) minmax(18rem, .6fr); gap: 10px; }
+  .locator-layout[data-editing="true"] > .locator-model-pane { grid-column: 1; grid-row: 1; }
+  .locator-layout[data-editing="true"] > .locator-inspector { grid-column: 1; grid-row: 2; }
   .locator-layout[data-editing="true"] > :is(.locator-model-pane, .locator-inspector) { padding: 12px; }
   .locator-layout[data-editing="true"] .locator-legend { display: none; }
   .locator-editor-save { grid-template-columns: minmax(0, 1fr); }

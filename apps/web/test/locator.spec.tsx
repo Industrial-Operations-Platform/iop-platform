@@ -16,6 +16,40 @@ function harness(canManage = true) { const gateway: Gateway = { context: jest.fn
 
 function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
 
+test('persistent icon actions discard invalid fields, restore deleted components and cancel placement without saving', async () => {
+  const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
+  jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, widthMeters: 20 } } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Length' }), { target: { value: '-2' } });
+  expect(screen.getByRole('button', { name: 'Discard draft changes' })).toBeEnabled();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard draft changes' })); });
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Unsaved label' } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Length' }), { target: { value: '-2' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Invalid draft' } });
+  expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeDisabled();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard draft changes' })); });
+  expect(screen.getByLabelText('Label')).toHaveValue(component.label);
+  expect(screen.getByRole('spinbutton', { name: 'Length' })).toHaveValue(.4);
+  expect(screen.getByLabelText('Revision note')).toHaveValue('');
+  expect(screen.getByRole('button', { name: 'Discard draft changes' })).toBeDisabled();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Remove component from draft scene' })); });
+  expect(screen.queryByRole('button', { name: 'Source sensor A — sensor' })).toBeNull();
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard draft changes' })); });
+  expect(screen.getByRole('button', { name: 'Source sensor A — sensor' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Place on reference' }));
+  expect(screen.getByRole('button', { name: 'Cancel placement' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel placement' }));
+  expect(screen.getByRole('button', { name: 'Close model editor' })).toBeEnabled();
+  for (const label of ['Save scene revision', 'Discard draft changes', 'Duplicate component', 'Remove component from draft scene', 'Close model editor']) {
+    const button = screen.getByRole('button', { name: label }); expect(button.textContent).toBe(''); expect(button).toHaveAttribute('title', label);
+  }
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Close model editor' })); });
+  expect(screen.getByRole('button', { name: 'Edit model' })).toBeInTheDocument();
+  expect(gateway.save).not.toHaveBeenCalled();
+});
+
 test('live link suggestions retain identity until an exact choice and save only that selected component link', async () => {
   const { application, gateway } = harness();
   const next = { id: 'canonical-b', code: 'VR-076', name: 'Registered drive', locationId: 'area', status: 'unverified' };
@@ -317,6 +351,8 @@ test('guide images are absent from normal cards, fallback and details; administr
   expect(view.container.querySelectorAll('img').length).toBeGreaterThan(0);
   expect(screen.getByLabelText('Show guide image')).toBeChecked();
   fireEvent.click(screen.getByLabelText('Show guide image'));
+  expect(screen.getByAltText('Reference image preview')).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'filters' } });
   expect(view.container.querySelectorAll('img')).toHaveLength(0);
   fireEvent.click(screen.getByLabelText('Show guide image'));
   fireEvent.click(screen.getByRole('button',{name:'Finish editing'}));
