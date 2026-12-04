@@ -1,6 +1,6 @@
 # IOP-254 — Editable reference images and persistent editor actions
 
-Status: Completed; validated locally, publication approval pending. Owner request
+Status: Completed; integrated locally into develop, remote publication pending. Owner request
 on 2026-12-04 asks to update the image used to
 build an area from a separate tools section, and keep practical icon actions for
 cancel, save, component deletion and draft discard visible while editing.
@@ -26,3 +26,4 @@ remote publication, plant data rewrite or stage/master promotion is authorized.
 IOP-253 is integrated locally into develop; its remote publication remains separate.
 
 [Evidence](../completed/IOP-254-locator-reference-tools-plan.md).
+[Develop integration](../completed/IOP-254-develop-integration-plan.md).
