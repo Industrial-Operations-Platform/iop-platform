@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createHash } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import { componentKinds, type Asset, type Reference, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
 
@@ -76,6 +77,32 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
   }
 }
 
+test('Locator reserves preview space while a replacement image loads', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await installLocatorFixture(page, true);
+  let release = () => {}, requested = false;
+  const imageReady = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/v1/locator/references/reference-1', async route => {
+    requested = true; await imageReady;
+    await route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGPQrdjyH4QBEm8EsY4rdf4AAAAASUVORK5CYII=', 'base64') });
+  });
+  const main = page.getByRole('main');
+  try {
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: 'Edit model', exact: true }).click();
+    await main.getByRole('combobox', { name: 'Tool focus', exact: true }).selectOption('reference');
+    const image = main.getByAltText('Reference image preview', { exact: true });
+    await expect(image).toHaveJSProperty('naturalWidth', 1);
+    await main.getByRole('combobox', { name: 'Private reference', exact: true }).selectOption('reference-1');
+    await expect.poll(() => requested).toBe(true);
+    const choose = main.getByRole('button', { name: 'Choose a PNG reference image', exact: true });
+    const position = () => choose.evaluate(node => node.getBoundingClientRect().top - node.closest('.locator-reference-editor')!.getBoundingClientRect().top);
+    const before = await position();
+    release(); await expect(image).toHaveJSProperty('naturalWidth', 2);
+    expect(await position()).toBeCloseTo(before, 0);
+  } finally { release(); }
+});
+
 for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
@@ -102,7 +129,21 @@ for (const scenario of [
     const footer = main.locator('.locator-editor-actions'), bounds = await footer.boundingBox();
     await main.getByRole('region', { name: de ? 'Komponenteneigenschaften' : 'Component properties' }).evaluate(node => { node.scrollTop = node.scrollHeight; });
     for (const name of [de ? 'Szenenversion speichern' : 'Save scene revision', de ? 'Entwurfsänderungen verwerfen' : 'Discard draft changes', de ? 'Komponente duplizieren' : 'Duplicate component', de ? 'Komponente aus dem Szenenentwurf entfernen' : 'Remove component from draft scene', de ? 'Modellbearbeitung schließen' : 'Close model editor']) {
-      const action = footer.getByRole('button', { name, exact: true }); await expect(action).toBeInViewport();
+      const action = footer.getByRole('button', { name, exact: true });
+      try { await expect(action).toBeInViewport(); }
+      catch (error) {
+        const geometry = await main.locator('.locator-layout').evaluate(node => {
+          const rect = (element: Element | null) => element?.getBoundingClientRect().toJSON();
+          return { scrollY, viewport: { width: innerWidth, height: innerHeight }, documentHeight: document.documentElement.scrollHeight,
+            layout: rect(node), inspector: rect(node.querySelector('.locator-inspector')), body: rect(node.querySelector('.locator-inspector-body')),
+            footer: rect(node.querySelector('.locator-editor-actions')), header: rect(document.querySelector('.iop-top')),
+            active: document.activeElement?.getAttribute('aria-label'), styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top } };
+        });
+        console.log('LOCATOR_GEOMETRY ' + JSON.stringify(geometry));
+        await writeFile(info.outputPath('editor-geometry.json'), JSON.stringify(geometry, null, 2));
+        await page.screenshot({ path: info.outputPath('locator-footer-failure.png') });
+        throw error;
+      }
       await expect(action).toHaveAttribute('title', name); expect(await action.innerText()).toBe('');
     }
     expect((await footer.boundingBox())!.y).toBeCloseTo(bounds!.y, 0);
