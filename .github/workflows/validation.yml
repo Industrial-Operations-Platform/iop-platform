@@ -59,7 +59,7 @@ jobs:
         run: |
           if [ "$GITHUB_REF" = 'refs/heads/fix/IOP-256-railway-delivery' ]; then
             npm run build
-            npm run test:e2e --workspace @iop/web -- locator-resources.spec.ts --grep 'keeps icon actions fixed on desktop English' --repeat-each=10 --trace on
+            npm run test:e2e --workspace @iop/web -- locator-resources.spec.ts --grep 'keeps icon actions fixed on desktop English' --repeat-each=20 --trace off
           else
             npm run test:poc
           fi

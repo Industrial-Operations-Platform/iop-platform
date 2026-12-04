@@ -93,3 +93,8 @@ run a repeated focused Chromium diagnostic there (deployment remains develop-onl
 Restore both temporary workflow changes before merging; normal develop validation
 remains full and unmodified. Any production change must be justified by the captured
 geometry and tested against the original viewport/stability assertions.
+
+The first isolated Linux diagnostic passed with tracing enabled. Because tracing
+changes timing from the failed full run, the next diagnostic keeps traces off,
+matching normal CI, and repeats the exact desktop scenario 20 times. Failure-only
+geometry/screenshot collection does not change the successful interaction path.
