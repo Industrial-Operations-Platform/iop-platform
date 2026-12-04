@@ -141,3 +141,16 @@ The fixed preview passes all three focused local scenarios (delayed image,
 desktop English and mobile German), the web build/typecheck and four design
 checks. Run the two desktop scenarios 20 times each in Linux before accepting
 the correction; the original desktop check previously failed 14/20 without it.
+
+All 39 local Locator resource scenarios pass with the fixed preview. The focused
+Linux run [47423562542](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47423562542)
+has passed its 40 trace-off browser repetitions and is completing container
+validation. Restore the original develop-only workflow guard and full
+`npm run test:poc` command before integration; the final workflow must have no
+diff against the original develop version. The next develop publication must pass
+the complete platform suite and actual Railway revision verification.
+
+Focused Linux validation completed successfully, including all container builds
+and the synthetic Railway image check. The workflow is restored with no net diff
+against develop. Secret hygiene passes for all indexed files; remote develop is
+still `7bf6e38`. Continue the authorized merge/push and full delivery verification.
