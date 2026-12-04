@@ -170,3 +170,39 @@ test('assumed-width provenance is retained on legacy saves, cleared with scale, 
   for (const invalid of [{ referenceWidthMeters: 0, referenceComponentId: 'belt' }, { ...scaleEstimate, extra: true }]) expect(() => validContent({ ...content, widthMeters: 26, scaleEstimate: invalid })).toThrow(LocatorError);
   await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Missing scale', content: { ...content, scaleEstimate } })).rejects.toMatchObject({ code: 'invalid_locator' });
 });
+
+test('physical profiles survive legacy roller saves and reject incompatible body edits', async () => {
+  const h = harness(), content = demonstration();
+  const roller = { ...content.components[0], kind: 'roller-conveyor' as const, rollerGroups: [{ rollerCount: 8, motorRoller: 3 }], rollerDimensions: { diameter: .01, length: .03 } };
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Explicit roller measurements', content: { ...content, components: [roller] } });
+  const { rollerDimensions, rollerGroups, ...legacy } = roller;
+  const changed = await h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Legacy label edit', content: { ...content, components: [{ ...legacy, label: 'Retained physical profile' }] } });
+  expect(changed.content.components[0]).toMatchObject({ rollerDimensions, rollerGroups });
+  expect(h.revisions[0].scene.content.components[0]).toEqual(roller);
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 2, note: 'Body too narrow', content: { ...content, components: [{ ...legacy, depth: .02 }] } })).rejects.toMatchObject({ code: 'invalid_locator' });
+  for (const profile of [null, { diameter: 0, length: .03 }, { diameter: .1, length: .03 }, { diameter: .01, length: .5 }, { diameter: .01, length: .03, extra: true }])
+    expect(() => validContent({ ...content, components: [{ ...roller, rollerDimensions: profile }] })).toThrow(LocatorError);
+  expect(() => validContent({ ...content, components: [{ ...roller, kind: 'motor', rollerGroups: undefined }] })).toThrow(LocatorError);
+  const belt = await h.app.save('manager', { id: original.id, expectedRevision: 2, note: 'Explicit belt conversion', content: { ...content, components: [{ ...legacy, kind: 'conveyor' }] } });
+  expect(belt.content.components[0]).not.toHaveProperty('rollerDimensions');
+});
+
+test('context exposes configured metric defaults without applying them to existing scenes', async () => {
+  const h = harness(), content = demonstration();
+  const defaults = { conveyorLengthMeters: 1, conveyorWidthMeters: .52, conveyorBodyHeightMeters: .1, conveyorSurfaceHeightMeters: .65, rollerDiameterMeters: .05, rollerLengthMeters: .45 };
+  h.references.templateDefaults = async () => defaults;
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Existing geometry', content });
+  expect((await h.app.context('manager')).templateDefaults).toEqual(defaults);
+  expect((await h.app.detail('manager', saved.id)).scene.content).toEqual(content);
+});
+
+test('five eight-roller groups persist within one component and one immutable scene revision', async () => {
+  const h = harness(), content = demonstration();
+  const roller = { ...content.components[0], kind: 'roller-conveyor' as const, rollerGroups: Array.from({ length: 5 }, () => ({ rollerCount: 8, motorRoller: null })) };
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'One transport section with five drive groups', content: { ...content, components: [roller] } });
+  const detail = await h.app.detail('manager', saved.id);
+  expect(detail.scene.content.components).toHaveLength(1);
+  expect(detail.scene.content.components[0]).toEqual(roller);
+  expect(detail.scene.content.components[0].rollerGroups?.reduce((total, group) => total + group.rollerCount, 0)).toBe(40);
+  expect(h.revisions).toHaveLength(1);
+});

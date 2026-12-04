@@ -9,7 +9,17 @@ export function isRollerKind(kind: ComponentKind): kind is RollerKind { return k
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
+export interface TemplateDefaults {
+  conveyorLengthMeters: number;
+  conveyorWidthMeters: number;
+  conveyorBodyHeightMeters: number;
+  conveyorSurfaceHeightMeters: number;
+  rollerDiameterMeters: number;
+  rollerLengthMeters: number;
+}
+export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  rollerDimensions?: RollerDimensions;
   rollerGroups?: RollerGroup[];
   id: string;
   kind: ComponentKind;
@@ -113,10 +123,18 @@ function bounded(value: unknown, min: number, max: number): number {
 }
 export function validComponent(value: unknown): Component {
   const hasGroups = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerGroups');
-  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasGroups ? ['rollerGroups'] : [])]);
+  const hasDimensions = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerDimensions');
+  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : [])]);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
+  if (hasDimensions) {
+    if (!isRollerKind(result.kind)) throw new LocatorError('invalid_locator');
+    exact(value.rollerDimensions, ['diameter', 'length']);
+    result.rollerDimensions = { diameter: bounded(value.rollerDimensions.diameter, .000001, result.height), length: bounded(value.rollerDimensions.length, .000001, 1) };
+    const band = result.kind === 'roller-conveyor' ? result.depth : undefined;
+    if (band !== undefined && result.rollerDimensions.length > band) throw new LocatorError('invalid_locator');
+  }
   if (hasGroups) {
     if (!isRollerKind(result.kind) || !Array.isArray(value.rollerGroups) || value.rollerGroups.length > rollerGroupLimits.groups)
       throw new LocatorError('invalid_locator');
@@ -133,6 +151,19 @@ export function validComponent(value: unknown): Component {
   }
   if (result.verification === 'surveyed' && (!result.note || result.elevation === null || !result.assetId))
     throw new LocatorError('invalid_locator');
+  return result;
+}
+export function validTemplateDefaults(value: unknown): TemplateDefaults {
+  exact(value, ['conveyorLengthMeters', 'conveyorWidthMeters', 'conveyorBodyHeightMeters', 'conveyorSurfaceHeightMeters', 'rollerDiameterMeters', 'rollerLengthMeters']);
+  const result = {
+    conveyorLengthMeters: bounded(value.conveyorLengthMeters, .1, 20),
+    conveyorWidthMeters: bounded(value.conveyorWidthMeters, .05, 5),
+    conveyorBodyHeightMeters: bounded(value.conveyorBodyHeightMeters, .01, 2),
+    conveyorSurfaceHeightMeters: bounded(value.conveyorSurfaceHeightMeters, .05, 5),
+    rollerDiameterMeters: bounded(value.rollerDiameterMeters, .005, .5),
+    rollerLengthMeters: bounded(value.rollerLengthMeters, .05, 5),
+  };
+  if (result.rollerLengthMeters > result.conveyorWidthMeters || Math.max(result.conveyorBodyHeightMeters, result.rollerDiameterMeters) > result.conveyorSurfaceHeightMeters) throw new LocatorError('invalid_locator');
   return result;
 }
 export function validContent(value: unknown): SceneContent {

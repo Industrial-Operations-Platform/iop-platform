@@ -30,18 +30,18 @@ export function componentColor(kind: Component['kind'], palette: Identity, atten
   return selected ? palette.focus : attention ? palette.errorInk : kind === 'photoelectric-sensor' ? palette.chartTeal : kind === 'sensor' || kind === 'scanner' ? palette.primary : palette.chartDuration;
 }
 /** Rotate in source coordinates before stretching the complete shape into its tile. */
-export function thumbnailMatrix(component: Component, tileWidth: number, tileDepth: number, sourceAspect: number): THREE.Matrix4 {
+export function thumbnailMatrix(component: Component, tileWidth: number, tileDepth: number, sourceAspect: number, metric = false): THREE.Matrix4 {
   const sourceDepth = SCALE / Math.max(sceneUnits.minimumAspect, sourceAspect);
   const heightScale = Math.min(tileWidth / SCALE, tileDepth / sourceDepth);
   const source = new THREE.Object3D();
-  source.position.set((component.x - .5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + component.height * sceneUnits.vertical / 2 + 1, (component.y - .5) * sourceDepth);
+  source.position.set((component.x - .5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + component.height * sceneUnits.vertical / 2 + (metric ? 0 : 1), (component.y - .5) * sourceDepth);
   source.rotation.y = -component.rotation * Math.PI / 180;
   source.scale.set(component.width * SCALE, component.height * sceneUnits.vertical, component.depth * sourceDepth);
   source.updateMatrix();
   return new THREE.Matrix4().makeScale(tileWidth / SCALE, heightScale, tileDepth / sourceDepth).multiply(source.matrix);
 }
 /** Reusable geometry templates render normalized schematic units, never plant meters. */
-export function componentGeometry(component: Component, palette: Identity, attention: boolean, selected: boolean, depthScale = 60): THREE.Group {
+export function componentGeometry(component: Component, palette: Identity, attention: boolean, selected: boolean, depthScale = 60, metric = false): THREE.Group {
   const group = new THREE.Group();
   group.userData.componentId = component.id;
   const color = componentColor(component.kind, palette, attention, selected);
@@ -51,7 +51,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
   if (isRollerKind(component.kind)) {
-    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind);
+    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined);
   }
   else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii
@@ -151,9 +151,10 @@ export function componentGeometry(component: Component, palette: Identity, atten
       const railThickness = Math.min(w, d) * 0.06, supportThickness = Math.min(0.7, Math.min(w, d) * 0.12);
       for (const z of [-(d - railThickness) / 2, (d - railThickness) / 2])
         box(w, h * 0.28, railThickness, 0, h * 0.65, z, frame);
+      const supportHeight = metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2;
       for (const x of [-w * 0.35, w * 0.35])
         for (const z of [-d * 0.35, d * 0.35])
-          box(supportThickness, 2, supportThickness, x, -h / 2 - 1, z, frame);
+          if (supportHeight) box(supportThickness, supportHeight, supportThickness, x, -h / 2 - supportHeight / 2, z, frame);
       const arrow = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(-w * 0.2, h / 2 + 0.15, 0), w * 0.4, palette.onPrimary, Math.min(2, w * 0.12), Math.min(d * 0.6, 1, w * 0.08));
       group.add(arrow);
     }
@@ -162,7 +163,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
       box(w * 0.8, 0.8, d * 0.8, 0, -h * 0.32, 0, frame);
     }
   }
-  group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + h / 2 + 1, (component.y - 0.5) * depthScale);
+  group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + h / 2 + (metric ? 0 : 1), (component.y - 0.5) * depthScale);
   group.rotation.y = -component.rotation * Math.PI / 180;
   group.traverse(object => { object.userData.componentId = component.id; });
   return group;
@@ -253,7 +254,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const objects = input.scene.content.components.map((c, index) => {
     const tile = input.tiles?.[index];
     if (!tile)
-      return componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth);
+      return componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
     const group = new THREE.Group();
     group.position.set((c.x - 0.5) * SCALE, 0, (c.y - 0.5) * depth);
     const tileWidth = c.width * SCALE, tileDepth = c.depth * depth;
@@ -271,7 +272,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
       const color = componentColor(kind, input.palette);
       const instances = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color, roughness: .8 }), parts.length);
       parts.forEach((part, i) => {
-        instances.setMatrixAt(i, thumbnailMatrix(part, tileWidth, tileDepth, tile.aspect));
+        instances.setMatrixAt(i, thumbnailMatrix(part, tileWidth, tileDepth, tile.aspect, tile.scene.content.widthMeters != null));
       });
       instances.instanceMatrix.needsUpdate = true;
       group.add(instances);
@@ -288,10 +289,10 @@ export function createSceneRenderer(container: HTMLElement, input: {
   objects.forEach(o => scene.add(o));
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -0.15;
+  floor.position.y = input.scene.content.widthMeters != null ? -.001 : -.15;
   scene.add(floor);
   const grid = new THREE.GridHelper(SCALE, sceneUnits.gridDivisions, input.palette.line, input.palette.line);
-  grid.position.y = -0.1;
+  grid.position.y = input.scene.content.widthMeters != null ? 0 : -.1;
   scene.add(grid);
   if (!input.tiles && input.scene.content.widthMeters != null) {
     const length = SCALE / 10, tick = .8;

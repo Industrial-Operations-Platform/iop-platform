@@ -1,5 +1,8 @@
 import type { Context, Detail, Save, Scene, SearchResults, History, Component, ComponentKind, ModelPreview, ModelResult, Classification } from '../domain/models';
 import { isRollerKind } from '../domain/models';
+import { withTemplateDimensions } from './template-dimensions';
+import type { MetricScale } from '../domain/measurements';
+import type { TemplateDefaults } from '../domain/models';
 export interface Gateway {
   context(): Promise<Context>;
   query(input: {
@@ -41,7 +44,7 @@ export class LocatorApplication {
   component(kind: ComponentKind, catalog: Context['componentCatalog'], at?: {
     x: number;
     y: number;
-  }): Component { const template = catalog.find(c => c.kind === kind); if (!template)
-    throw new Error('Unknown reusable component.'); return { id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), label: kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional', note: '' }; }
+  }, physical?: { defaults?: TemplateDefaults; scale?: MetricScale }): Component { const template = catalog.find(c => c.kind === kind); if (!template)
+    throw new Error('Unknown reusable component.'); return withTemplateDimensions({ id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), label: kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional', note: '' }, physical?.defaults, physical?.scale); }
   newId() { return this.ids(); }
 }

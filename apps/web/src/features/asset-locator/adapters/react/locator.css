@@ -51,7 +51,7 @@
 .locator-component-row > input { min-width: 24px; min-height: 24px; }
 .locator-length-control { display: flex; gap: 6px; min-width: 0; }
 .locator-length-control .iop-input { flex: 1; width: 0; min-width: 0; }
-.locator-length-control .iop-select { flex: 0 0 4.5rem; width: 4.5rem; }
+.locator-length-control .iop-select { flex: 0 0 3.75rem; width: 3.75rem; }
 .locator-measurement-reference { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .locator-metric-swatch { display: inline-block; width: 1.5rem; border-top: 2px solid var(--iop-primary); }
 
@@ -83,14 +83,35 @@
 .locator-layout[data-editing="true"] .locator-inspector-body .locator-list { max-height: none; overflow: visible; }
 .locator-editor-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; border-top: 1px solid var(--iop-line); padding-top: 10px; }
 .locator-editor-save > p { grid-column: 1 / -1; }
+.locator-form-section { min-width: 0; border: 0; border-top: 1px solid var(--iop-line); padding: 10px 0 0; margin: 4px 0 0; }
+.locator-form-section > legend { padding: 0 6px 0 0; margin-bottom: 0; }
+.iop-ui .locator-component-editor .locator-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.locator-form-grid .locator-field-label { display: block; }
+.locator-selection-editor > legend { font-size: var(--iop-captionSize); color: var(--iop-muted); }
+.locator-movement-controls { display: flex; flex-wrap: wrap; gap: 24px; align-items: start; }
+.locator-direction-pad { display: grid; grid-template-columns: repeat(3, var(--iop-toolbarControlSize)); grid-template-rows: repeat(3, var(--iop-toolbarControlSize)); gap: 4px; }
+.locator-move-up { grid-column: 2; grid-row: 1; }
+.locator-move-left { grid-column: 1; grid-row: 2; }
+.locator-move-right { grid-column: 3; grid-row: 2; }
+.locator-move-down { grid-column: 2; grid-row: 3; }
+.locator-direction-arrow { display: flex; }
+.locator-direction-arrow[data-direction="up"] { transform: rotate(-90deg); }
+.locator-direction-arrow[data-direction="left"] { transform: rotate(180deg); }
+.locator-direction-arrow[data-direction="down"] { transform: rotate(90deg); }
+.locator-pad-center { grid-column: 2; grid-row: 2; display: grid; place-items: center; color: var(--iop-muted); }
+.locator-elevation-pad { display: grid; gap: 8px; padding-top: 24px; }
+.locator-add-group { border-top: 1px solid var(--iop-line); padding-top: 10px; }
+.locator-add-group > .iop-actions { align-items: end; }
+.locator-add-group .iop-field { max-width: 12rem; }
 .locator-tool-section { min-width: 0; border-bottom: 1px solid var(--iop-line); }
 .locator-tool-section > summary { min-height: 44px; box-sizing: border-box; padding: 12px 4px; font-weight: var(--iop-labelWeight); cursor: pointer; }
 .locator-tool-section > summary:focus-visible { outline: 2px solid var(--iop-focus); outline-offset: -2px; }
 .locator-tool-content { padding: 8px 0 16px; }
 .locator-layout[data-editing="true"] .locator-inspector-body { gap: 4px; }
-.locator-layout[data-editing="true"] .locator-inspector-nav { flex-wrap: wrap; overflow: visible; }
+.locator-layout[data-editing="true"] .locator-inspector-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: visible; }
 @media (max-width: 1000px) {
   .locator-layout[data-editing="true"] { grid-template-rows: minmax(14rem, .45fr) minmax(15rem, .55fr); gap: 10px; }
   .locator-layout[data-editing="true"] > :is(.locator-model-pane, .locator-inspector) { padding: 12px; }
   .locator-layout[data-editing="true"] .locator-legend { display: none; }
+  .locator-editor-save { grid-template-columns: minmax(0, 1fr); }
 }

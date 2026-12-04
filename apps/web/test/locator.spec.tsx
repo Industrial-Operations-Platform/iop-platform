@@ -16,6 +16,25 @@ function harness(canManage = true) { const gateway: Gateway = { context: jest.fn
 
 function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
 
+test('movement step survives switching components and single/multiple selection in the reorganized inspector', async () => {
+  const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
+  const second = { ...component, id: 'drive-b', label: 'Drive B', kind: 'motor' as const, assetId: '' };
+  jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, widthMeters: 20, components: [component, second] } } });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Movement step' }), { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Drive B — motor' }));
+  expect(screen.getByRole('spinbutton', { name: 'Movement step' })).toHaveValue(10);
+  fireEvent.click(screen.getByLabelText('Select component: Source sensor A'));
+  expect(screen.getByRole('spinbutton', { name: 'Movement step' })).toHaveValue(10);
+  fireEvent.click(screen.getByRole('button', { name: 'Move right' }));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Retain the selected physical step' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(1));
+  for (const saved of jest.mocked(gateway.save).mock.calls[0][0].content.components) expect(saved.x).toBeCloseTo(.405);
+});
+
 async function editMultiple(allTools = true) {
   const fixture = harness(), detail = await fixture.gateway.detail(scene.id);
   const components: Component[] = [

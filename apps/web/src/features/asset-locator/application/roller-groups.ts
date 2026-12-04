@@ -1,8 +1,8 @@
 import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { rollerGroups, ...rest } = component;
-  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [] } : {}), verification: 'provisional' };
+  const { rollerGroups, rollerDimensions, ...rest } = component;
+  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}), verification: 'provisional' };
 }
 
 function withGroups(component: Component, groups: RollerGroup[]): Component {
@@ -17,6 +17,22 @@ function withGroups(component: Component, groups: RollerGroup[]): Component {
 
 export function addRollerGroup(component: Component, rollerCount: number): Component {
   return withGroups(component, [...component.rollerGroups ?? [], { rollerCount, motorRoller: null }]);
+}
+
+export function canConfigureRollerGroups(groupCount: number, rollersPerGroup: number): boolean {
+  return Number.isSafeInteger(groupCount) && groupCount >= 1 && groupCount <= rollerGroupLimits.groups &&
+    Number.isSafeInteger(rollersPerGroup) && rollersPerGroup >= 1 && rollersPerGroup <= rollerGroupLimits.rollersPerGroup &&
+    groupCount * rollersPerGroup <= rollerGroupLimits.totalRollers;
+}
+
+/** Replace the layout within one section, retaining compatible indexed motor choices. */
+export function configureRollerGroups(component: Component, groupCount: number, rollersPerGroup: number): Component {
+  if (!isRollerKind(component.kind) || !canConfigureRollerGroups(groupCount, rollersPerGroup))
+    throw new RangeError('Check roller counts and motor assignments within the drive-group limits.');
+  return withGroups(component, Array.from({ length: groupCount }, (_, index) => {
+    const motor = component.rollerGroups?.[index]?.motorRoller ?? null;
+    return { rollerCount: rollersPerGroup, motorRoller: motor !== null && motor <= rollersPerGroup ? motor : null };
+  }));
 }
 
 export function editRollerGroup(component: Component, index: number, change: Partial<RollerGroup>): Component {

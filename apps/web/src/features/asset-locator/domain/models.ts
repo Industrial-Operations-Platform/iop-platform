@@ -2,10 +2,21 @@ export const componentKinds = ['conveyor', 'roller-conveyor', 'roller-curve', 'r
 export type ComponentKind = typeof componentKinds[number];
 export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
 export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
+export function isTransportKind(kind: ComponentKind): boolean { return isRollerKind(kind) || kind === 'conveyor' || kind === 'curve' || kind === 's-curve'; }
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
+export interface TemplateDefaults {
+  conveyorLengthMeters: number;
+  conveyorWidthMeters: number;
+  conveyorBodyHeightMeters: number;
+  conveyorSurfaceHeightMeters: number;
+  rollerDiameterMeters: number;
+  rollerLengthMeters: number;
+}
+export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  rollerDimensions?: RollerDimensions;
   rollerGroups?: RollerGroup[];
   id: string;
   kind: ComponentKind;
@@ -77,6 +88,7 @@ export interface Problems {
   }[];
 }
 export interface Context {
+  templateDefaults?: TemplateDefaults;
   assumedConveyorWidthMeters?: number;
   canManage: boolean;
   references: Reference[];

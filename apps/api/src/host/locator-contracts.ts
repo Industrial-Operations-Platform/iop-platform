@@ -7,7 +7,15 @@ export class LocatorRollerGroupDto {
   @ApiProperty({ type: 'integer', nullable: true, minimum: 1, maximum: 64, description: 'One-based roller number within this group, at most rollerCount. Null means no motor assigned.' })
   motorRoller!: number | null;
 }
+export class LocatorRollerDimensionsDto {
+  @ApiProperty({ minimum: .000001, maximum: 1, description: 'Roller diameter in normalized vertical units, at most the component body height.' })
+  diameter!: number;
+  @ApiProperty({ minimum: .000001, maximum: 1, description: 'Roller axial length in normalized scene-depth units. It is editable per section.' })
+  length!: number;
+}
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: LocatorRollerDimensionsDto, description: 'Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry.' })
+  rollerDimensions?: LocatorRollerDimensionsDto;
   @ApiPropertyOptional({ type: [LocatorRollerGroupDto], maxItems: 32, description: 'Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.' })
   rollerGroups?: LocatorRollerGroupDto[];
   @ApiProperty()
@@ -127,7 +135,23 @@ export class LocatorTemplateDto {
   @ApiProperty()
   height!: number;
 }
+export class LocatorTemplateDefaultsDto {
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  conveyorLengthMeters!: number;
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  conveyorWidthMeters!: number;
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  conveyorBodyHeightMeters!: number;
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  conveyorSurfaceHeightMeters!: number;
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  rollerDiameterMeters!: number;
+  @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
+  rollerLengthMeters!: number;
+}
 export class LocatorContextDto {
+  @ApiPropertyOptional({ type: LocatorTemplateDefaultsDto, description: 'Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available.' })
+  templateDefaults?: LocatorTemplateDefaultsDto;
   @ApiPropertyOptional({ type: Number, minimum: .01, maximum: 10, description: 'Scoped operator assumption for approximate scene scale, in metres. No global default is inferred.' })
   assumedConveyorWidthMeters?: number;
   @ApiProperty()

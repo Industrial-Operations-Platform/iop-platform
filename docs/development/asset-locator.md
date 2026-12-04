@@ -204,9 +204,22 @@ component**, then save a scene revision. Type changes retain component identity,
 dimensions and registered links; other belt sections keep their existing type.
 Filters can isolate roller conveyors independently from belts and external motors.
 
-Under **Roller drive groups**, enter **New group size** and add a group with any
-integer count from 1 to 64, including 6, 8, 10 or custom counts. **Rollers in group**
-can adjust an existing count; a section allows up to 32 groups
+Under **Roller drive groups**, **Group layout in this section** sets a repeated
+layout in one operation. Enter **Number of groups** = 5 and **Rollers per group**
+= 8, then choose **Apply group layout**: the section contains 40 rollers in five
+independent drive groups under one component identity. Compatible existing motor
+choices are retained by group order; new groups have no assigned motor. Individual
+groups remain editable afterward, including exceptions to the common size. Mixed
+sizes appear explicitly until a new common layout is chosen. Use **Length** to set
+the physical extent independently of the group counts.
+
+Choose **Rollers in group 1** to create the first
+group and immediately update the preview. Selecting 6 then 8 changes that same
+group; no extra plus action is needed. All integer counts from 1 to 64 remain
+available. **Rollers in group** adjusts an existing count. **Add another drive
+group** contains a separate **Additional group size** draft and the plus action;
+typing there prepares an additional group rather than resizing the current one.
+A section allows up to 32 groups
 and 256 rollers overall. Groups follow the section's local length and rotation,
 sharing its footprint and elevation. Poly-V belts connect adjacent rollers only
 within each group; no belt spans a boundary. All groups use the section's uniform
@@ -223,14 +236,55 @@ Assignments persist with normal scene revisions; older clients that omit the
 optional field retain the saved configuration for the same roller component.
 Changing between straight and curved roller templates keeps the configuration.
 
+Installation-owned `template-defaults.json` may sit beside `measurements.json` in
+the private organization/site reference directory. Its version-1 envelope contains
+`organizationId`, `siteId` and `defaults`: `conveyorLengthMeters`,
+`conveyorWidthMeters`, `conveyorBodyHeightMeters`, `conveyorSurfaceHeightMeters`,
+`rollerDiameterMeters` and `rollerLengthMeters`. Missing configuration retains
+legacy behavior; malformed, foreign, oversized or linked files fail closed.
+Old runtimes ignore this separate file safely.
+
+New transport components use these provisional dimensions only when a scene scale
+is available. Straight templates start at the configured length/width; curved
+footprints allow room for the configured transport width. Starter length and belt
+body height are editable modelling choices, not measured plant dimensions. Existing
+components are never resized by changing this configuration. Tracing keeps the
+chosen endpoints while using the configured transverse size and transport height.
+
+**Transport surface height** means body-base elevation plus body height. It is
+editable separately from **Elevation**, which keeps its existing base meaning.
+Metric rendering adds no arbitrary display lift, and belt supports reach the
+reference plane. Survey/calibration status stays provisional.
+
+Roller sections may retain optional `rollerDimensions`: `diameter` uses normalized
+vertical units and `length` uses normalized scene-depth units. **Roller measurements**
+edits both in m/cm for that section, including curved variants; it does not set
+motor positions or drive-group boundaries. A legacy section can explicitly derive
+an initial profile from its body before editing. Without a profile its original
+schematic proportions remain available. Profiles survive revision saves and older
+clients, are checked against the edited body, and are removed on conversion to a
+non-roller kind. Explicit curved profiles keep their dimensions without footprint
+stretching. Review roller spacing after choosing custom group counts.
+
 Model editing uses a bounded workspace: the model stays beside an independently
-scrolling inspector on desktop and above it on narrow screens. Its five tool
-sections fold independently: **Modify components** contains dimensions, drive
+scrolling inspector on desktop and above it on narrow screens. Within a selected
+component, paired fields group body and transport dimensions above position,
+rotation and movement. The planar arrow pad
+moves left/right/up/down in drawing coordinates; its separate elevation pair moves
+higher/lower. Buttons retain translated accessible names, hover tooltips and native
+Tab/Enter/Space operation. **Movement step** uses the same physical increment on
+every axis and survives switching between single and multiple selection. Invalid
+steps disable all six movement actions. Metric displays hide floating-point noise
+when synchronized, while focused typing and precise saved values are retained.
+Asset linking and evidence expand separately; revision note/save stay reachable.
+
+Its five top-level tool sections fold independently: **Modify components** contains dimensions, drive
 groups, positioning and selected equipment evidence; **Filters** controls type
 visibility, selection and guide images; **Components** lists visible equipment;
 **Add components** contains templates and placement/tracing; **Scene settings**
 contains metric scale, scene/reference details, asset lookup and revision history.
-Use **Tools** to focus one task or show **All tools**, or **Collapse all** to hide
+Use **Tools** to focus one task or show **All tools**, or the **Collapse all tool
+sections** icon to hide
 the contents of every section. Each section heading also opens/closes with the
 keyboard. Editing starts with the component list, or properties if a component
 is already selected. Selecting another component reveals Modify while retaining
