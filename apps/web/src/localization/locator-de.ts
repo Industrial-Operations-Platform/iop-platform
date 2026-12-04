@@ -1,5 +1,14 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Type an equipment code or name': 'Betriebsmittelcode oder Name eingeben',
+  'Choose a suggestion to link it. Typing keeps the current link unchanged.': 'Einen Vorschlag zum Verknüpfen auswählen. Eingaben ändern die aktuelle Zuordnung nicht.',
+  'Registered asset suggestions': 'Vorschläge registrierter Betriebsmittel',
+  'Searching registered assets…': 'Registrierte Betriebsmittel werden gesucht…',
+  'No registered assets match. Try another code or name.': 'Keine passenden registrierten Betriebsmittel. Einen anderen Code oder Namen eingeben.',
+  'Showing the first 8 suggestions. Keep typing to narrow the matches.': 'Die ersten 8 Vorschläge werden angezeigt. Durch weitere Eingabe die Treffer eingrenzen.',
+  'Choose a registered asset from the suggestions.': 'Ein registriertes Betriebsmittel aus den Vorschlägen auswählen.',
+  'Registered asset suggestions could not be loaded. Try typing again.': 'Betriebsmittelvorschläge konnten nicht geladen werden. Erneut eingeben.',
+  'Unlink asset': 'Betriebsmittelzuordnung entfernen',
   'Group layout in this section': 'Gruppen in diesem Abschnitt',
   'Number of groups': 'Anzahl der Gruppen',
   'Rollers per group': 'Rollen pro Gruppe',

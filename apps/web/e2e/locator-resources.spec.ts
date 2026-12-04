@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
-import { componentKinds, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
+import { componentKinds, type Asset, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
 
 // Verify the native scrollbar requested for the editor, including in screenshots.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
@@ -9,6 +9,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
   const base = await installDesktopConsistencyFixture(page);
   const referenceRequests: string[] = [], searches: unknown[] = [];
   const saves: Save[] = [];
+  const registeredAssets: Asset[] = [];
   const scenes: Scene[] = Array.from({ length: 71 }, (_, index) => ({
     id: `area-${index}`, revision: 1, authorId: "admin", createdAt: "2026-10-20T12:00:00Z", updatedAt: "2026-10-20T12:00:00Z",
     content: { name: `Assembly area ${String(index).padStart(2, "0")}`, group: index === 70 ? "Packing" : "Assembly", locationId: "assembly", referenceId: `reference-${index}`, description: "Synthetic schematic", calibration: "pending", surveyNote: "", components: index ? [] : [
@@ -30,21 +31,28 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
     const input = route.request().postDataJSON();
     if (path.endsWith("/context")) return route.fulfill({ json: { canManage, ...(templateDefaults ? { templateDefaults } : {}), ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), references: canManage ? scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })) : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: componentKinds.map(kind => ({ kind, width: .2, depth: .04, height: .025 })), coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
-    if (path.endsWith("/detail")) return route.fulfill({ json: { scene: scenes.find(scene => scene.id === input.id), assets: [], problems: { items: [], coverage: [] } } });
+    if (path.endsWith("/detail")) {
+      const scene = scenes.find(scene => scene.id === input.id);
+      return route.fulfill({ json: { scene, assets: registeredAssets.filter(asset => scene?.content.components.some(component => component.assetId === asset.id)), problems: { items: [], coverage: [] } } });
+    }
     if (path.endsWith("/save")) {
       saves.push(input);
       const index = scenes.findIndex(scene => scene.id === input.id);
       scenes[index] = { ...scenes[index], revision: scenes[index].revision + 1, content: input.content };
       return route.fulfill({ json: scenes[index] });
     }
-    if (path.endsWith("/search")) { searches.push(input); return route.fulfill({ json: { results: [], problems: { items: [], coverage: [] }, total: 0, limit: 200 } }); }
+    if (path.endsWith("/search")) {
+      searches.push(input);
+      const matches = registeredAssets.filter(asset => `${asset.code} ${asset.name}`.toLowerCase().includes(input.search.toLowerCase()));
+      return route.fulfill({ json: { results: matches.slice(0, 200).map(asset => ({ asset, placements: [] })), problems: { items: [], coverage: [] }, total: matches.length, limit: 200 } });
+    }
     throw new Error(`Unexpected Locator fixture request ${path}`);
   });
   await page.emulateMedia({ colorScheme: appearance, reducedMotion: "reduce" });
   await page.addInitScript(value => { localStorage.setItem("iop.language", value.language); localStorage.setItem("iop.appearance", value.appearance); }, { appearance, language });
   await page.goto("/");
   await page.getByRole("navigation", { name: language === 'de' ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole("button", { name: "Asset Locator", exact: true }).click();
-  return { ...base, referenceRequests, searches, saves, scenes };
+  return { ...base, referenceRequests, searches, saves, scenes, registeredAssets };
 }
 
 async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de') {
@@ -61,6 +69,51 @@ for (const scenario of [
   { name: 'desktop English', width: 1440, height: 1000, language: 'en', appearance: 'light' },
   { name: 'mobile German', width: 390, height: 844, language: 'de', appearance: 'dark' },
 ] as const) {
+  test(`Locator suggests registered equipment while typing and saves exact links on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    fixture.registeredAssets.push(...Array.from({ length: 200 }, (_, index) => ({ id: `registered-${index}`, code: `VR-${String(index).padStart(3, '0')}`, name: `Drive ${index}`, locationId: 'assembly', status: 'unverified' })));
+    const original = fixture.scenes[0].content.components[0]; original.assetId = 'registered-0';
+    const untouched = structuredClone(fixture.scenes[0].content.components.slice(1));
+    const main = page.getByRole('main'), de = scenario.language === 'de';
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    const input = main.getByRole('combobox', { name: de ? 'Verknüpfung mit registrierter Anlage' : 'Registered asset link', exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await input.fill('VR');
+    await expect(main.getByRole('option', { name: /^VR-/ })).toHaveCount(8);
+    await expect(main.getByText(de ? 'Die ersten 8 Vorschläge werden angezeigt. Durch weitere Eingabe die Treffer eingrenzen.' : 'Showing the first 8 suggestions. Keep typing to narrow the matches.')).toBeVisible();
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await input.fill('VR-076');
+    await expect(main.getByRole('option', { name: 'VR-076 — Drive 76', exact: true })).toBeVisible();
+    await expect(main.getByRole('option', { name: 'VR-076 — Drive 76', exact: true })).toBeInViewport();
+    await expect(input).toBeInViewport();
+    await expect(main.getByRole('listbox')).toHaveAttribute('aria-busy', 'false');
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-equipment-suggestions.png') });
+    await input.press('ArrowDown'); await input.press('Enter');
+    await expect(input).toBeFocused(); await expect(input).toHaveAttribute('aria-expanded', 'false');
+    await expect(main.locator('.locator-asset-current')).toContainText('VR-076 — Drive 76');
+    await input.fill('not-registered');
+    await expect(main.getByText(de ? 'Keine passenden registrierten Betriebsmittel. Einen anderen Code oder Namen eingeben.' : 'No registered assets match. Try another code or name.')).toBeVisible();
+    await expect(main.locator('.locator-asset-current')).toContainText('VR-076 — Drive 76');
+    await input.fill('Drive 125');
+    await main.getByRole('option', { name: 'VR-125 — Drive 125', exact: true }).click();
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Choose the exact registered equipment');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components[0]).toEqual({ ...original, assetId: 'registered-125' });
+    expect(fixture.saves[0].content.components.slice(1)).toEqual(untouched);
+    await expect(main.locator('.locator-asset-current')).toContainText('VR-125 — Drive 125');
+    await button('Unlink asset', 'Betriebsmittelzuordnung entfernen').click();
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Remove the equipment placement link');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(2);
+    expect(fixture.saves[1].content.components[0].assetId).toBe('');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
   test(`Locator creates five eight-roller groups within one component on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);

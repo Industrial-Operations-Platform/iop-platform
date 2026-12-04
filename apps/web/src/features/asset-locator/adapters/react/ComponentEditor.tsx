@@ -1,16 +1,16 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useState, type ReactNode } from 'react';
 import { Actions, Button, DeleteButton, Disclosure, Field, FieldRow, Input, Select, Textarea } from '../../../../design/components';
-import { isRollerKind, isTransportKind, type Component, type Asset } from '../../domain/models';
+import { isRollerKind, isTransportKind, type Component } from '../../domain/models';
 import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import { dimensionFactor, fromMeters, toMeters, type MetricScale } from '../../domain/measurements';
 import { MetricLengthField } from './MetricLengthField';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
 import { RollerDimensionsEditor } from './RollerDimensionsEditor';
-export function ComponentEditor({ component, assets, pending, change, duplicate, remove, scale, onValidityChange, positionControls }: {
+export function ComponentEditor({ component, assetLinkControl, pending, change, duplicate, remove, scale, onValidityChange, positionControls }: {
   component: Component;
-  assets: Asset[];
+  assetLinkControl: ReactNode;
   pending: boolean;
   change: (component: Component) => void;
   duplicate: () => void;
@@ -56,7 +56,7 @@ export function ComponentEditor({ component, assets, pending, change, duplicate,
     {isRollerKind(component.kind) && <RollerDimensionsEditor component={component} scale={scale} change={change} onValidityChange={valid => validity('rollers', valid)}/>}
     <Disclosure summary={t('Asset link and evidence')} className="locator-form-section" open={!!component.assetId}>
       <div className="locator-fields">
-        <Field>{t('Registered asset link')}<Select value={component.assetId} onChange={event => field('assetId', event.target.value)}><option value="">{t('Unlinked schematic component')}</option>{assets.map(asset => <option key={asset.id} value={asset.id}>{asset.code}{' \u2014 '}{asset.name}</option>)}</Select></Field>
+        {assetLinkControl}
         <Field>{t('Survey / mapping evidence')}<Textarea value={component.note} maxLength={2000} onChange={event => field('note', event.target.value)}/></Field>
         <Field>{t('Placement verification')}<Select value={component.verification} onChange={event => change({ ...component, verification: event.target.value as Component['verification'] })}><option value="provisional">{t('Provisional \u2014 physical position pending')}</option><option value="surveyed" disabled={!component.assetId || component.elevation === null || !component.note.trim()}>{t('Surveyed \u2014 explicit asset, elevation and evidence')}</option></Select></Field>
       </div>

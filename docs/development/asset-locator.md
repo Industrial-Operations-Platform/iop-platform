@@ -327,8 +327,17 @@ Reader source links request an exact registered asset ID rather than fuzzy searc
 A single explicit placement opens and focuses its component; multiple placements
 remain choices and an unplaced asset remains pending. Team Leader and Task Force
 see component identity, verification, source evidence and camera controls without
-registry/editor/creation controls. In model editing, Administrator can **Register a new asset**, then
-return, search its exact registered code and explicitly link the selected component.
+registry/editor/creation controls. In model editing, Administrator can **Register a
+new asset** under **Scene settings**, then return and link the selected component.
+Under **Modify components → Asset link and evidence**, type a code or name into
+**Registered asset link**. Suggestions update after a short pause and show up to
+eight authorized registered identities; keep typing to narrow larger results.
+Existing source-alias matches remain available through the same search boundary.
+Choose a suggestion by pointer or with Arrow Up/Down and Enter; Escape dismisses
+the list. The inspector brings the input and suggestions into view without moving
+the model. Typing, clearing search text or a failed search preserves the current
+link shown below the input. Only selecting an exact registered identity or choosing
+**Unlink asset** changes the draft. Add a revision note and save to persist it.
 
 For an explicitly linked asset, Administrator may **Check imported alarm evidence**.
 Assets supplies exact source aliases or approved single-candidate mappings and OIP
