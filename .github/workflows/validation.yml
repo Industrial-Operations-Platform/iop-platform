@@ -15,7 +15,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   change-scope:
-    if: github.ref == 'refs/heads/develop'
+    if: >-
+      github.ref == 'refs/heads/develop' ||
+      (github.event_name == 'workflow_dispatch' &&
+       github.ref == 'refs/heads/fix/IOP-256-railway-delivery')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -53,7 +56,13 @@ jobs:
       - name: Check repository secrets
         run: npm run check:secrets
       - name: Validate complete local platform
-        run: npm run test:poc
+        run: |
+          if [ "$GITHUB_REF" = 'refs/heads/fix/IOP-256-railway-delivery' ]; then
+            npm run build
+            npm run test:e2e --workspace @iop/web -- locator-resources.spec.ts --grep 'keeps icon actions fixed on desktop English' --repeat-each=10 --trace on
+          else
+            npm run test:poc
+          fi
       - name: Build local and Railway containers
         run: |
           docker build -f infra/local/Dockerfile -t iop-setup:ci .

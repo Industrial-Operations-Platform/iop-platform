@@ -102,7 +102,19 @@ for (const scenario of [
     const footer = main.locator('.locator-editor-actions'), bounds = await footer.boundingBox();
     await main.getByRole('region', { name: de ? 'Komponenteneigenschaften' : 'Component properties' }).evaluate(node => { node.scrollTop = node.scrollHeight; });
     for (const name of [de ? 'Szenenversion speichern' : 'Save scene revision', de ? 'Entwurfsänderungen verwerfen' : 'Discard draft changes', de ? 'Komponente duplizieren' : 'Duplicate component', de ? 'Komponente aus dem Szenenentwurf entfernen' : 'Remove component from draft scene', de ? 'Modellbearbeitung schließen' : 'Close model editor']) {
-      const action = footer.getByRole('button', { name, exact: true }); await expect(action).toBeInViewport();
+      const action = footer.getByRole('button', { name, exact: true });
+      try { await expect(action).toBeInViewport(); }
+      catch (error) {
+        await info.attach('editor-geometry', { contentType: 'application/json', body: JSON.stringify(await main.locator('.locator-layout').evaluate(node => {
+          const rect = (element: Element | null) => element?.getBoundingClientRect().toJSON();
+          return { scrollY, viewport: { width: innerWidth, height: innerHeight }, documentHeight: document.documentElement.scrollHeight,
+            layout: rect(node), inspector: rect(node.querySelector('.locator-inspector')), body: rect(node.querySelector('.locator-inspector-body')),
+            footer: rect(node.querySelector('.locator-editor-actions')), header: rect(document.querySelector('.iop-top')),
+            active: document.activeElement?.outerHTML, styles: { height: getComputedStyle(node).height, top: getComputedStyle(node).top } };
+        })) });
+        await page.screenshot({ path: info.outputPath('locator-footer-failure.png') });
+        throw error;
+      }
       await expect(action).toHaveAttribute('title', name); expect(await action.innerText()).toBe('');
     }
     expect((await footer.boundingBox())!.y).toBeCloseTo(bounds!.y, 0);
