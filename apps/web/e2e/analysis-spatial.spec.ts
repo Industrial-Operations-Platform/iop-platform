@@ -4,6 +4,7 @@ import { familyDates, familyReport, familySelection } from '../test/fixtures/equ
 import { equipmentLocations } from '../test/fixtures/equipment-location';
 import { german } from '../src/localization/de';
 import { identity, darkIdentity } from '../src/design/identity';
+import type { ReportRequest } from '../src/features/analysis/domain/models';
 
 for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { width: 390, language: 'de', appearance: 'dark' }]) {
   test(`integrated charts and real 3D analysis at ${scenario.width}px`, async ({ page }, info) => {
@@ -16,10 +17,14 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     const errors: string[] = [], writes: string[] = [];
     let includeIdle = false;
     let locationReads = 0;
+    const reports: ReportRequest[] = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => { if (/\/locator\/(save|bootstrap|apply-model|upload-reference)/.test(request.url())) writes.push(request.url()); });
     await page.route('**/api/v1/analytics/availability', route => route.fulfill({ json: { dates: familyDates, latestDate: '2026-11-08', revision: 'r1', siteTimeZone: 'Europe/Zurich' } }));
-    await page.route('**/api/v1/analytics/report', route => route.fulfill({ json: familyReport(route.request().postDataJSON()) }));
+    await page.route('**/api/v1/analytics/report', route => {
+      const request: ReportRequest = route.request().postDataJSON(); reports.push(request);
+      return route.fulfill({ json: familyReport(request) });
+    });
     await page.route('**/api/v1/analytics/equipment-search', route => route.fulfill({ json: {
       values: familySelection.filters!.equipment.map(code => ({ code, sector: 'Hall A', area: 'Area A' })), more: false,
     } }));
@@ -42,11 +47,28 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(modes.getByRole('button', { name: t('Data only'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     const spatial = page.getByRole('region', { name: t('Equipment analysis views'), exact: true });
     const data = spatial.getByRole('region', { name: t('Analysis data'), exact: true });
+    const palette = scenario.appearance === 'dark' ? darkIdentity : identity;
+    const action = page.getByRole('dialog', { name: t('Equipment action'), exact: true });
     await expect(data.getByRole('heading', { name: t('Equipment frequency'), exact: true })).toBeVisible();
     await expect(spatial.locator('.locator-analysis-panel')).toHaveCount(0);
     expect(locationReads).toBe(0);
     await page.screenshot({ path: info.outputPath('data-first.png') });
-    await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
+    await expect(data.getByRole('table')).toHaveCount(0);
+    const charts = await data.getByRole('heading').allTextContents();
+    expect(charts.indexOf(t('Combined family activity over time'))).toBe(charts.indexOf(t('Equipment alarm time')) + 1);
+    const initialPlot = spatial.locator('.analysis-spatial-comparison .analysis-plot').first();
+    const beforeChoice = reports.length;
+    await initialPlot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().click({ force: true });
+    await expect(action).toContainText('=ZONE-S1');
+    expect(locationReads).toBe(0);
+    expect(reports.length).toBe(beforeChoice);
+    await action.screenshot({ path: info.outputPath('equipment-action-dialog.png') });
+    await action.getByRole('button', { name: t('Cancel'), exact: true }).click();
+    await expect(modes.getByRole('button', { name: t('Data only'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(reports.length).toBe(beforeChoice);
+    await initialPlot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().click({ force: true });
+    await action.getByRole('button', { name: t('Locate in 3D model'), exact: true }).click();
+    await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     const model = spatial.locator('.locator-analysis-panel');
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     const table = model.getByRole('table', { name: t('Selected equipment · physical coverage and measures'), exact: true });
@@ -67,15 +89,22 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await model.locator('.locator-canvas').scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('model-only.png') });
     await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
-    // Click the actual ECharts bar; its event must focus the model without drilling the report.
+    // The actual chart opens a choice; locating focuses the model without filtering the family.
     const plot = spatial.locator('.analysis-spatial-comparison .analysis-plot').first();
     await plot.scrollIntoViewIfNeeded();
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
     await plot.scrollIntoViewIfNeeded();
-    const palette = scenario.appearance === 'dark' ? darkIdentity : identity;
     await plot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().click({ force: true });
+    await action.getByRole('button', { name: t('Locate in 3D model'), exact: true }).click();
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
     await expect(page.locator('.analysis-family-detail')).toBeVisible();
+    await plot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().click({ force: true });
+    await action.getByRole('button', { name: t('Analyze this equipment'), exact: true }).click();
+    await expect(page.getByRole('heading', { name: t('Equipment detail') + ' · =ZONE-S1', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: t('Back to general analysis'), exact: true }).click();
+    await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await model.getByText(t('Equipment location details'), { exact: true }).click();
+    await model.getByRole('combobox', { name: t('Heat measure'), exact: true }).selectOption('seconds');
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
     const placement = model.getByRole('combobox', { name: t('Equipment placement'), exact: true });
     await expect(placement).toHaveValue('');
@@ -119,9 +148,17 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     const leader = await dataBars.evaluateAll(paths => paths.reduce((best, path, index) =>
       path.getBoundingClientRect().width > paths[best].getBoundingClientRect().width ? index : best, 0));
     await dataBars.nth(leader).click({ force: true });
+    await expect(action).toContainText('=ZONE-S1');
+    expect(locationReads).toBe(readsBeforeDrill);
+    await action.getByRole('button', { name: t('Analyze this equipment'), exact: true }).click();
     await expect(page.getByRole('heading', { name: t('Equipment detail') + ' · =ZONE-S1', exact: true })).toBeVisible();
     await expect(page.locator('.analysis-spatial-comparison')).toHaveCount(0);
     expect(locationReads).toBe(readsBeforeDrill);
+    await page.getByRole('button', { name: t('Back to general analysis'), exact: true }).click();
+    await expect(detail).toBeVisible();
+    await expect(data.getByRole('heading', { name: t('Equipment frequency'), exact: true })).toBeVisible();
+    await expect(data.getByRole('table')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: t('Back to general analysis'), exact: true })).toHaveCount(0);
     expect(errors).toEqual([]); expect(writes).toEqual([]);
   });
 }

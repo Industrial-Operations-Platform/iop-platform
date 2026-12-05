@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer } from '../src/features/analysis/adapters/react/SpatialEquipmentAnalysis';
+import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer, type EquipmentLocateRequest } from '../src/features/analysis/adapters/react/SpatialEquipmentAnalysis';
 import { AnalysisWorkspace, type AnalysisGateway } from '../src/features/analysis/application/workspace';
 import { familyReport, familySelection } from './fixtures/equipment-family';
 
@@ -15,7 +15,7 @@ async function fixture() {
   const report = await app.report(familySelection);
   const locate = jest.fn<ReturnType<EquipmentLocationRenderer>, Parameters<EquipmentLocationRenderer>>(input => <Model code={input.focusedCode} />);
   const onEquipment = jest.fn();
-  const content = (mode?: EquipmentAnalysisMode, available = true) => <SpatialEquipmentAnalysis report={report} mode={mode}
+  const content = (mode?: EquipmentAnalysisMode, available = true, locateRequest?: EquipmentLocateRequest) => <SpatialEquipmentAnalysis report={report} mode={mode} locateRequest={locateRequest}
     renderLocation={available ? locate : undefined} onEquipment={onEquipment} summary={<h2>Statistical totals</h2>}>
     <p>Supporting statistical detail</p>
   </SpatialEquipmentAnalysis>;
@@ -27,18 +27,21 @@ test('data is the default, keeps equipment charts and never mounts the optional 
   fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency' }));
   expect(onEquipment).toHaveBeenCalledWith('=ZONE-S1'); expect(locate).not.toHaveBeenCalled();
 });
-test('combined charts focus the model; model-only hides all data while preserving the mounted camera and selection', async () => {
+test('combined charts request a choice; an explicit location request focuses the model and preserves it across modes', async () => {
   const { onEquipment, content } = await fixture(); const view = render(content('combined'));
-  fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency · select to locate' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency' }));
+  expect(screen.getByLabelText('Focused equipment')).toBeEmptyDOMElement();
+  expect(onEquipment).toHaveBeenCalledWith('=ZONE-S1');
+  const request = { code: '=ZONE-S1', visit: 1 };
+  view.rerender(content('combined', true, request));
   expect(screen.getByLabelText('Focused equipment')).toHaveTextContent('=ZONE-S1');
-  expect(onEquipment).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Camera 0' }));
-  view.rerender(content('model'));
+  view.rerender(content('model', true, request));
   expect(screen.queryByRole('region', { name: 'Analysis data' })).toBeNull();
   expect(screen.queryByText('Statistical totals')).toBeNull();
   expect(screen.queryByText('Supporting statistical detail')).toBeNull();
   expect(screen.getByRole('button', { name: 'Camera 1' })).toBeVisible();
-  view.rerender(content('combined'));
+  view.rerender(content('combined', true, request));
   expect(screen.getByLabelText('Focused equipment')).toHaveTextContent('=ZONE-S1');
   expect(screen.getByRole('button', { name: 'Camera 1' })).toBeVisible();
 });

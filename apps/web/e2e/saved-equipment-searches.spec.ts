@@ -74,6 +74,8 @@ for (const scenario of [
   const detail = page.locator(".analysis-family-detail");
   await expect(detail.getByRole("heading", { name: translate("Equipment family detail"), exact: true })).toBeVisible();
   await expect(detail.locator(".iop-panel--metric").filter({ has: page.locator(".iop-metric-label", { hasText: translate("Total frequency") }) }).locator("strong")).toHaveText("106");
+  await expect(detail.getByRole('table', { name: translate('All selected equipment · current period'), exact: true })).toHaveCount(0);
+  await detail.getByText(translate('Individual equipment contributions'), { exact: true }).click();
   await expect(detail.getByRole("table", { name: translate("All selected equipment · current period"), exact: true }).locator("tbody tr")).toHaveCount(53);
 
   // A new page session retrieves the personal set from the server, not browser storage.

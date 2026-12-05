@@ -1,4 +1,4 @@
-import { CompactSelect, Panel, Table, TableViewport } from "../../../../design/components";
+import { CompactSelect, Disclosure, Table, TableViewport } from "../../../../design/components";
 import { t } from "../../../../localization/i18n";
 import type { AnalysisWorkspace } from "../../application/workspace";
 import type { EquipmentGrouping } from "../../domain/equipment-designation";
@@ -7,15 +7,17 @@ import { number } from "../echarts/charts";
 
 const percentage = (value: number | null) => value === null ? t("Unavailable") : `${number(value)}%`;
 
-export function EquipmentGroupSummary({ members, application, grouping, onGrouping }: {
+export function EquipmentGroupSummary({ members, application, grouping, onGrouping, open, onToggle }: {
   members: readonly { code: string; frequency: number; seconds: number }[];
   application: AnalysisWorkspace;
   grouping: EquipmentGrouping;
   onGrouping: (grouping: EquipmentGrouping) => void;
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
 }) {
   const groups = equipmentGroups(members, grouping, code => application.describeEquipment(code));
-  return <Panel>
-    <h2>{t("Place and component summaries")}</h2>
+  return <Disclosure variant="panel" className="analysis-group-summary" summary={t("Place and component summaries")}
+    open={open} onToggle={event => onToggle?.(event.currentTarget.open)}>
     <CompactSelect caption="Summarise by" value={grouping} onChange={value => onGrouping(value as EquipmentGrouping)} choices={[
       { id: "place", label: t("Place code") }, { id: "class", label: t("Component class") },
       { id: "component", label: t("Component reference") },
@@ -39,5 +41,5 @@ export function EquipmentGroupSummary({ members, application, grouping, onGroupi
         <td data-align="number">{percentage(group.minutesShare)}</td>
       </tr>)}</tbody>
     </Table></TableViewport>
-  </Panel>;
+  </Disclosure>;
 }

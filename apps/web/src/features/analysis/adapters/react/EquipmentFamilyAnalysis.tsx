@@ -10,24 +10,28 @@ import { number } from "../echarts/charts";
 import { Plot } from "./Plot";
 import { EquipmentGroupSummary } from "./EquipmentGroupSummary";
 import type { EquipmentGrouping } from "../../domain/equipment-designation";
-import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer } from './SpatialEquipmentAnalysis';
+import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer, type EquipmentLocateRequest } from './SpatialEquipmentAnalysis';
 
 const measure = (value: number | null) => value === null ? t("Unavailable") : number(value);
 const share = (value: number | null) => value === null ? t("Unavailable") : `${number(value)}%`;
 const noSelection = () => {};
 
-export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode = 'data', renderLocation }: {
+export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode = 'data', renderLocation, initialFocus = { kind: 'all' }, locateRequest }: {
   report: Report;
   application: AnalysisWorkspace;
-  onEquipment: (code: string, selection: ReportRequest) => void;
+  onEquipment: (code: string, selection: ReportRequest, focus: FamilyFocus) => void;
   mode?: EquipmentAnalysisMode;
   renderLocation?: EquipmentLocationRenderer;
+  initialFocus?: FamilyFocus;
+  locateRequest?: EquipmentLocateRequest;
 }) {
-  const [focus, setFocus] = useState<FamilyFocus>({ kind: "all" });
+  const [focus, setFocus] = useState<FamilyFocus>(initialFocus);
   const [focused, setFocused] = useState<{ key: string; report: Report }>();
   const [failed, setFailed] = useState<{ key: string; message: string }>();
   const [retry, setRetry] = useState(0);
   const [equipmentGrouping, setEquipmentGrouping] = useState<EquipmentGrouping>("place");
+  const [groupSummaryOpen, setGroupSummaryOpen] = useState(false);
+  const [contributionsOpen, setContributionsOpen] = useState(false);
   const key = JSON.stringify(focus);
   const dates = eligibleImportedDates(report);
   const months = report.selection.months ?? [...new Set(dates.map(date => date.slice(0, 7)))];
@@ -90,7 +94,7 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode
     {error && <Alert>{t(error)} <Button variant="secondary" onClick={() => { setFailed(undefined); setRetry(value => value + 1); }}>{t("Retry")}</Button></Alert>}
     {!snapshot && !error && <p role="status">{t("Loading family period…")}</p>}
     <SpatialEquipmentAnalysis report={snapshot ?? { ...report, dates: [], equipmentBreakdown: undefined }} mode={mode} renderLocation={renderLocation}
-      onEquipment={code => { if (snapshot) onEquipment(code, snapshot.selection); }}
+      locateRequest={locateRequest} onEquipment={code => { if (snapshot) onEquipment(code, snapshot.selection, focus); }}
       summary={summary && snapshot && <>
       <h2>{focus.kind === "all" ? t("Combined family totals") : t("Combined family totals · {0}", [focus.value])}</h2>
       <MetricGrid aria-label={t("Family totals")}>
@@ -107,12 +111,22 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode
       <p className="analysis-footnote">{t("Daily averages include imported days without matching alarms. Missing dates are excluded.")}</p>
       </>}>
     {summary && snapshot && <>
+      <div className="analysis-equipment-insights">
+        <Plot kind="trend" title={t("Combined family activity over time")} report={snapshot} onSelect={noSelection} />
+        <Panel><h2>{t("Activity highlights")}</h2><DetailFacts items={[
+          { label: t("Largest alarm-time contributor"), value: !summary.members ? t("Unavailable") : summary.leadingMinutes ? `${summary.leadingMinutes.code} · ${number(summary.leadingMinutes.minutes)} ${t("alarm minutes")} · ${share(summary.leadingMinutes.minutesShare)}` : t("No activity recorded") },
+          { label: t("Most frequent equipment"), value: !summary.members ? t("Unavailable") : summary.leadingFrequency ? `${summary.leadingFrequency.code} · ${number(summary.leadingFrequency.frequency)} ${t("occurrences")}` : t("No activity recorded") },
+          { label: t("Peak daily frequency"), value: !summary.days ? t("Unavailable") : summary.peakFrequency ? `${number(summary.peakFrequency.value)} · ${summary.peakFrequency.dates[0]}` : t("No activity recorded") },
+          { label: t("Peak daily alarm time"), value: !summary.days ? t("Unavailable") : summary.peakMinutes ? `${number(summary.peakMinutes.value)} ${t("alarm minutes")} · ${summary.peakMinutes.dates[0]}` : t("No activity recorded") },
+          { label: t("Last reported activity"), value: !summary.days ? t("Unavailable") : summary.lastActivity ?? t("No activity recorded") },
+        ]} /></Panel>
+      </div>
       {!summary.importedDays && <Panel variant="empty"><h2>{t("No eligible imported days in this period")}</h2></Panel>}
       {snapshot.totals.records === 0 && <Panel variant="empty"><h2>{t("No matching records")}</h2><p>{t("Adjust the dates or dimension filters.")}</p></Panel>}
       {application.canInterpretEquipment && summary.members && <EquipmentGroupSummary members={summary.members} application={application}
-        grouping={equipmentGrouping} onGrouping={setEquipmentGrouping} />}
-      <Panel>
-        <h2>{t("Individual equipment contributions")}</h2>
+        grouping={equipmentGrouping} onGrouping={setEquipmentGrouping} open={groupSummaryOpen} onToggle={setGroupSummaryOpen} />}
+      <Disclosure variant="panel" className="analysis-family-contributions" summary={t("Individual equipment contributions")}
+        open={contributionsOpen} onToggle={event => setContributionsOpen(event.currentTarget.open)}>
         {!summary.members ? <Alert>{t("Complete equipment totals are unavailable for this snapshot. Refresh the analysis.")}</Alert> :
           <TableViewport><Table className={`analysis-family-members${application.canInterpretEquipment ? " analysis-family-designations" : ""}`}>
             <caption>{t("All selected equipment · current period")}</caption>
@@ -126,7 +140,7 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode
               <th scope="col" data-align="number">{t("Alarm minutes per occurrence")}</th>
             </tr></thead>
             <tbody>{summary.members.map(member => <tr key={member.code}>
-              <th scope="row" data-align="text"><Button variant="text" onClick={() => onEquipment(member.code, snapshot.selection)}><TableText>{member.code}</TableText></Button></th>
+              <th scope="row" data-align="text"><Button variant="text" onClick={() => onEquipment(member.code, snapshot.selection, focus)}><TableText>{member.code}</TableText></Button></th>
               {application.canInterpretEquipment && <>
                 <td data-align="text">{t(application.describeEquipment(member.code)?.classLabel ?? "Unclassified")}</td>
                 <td data-align="text">{application.describeEquipment(member.code)?.placeKey ?? t("Unclassified")}</td>
@@ -142,17 +156,7 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode
               <td data-align="number">{measure(summary.minutesPerOccurrence)}</td>
             </tr></tfoot>
           </Table></TableViewport>}
-      </Panel>
-      <div className="analysis-equipment-insights">
-        <Plot kind="trend" title={t("Combined family activity over time")} report={snapshot} onSelect={noSelection} />
-        <Panel><h2>{t("Activity highlights")}</h2><DetailFacts items={[
-          { label: t("Largest alarm-time contributor"), value: !summary.members ? t("Unavailable") : summary.leadingMinutes ? `${summary.leadingMinutes.code} · ${number(summary.leadingMinutes.minutes)} ${t("alarm minutes")} · ${share(summary.leadingMinutes.minutesShare)}` : t("No activity recorded") },
-          { label: t("Most frequent equipment"), value: !summary.members ? t("Unavailable") : summary.leadingFrequency ? `${summary.leadingFrequency.code} · ${number(summary.leadingFrequency.frequency)} ${t("occurrences")}` : t("No activity recorded") },
-          { label: t("Peak daily frequency"), value: !summary.days ? t("Unavailable") : summary.peakFrequency ? `${number(summary.peakFrequency.value)} · ${summary.peakFrequency.dates[0]}` : t("No activity recorded") },
-          { label: t("Peak daily alarm time"), value: !summary.days ? t("Unavailable") : summary.peakMinutes ? `${number(summary.peakMinutes.value)} ${t("alarm minutes")} · ${summary.peakMinutes.dates[0]}` : t("No activity recorded") },
-          { label: t("Last reported activity"), value: !summary.days ? t("Unavailable") : summary.lastActivity ?? t("No activity recorded") },
-        ]} /></Panel>
-      </div>
+      </Disclosure>
       <Disclosure className="analysis-family-data" variant="panel" summary={t("Explore data · combined monthly and daily activity")}>
         <TableViewport><Table><caption>{t("Monthly family totals")}</caption>
           <thead><tr><th scope="col" data-align="text">{t("Month")}</th><th scope="col" data-align="number">{t("Frequency")}</th><th scope="col" data-align="number">{t("Alarm minutes")}</th><th scope="col" data-align="number">{t("Days with activity")}</th></tr></thead>

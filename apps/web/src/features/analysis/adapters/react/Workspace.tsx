@@ -10,7 +10,9 @@ import { EquipmentFamilyAnalysis } from "./EquipmentFamilyAnalysis";
 import { selectedEquipmentFamily } from "../../domain/equipment-family";
 import { FocusedErrorAnalysis } from "./FocusedErrorAnalysis";
 import { EquipmentSearch } from "./EquipmentSearch";
-import type { EquipmentAnalysisMode, EquipmentLocationRenderer } from './SpatialEquipmentAnalysis';
+import type { EquipmentAnalysisMode, EquipmentLocationRenderer, EquipmentLocateRequest } from './SpatialEquipmentAnalysis';
+import { inspectFamilyEquipment, type EquipmentInspection } from '../../application/equipment-inspection';
+import type { FamilyFocus } from '../../domain/equipment-family';
 import { selectedEquipment } from "../../domain/single-equipment";
 import { hasFewErrors } from "../../domain/error-analysis";
 import { labels } from "./labels";
@@ -20,6 +22,7 @@ import {
   Alert,
   Button,
   Disclosure,
+  Dialog,
   Field,
   PageHeading,
   Panel,
@@ -34,7 +37,6 @@ import {
   AnalysisWorkspace,
   executiveSelection,
   drillInto,
-  filterGroup,
   selectView,
   equipmentAnalysisSelection,
   equipmentChoicesFromSelection,
@@ -49,6 +51,8 @@ import {
 } from "../../domain/models";
 import { number } from "../echarts/charts";
 import "./workspace.css";
+
+type FamilyEquipmentAction = EquipmentInspection & { focus: FamilyFocus; mode: EquipmentAnalysisMode };
 
 function Notice({ error }: { error: unknown }) {
   return error ? (
@@ -85,6 +89,16 @@ export function ReportWorkspace({
     [fileView, setFileView] = useState(initialAdministrationTool === "files");
   const [equipmentSearch, setEquipmentSearch] = useState(false);
   const [analysisMode, setAnalysisMode] = useState<EquipmentAnalysisMode>('data');
+  const [equipmentAction, setEquipmentAction] = useState<FamilyEquipmentAction>();
+  const [generalReturn, setGeneralReturn] = useState<FamilyEquipmentAction>();
+  const [familyFocus, setFamilyFocus] = useState<FamilyFocus>({ kind: 'all' });
+  const [locateRequest, setLocateRequest] = useState<EquipmentLocateRequest>();
+  const returnToGeneral = () => {
+    if (!generalReturn) return;
+    setReport(null); setLoading(true);
+    setTemplate(5); setSelection(generalReturn.general); setFamilyFocus(generalReturn.focus);
+    setAnalysisMode(generalReturn.mode); setLocateRequest(undefined); setGeneralReturn(undefined);
+  };
   const refreshHistory = () => {
     application.invalidateReports();
     setReport(null);
@@ -201,6 +215,7 @@ export function ReportWorkspace({
             {!administration && <Button variant="secondary" disabled={!selection}
               aria-haspopup="dialog" aria-expanded={equipmentSearch}
               onClick={() => setEquipmentSearch(true)}>{t("Find equipment")}</Button>}
+            {!administration && generalReturn && <Button variant="secondary" onClick={returnToGeneral}>{t('Back to general analysis')}</Button>}
             {administration && (
               <Button
                 aria-pressed={!fileView}
@@ -233,9 +248,27 @@ export function ReportWorkspace({
         onSelect={(equipment, mode) => {
           setEquipmentSearch(false);
           setAnalysisMode('data');
+          setGeneralReturn(undefined); setFamilyFocus({ kind: 'all' }); setLocateRequest(undefined);
           setTemplate(5);
           setSelection(equipmentAnalysisSelection(selection, equipment, months, mode));
         }} />}
+      {equipmentAction && <Dialog title={t('Equipment action')} onClose={() => setEquipmentAction(undefined)}>
+        <p><strong>{equipmentAction.code}</strong></p>
+        <p>{t('Choose whether to analyze this equipment individually or locate it in the 3D model.')}</p>
+        <Actions>
+          <Button onClick={() => {
+            setReport(null); setLoading(true);
+            setGeneralReturn(equipmentAction); setSelection(equipmentAction.detail); setTemplate(5);
+            setAnalysisMode('data'); setLocateRequest(undefined); setEquipmentAction(undefined);
+          }}>{t('Analyze this equipment')}</Button>
+          <Button variant="secondary" disabled={!renderLocation} onClick={() => {
+            setAnalysisMode(equipmentAction.mode === 'model' ? 'model' : 'combined');
+            setLocateRequest(current => ({ code: equipmentAction.code, visit: (current?.visit ?? 0) + 1 }));
+            setEquipmentAction(undefined);
+          }}>{t('Locate in 3D model')}</Button>
+          <Button variant="text" onClick={() => setEquipmentAction(undefined)}>{t('Cancel')}</Button>
+        </Actions>
+      </Dialog>}
       <Notice error={error} />
       {administration && fileView ? (
         <SourceFiles
@@ -271,7 +304,7 @@ export function ReportWorkspace({
               view={template}
               report={report}
               loadOptions={loadFilterOptions}
-              onApply={(s) => setSelection(s)}
+              onApply={(s) => { setFamilyFocus({ kind: 'all' }); setLocateRequest(undefined); setSelection(s); }}
             />
           )}
           {canShowModel && <ViewNavigation label="Analysis view" placement="inline" selected={analysisMode} onSelect={setAnalysisMode}
@@ -310,7 +343,8 @@ export function ReportWorkspace({
                   mode={equipmentMode} renderLocation={renderLocation} />}
                 {equipmentFamily && <EquipmentFamilyAnalysis key={JSON.stringify(report.selection)} report={report} application={application}
                   mode={equipmentMode} renderLocation={renderLocation}
-                  onEquipment={(code, period) => setSelection(filterGroup(period, "equipment", code))} />}
+                  initialFocus={familyFocus} locateRequest={locateRequest}
+                  onEquipment={(code, period, focus) => setEquipmentAction({ ...inspectFamilyEquipment(report.selection, period, code), focus, mode: equipmentMode })} />}
                 {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}
                 {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors && (
                   <p className="analysis-footnote">
@@ -408,6 +442,7 @@ export function ReportWorkspace({
             selected={template}
             items={reportViews.map(({ title }, id) => ({ id, label: title }))}
             onSelect={(i) => {
+              setGeneralReturn(undefined); setFamilyFocus({ kind: 'all' }); setLocateRequest(undefined);
               setTemplate(i);
               if (selection) setSelection(selectView(selection, i, months));
             }}

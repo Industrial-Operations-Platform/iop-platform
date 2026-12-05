@@ -67,6 +67,8 @@ for (const scenario of [
   await dialog.getByRole("button", { name: translate("Open analysis ({0})").replace("{0}", "4"), exact: true }).click();
   const detail = page.locator(".analysis-family-detail");
   const grouped = detail.getByRole("table", { name: translate("Grouped equipment totals · current period"), exact: true });
+  await expect(grouped).toHaveCount(0);
+  await detail.getByText(translate('Place and component summaries'), { exact: true }).click();
   await expect(grouped.locator("tbody tr")).toHaveCount(1);
   await expect(grouped.locator("tbody th")).toHaveText("=01+11.07.01");
   await expect(grouped.locator("tbody td")).toHaveText(["4", "10", "20", "100%", "100%"]);
@@ -76,6 +78,8 @@ for (const scenario of [
   await expect(grouped).toContainText("KM · " + translate("Motor contactor"));
   await expect(grouped).toContainText("B · " + translate("Photoelectric / proximity sensor / PPI"));
   const individuals = detail.getByRole("table", { name: translate("All selected equipment · current period"), exact: true });
+  await expect(individuals).toHaveCount(0);
+  await detail.getByText(translate('Individual equipment contributions'), { exact: true }).click();
   await expect(individuals.locator("tbody tr")).toHaveCount(4);
   if (scenario.width <= 375)
     expect(await individuals.evaluate(element => element.parentElement!.scrollWidth > element.parentElement!.clientWidth)).toBe(true);
@@ -87,6 +91,7 @@ for (const scenario of [
   await expect(grouping).toHaveValue("class");
   await expect(grouped.getByRole("row", { name: new RegExp("^M · " + translate("Motor")) }).locator("td")).toHaveText(["1", "4", "20", "50%", "100%"]);
   await individuals.getByRole("button", { name: motor, exact: true }).click();
+  await page.getByRole('dialog', { name: translate('Equipment action'), exact: true }).getByRole('button', { name: translate('Analyze this equipment'), exact: true }).click();
   await expect(detail).toHaveCount(0);
   const single = page.locator(".analysis-equipment-detail");
   await expect(single).toContainText(translate("Sequence number"));

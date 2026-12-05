@@ -398,8 +398,13 @@ integrity, dimensions and authorized delivery rules.
 Locator inside Data Analysis. In **Find equipment**, select up to 100 equipment
 codes in one exact Halle/Bereich and choose **Open analysis**. The default
 **Data only** view shows metrics, per-equipment frequency/alarm-time charts and
-supporting statistics without loading Locator. Selecting equipment in these charts
-opens its individual analysis within the current period. A single equipment item
+supporting statistics without loading Locator. Selecting equipment in a chart or
+the contribution table opens **Equipment action**: choose **Analyze this equipment**
+or **Locate in 3D model**. Cancel keeps the current selection unchanged. Individual
+analysis offers **Back to general analysis**, restoring the original equipment set,
+filters, months, view mode and inspected family day/month within this workspace.
+Location keeps those general filters and opens/focuses the optional model.
+A single equipment item
 keeps its focused metrics and activity trend and supplies the initial model target.
 
 The **Analysis view** selector offers **Data only**, **Data and model** and
@@ -411,8 +416,8 @@ mapping coverage and its equipment table live under **Equipment location details
 Family month/day inspection updates the heat measures without showing old colors
 while the next period loads.
 
-In the combined view, selecting a chart bar or location-details row focuses its
-one registered placement.
+After choosing location, the model focuses the equipment's one registered
+placement. Location-details rows and model components remain direct selections.
 Multiple placements require an explicit choice. Model selection shows matching
 equipment measures; orbit/pan/zoom and component browsing remain available.
 The selected component uses the existing gold focus accent. The blue heat scale
@@ -422,6 +427,12 @@ linked to one component contribute additively. Gray means no selected analytical
 data; zero values require an eligible imported reporting date. Missing imports,
 identity links and placements are never evidence of zero activity or good health.
 Accumulated alarm time may overlap and is not plant downtime.
+
+The combined family activity trend follows the Pareto charts. **Place and component
+summaries** and **Individual equipment contributions** start collapsed below the
+graphs. Expand them when needed; an opened section remains open across period
+inspection. Individual detail returns to the general analysis with the supporting
+sections collapsed again.
 
 `POST /api/v1/locator/locate-equipment` accepts one exact source sector/area and
 1–100 distinct codes. The host supplies the configured source and independently

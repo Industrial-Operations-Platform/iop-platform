@@ -391,7 +391,7 @@
 .analysis-spatial { display: grid; gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--iop-sectionGap); align-items: start; }
 .analysis-spatial-layout[data-view="combined"] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
-.analysis-spatial-data { display: grid; gap: var(--iop-sectionGap); min-width: 0; }
+.analysis-spatial-data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-layout[data-view="combined"] :is(.analysis-spatial-comparison, .analysis-equipment-insights) { grid-template-columns: minmax(0, 1fr); }
 .analysis-spatial-model { min-width: 0; }

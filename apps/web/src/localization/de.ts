@@ -1715,4 +1715,9 @@ export const german: Readonly<Record<string, string>> = {
   "Equipment location details": "Details zur Betriebsmittelortung",
   "Analysis context": "Analysekontext",
   "{0} selected equipment items": "{0} ausgewählte Betriebsmittel",
+  "Equipment action": "Aktion für Betriebsmittel",
+  "Choose whether to analyze this equipment individually or locate it in the 3D model.": "Dieses Betriebsmittel einzeln analysieren oder im 3D-Modell verorten.",
+  "Analyze this equipment": "Dieses Betriebsmittel analysieren",
+  "Locate in 3D model": "Im 3D-Modell verorten",
+  "Back to general analysis": "Zurück zur Gesamtanalyse",
 };
