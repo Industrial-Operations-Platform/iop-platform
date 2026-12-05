@@ -1,5 +1,4 @@
 import { t } from "../../../../localization/i18n";
-import type { ReactNode } from 'react';
 import {
   DetailFacts, Disclosure, MetricCard, MetricGrid, Panel, Table, TableViewport,
 } from "../../../../design/components";
@@ -10,6 +9,7 @@ import { Plot } from "./Plot";
 import { labels } from "./labels";
 import { EquipmentDesignationDetails } from "./EquipmentDesignation";
 import type { AnalysisWorkspace } from "../../application/workspace";
+import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer } from './SpatialEquipmentAnalysis';
 
 const noSelection = () => {};
 const measure = (value: number | null) => value === null ? t("Unavailable") : number(value);
@@ -20,7 +20,9 @@ function peakDescription(peak: { value: number; dates: string[] } | null, unit: 
     (peak.dates.length > 1 ? t(" · {0} days tied", [number(peak.dates.length)]) : "");
 }
 
-export function SingleEquipmentAnalysis({ report, application, spatial }: { report: Report; application: AnalysisWorkspace; spatial?: ReactNode }) {
+export function SingleEquipmentAnalysis({ report, application, mode = 'data', renderLocation }: {
+  report: Report; application: AnalysisWorkspace; mode?: EquipmentAnalysisMode; renderLocation?: EquipmentLocationRenderer;
+}) {
   const summary = singleEquipmentAnalysis(report);
   if (!summary) return null;
   const message = summary.leadingMessage;
@@ -40,8 +42,8 @@ export function SingleEquipmentAnalysis({ report, application, spatial }: { repo
           {t("All figures describe this equipment within the selected dates and filters.")}
         </p>
       </Panel>
-      {spatial}
-      <MetricGrid aria-label={t("Equipment totals")}>
+      <SpatialEquipmentAnalysis report={report} mode={mode} renderLocation={renderLocation}
+        summary={<MetricGrid aria-label={t("Equipment totals")}>
         <MetricCard label="Total frequency" value={number(summary.frequency)}>
           <small>{t("occurrences")}</small>
           <p className="iop-metric-description">{measure(summary.frequencyPerDay)} {t("occurrences/day")}</p>
@@ -57,7 +59,7 @@ export function SingleEquipmentAnalysis({ report, application, spatial }: { repo
           `${number(summary.activeDays)} / ${number(summary.importedDays)}`}>
           <small>{t("{0} eligible imported days", [number(summary.importedDays)])}</small>
         </MetricCard>
-      </MetricGrid>
+      </MetricGrid>}>
       <p className="analysis-footnote">
         {t("Daily averages include imported days without matching alarms. Missing dates are excluded.")}{" "}
         {t("Alarm time per occurrence is a ratio of source aggregates, not an individual incident duration. Accumulated alarm time is not plant downtime.")}
@@ -107,6 +109,7 @@ export function SingleEquipmentAnalysis({ report, application, spatial }: { repo
           </TableViewport>
         </Disclosure>
       )}
+      </SpatialEquipmentAnalysis>
     </div>
   );
 }

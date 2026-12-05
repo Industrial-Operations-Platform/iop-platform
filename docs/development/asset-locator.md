@@ -396,13 +396,23 @@ integrity, dimensions and authorized delivery rules.
 
 [IOP-257](../planning/items/IOP-257-analysis-spatial-view.md) reuses the read-only
 Locator inside Data Analysis. In **Find equipment**, select up to 100 equipment
-codes in one exact Halle/Bereich and choose **Open analysis with 3D model**.
-An existing selection also offers **Show 3D analysis**. **Charts and model** keeps
-clickable equipment frequency/alarm-time charts beside the model; **Model only**
-gives the viewer more space. The ordinary statistics remain below, with the same
-filters and period. Family month/day inspection updates the heat measures too.
+codes in one exact Halle/Bereich and choose **Open analysis**. The default
+**Data only** view shows metrics, per-equipment frequency/alarm-time charts and
+supporting statistics without loading Locator. Selecting equipment in these charts
+opens its individual analysis within the current period. A single equipment item
+keeps its focused metrics and activity trend and supplies the initial model target.
 
-Selecting a chart bar or equipment row focuses its one registered placement.
+The **Analysis view** selector offers **Data only**, **Data and model** and
+**Model only**. The combined view gives the data pane priority beside the optional
+model; model-only hides the statistical dashboard. Reporting filters and family
+month/day controls remain available in each mode. Switching between combined and
+model-only retains the camera, selected equipment and heat measure. Secondary
+mapping coverage and its equipment table live under **Equipment location details**.
+Family month/day inspection updates the heat measures without showing old colors
+while the next period loads.
+
+In the combined view, selecting a chart bar or location-details row focuses its
+one registered placement.
 Multiple placements require an explicit choice. Model selection shows matching
 equipment measures; orbit/pan/zoom and component browsing remain available.
 The selected component uses the existing gold focus accent. The blue heat scale

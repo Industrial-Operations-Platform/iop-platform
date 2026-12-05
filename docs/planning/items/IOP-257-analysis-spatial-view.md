@@ -1,6 +1,7 @@
 # IOP-257 — Physical equipment context inside Data Analysis
 
-Status: Completed locally on 2026-12-05; publication approval pending.
+Status: Completed locally, including the owner's data-first presentation
+refinement on 2026-12-05; publication approval pending.
 Requested by the owner on 2026-12-05.
 
 ## Scope and acceptance
@@ -21,6 +22,12 @@ Requested by the owner on 2026-12-05.
   enforced. No registry/model writes are exposed in the analytical viewer.
 - [x] Verify use cases, API contracts/authorization, synchronized selection,
   deferred requests, English/German desktop/mobile layout and existing workflows.
+- [x] Open with data analysis as the primary view, retaining the individual
+  equipment charts without loading the model. Offer clear Data only, Data and
+  model and Model only modes covering the entire equipment presentation.
+- [x] Give the optional model secondary visual priority, reduce repeated initial
+  detail and preserve reporting context, individual drill-down and synchronized
+  focus while switching modes. Verify desktop/mobile presentation.
 
 Extends [IOP-256](IOP-256-saved-equipment-searches.md), reuses
 [IOP-206](IOP-206-3d-asset-locator.md) and
@@ -32,11 +39,12 @@ composition, scoped reads and explicit identity. Actual registration and surveyi
 remain owner inputs; software delivery does not depend on their completion.
 
 [Execution evidence](../completed/IOP-257-analysis-spatial-view-plan.md).
-API: 615 tests passed. Full web: 516 tests passed, followed by 61 focused tests
-including an additional missing-coverage scenario and a final three-test viewer
-check. All 12 final browser scenarios passed, including real WebGL, chart focus,
-period synchronization and 53-equipment saved-search regressions. Build,
-architecture/design/localization and generated-contract checks passed.
+[Presentation refinement](../completed/IOP-257-analysis-presentation-plan.md).
+The initial API baseline passed 615 tests. The presentation refinement passed the
+full web suite (520 tests), followed by focused layout/selection checks including
+four final presentation tests. Browser coverage passed for view modes, family
+analysis, individual equipment, quick access and 53-equipment saved searches.
+Build, architecture/design/localization and generated-contract checks passed.
 The new PostgreSQL integration scenario remains unexecuted because this machine
 has no Docker/PostgreSQL runtime. No actual sensor registration or private plant
 data was changed; physical placement still depends on the owner's explicit links.

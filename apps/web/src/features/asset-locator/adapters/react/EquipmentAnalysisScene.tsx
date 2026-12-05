@@ -88,7 +88,6 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
     {failure && <Alert>{t(failure)} <Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t('Retry')}</Button></Alert>}
     {result && <>
       <p role="status">{t('{0} of {1} selected equipment items have a saved placement.', [mapped, codes.length])}</p>
-      <p className="locator-muted">{t('Only explicit source mappings or exact analytical aliases are located. Register and link missing equipment in Asset Locator, then refresh here.')}</p>
       {focused && <div className="locator-analysis-selection" aria-live="polite">
         <h3>{focused.code}</h3><p>{stateLabel(focused)}</p>
         <DetailFacts items={[
@@ -116,7 +115,6 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           {t(metric === 'seconds' ? 'alarm minutes' : 'occurrences')}
           <span>{t('Gray: no selected analytical data. Gold: selected component.')}</span>
         </div>}
-        <p className="locator-muted">{t('Colors compare the selected equipment across all available scenes for this reporting period. Alarm time is accumulated, may overlap and is not downtime or live health.')}</p>
         <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
           selectedId={componentId} problemAssetIds={noProblems} heat={heat} compact onSelect={selectComponent}
           focusRequest={componentId ? { componentId, visit } : undefined} />
@@ -129,6 +127,9 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
         </Disclosure>
       </>}
       {!result.scenes.length && <p>{t('No physical placement is available for this selection yet. Statistics remain available in Data Analysis.')}</p>}
+      <Disclosure summary={t('Equipment location details')}>
+      <p className="locator-muted">{t('Only explicit source mappings or exact analytical aliases are located. Register and link missing equipment in Asset Locator, then refresh here.')}</p>
+      <p className="locator-muted">{t('Colors compare the selected equipment across all available scenes for this reporting period. Alarm time is accumulated, may overlap and is not downtime or live health.')}</p>
       <TableViewport><Table className="locator-analysis-equipment">
         <caption>{t('Selected equipment · physical coverage and measures')}</caption>
         <thead><tr><th scope="col" data-align="text">{t('Equipment code')}</th><th scope="col" data-align="text">{t('Location status')}</th>
@@ -142,6 +143,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
             <td data-align="number">{measure ? number(measure.seconds / 60) : t('Unavailable')}</td></tr>;
         })}</tbody>
       </Table></TableViewport>
+      </Disclosure>
     </>}
   </Panel>;
 }

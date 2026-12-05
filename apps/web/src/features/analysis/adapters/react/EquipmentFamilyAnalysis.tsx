@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../../../../localization/i18n";
 import { Alert, Button, CompactSelect, DateField, DetailFacts, Disclosure, FieldRow, MetricCard, MetricGrid,
   Panel, Table, TableText, TableViewport } from "../../../../design/components";
@@ -10,16 +10,18 @@ import { number } from "../echarts/charts";
 import { Plot } from "./Plot";
 import { EquipmentGroupSummary } from "./EquipmentGroupSummary";
 import type { EquipmentGrouping } from "../../domain/equipment-designation";
+import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer } from './SpatialEquipmentAnalysis';
 
 const measure = (value: number | null) => value === null ? t("Unavailable") : number(value);
 const share = (value: number | null) => value === null ? t("Unavailable") : `${number(value)}%`;
 const noSelection = () => {};
 
-export function EquipmentFamilyAnalysis({ report, application, onEquipment, renderSpatial }: {
+export function EquipmentFamilyAnalysis({ report, application, onEquipment, mode = 'data', renderLocation }: {
   report: Report;
   application: AnalysisWorkspace;
   onEquipment: (code: string, selection: ReportRequest) => void;
-  renderSpatial?: (report: Report) => ReactNode;
+  mode?: EquipmentAnalysisMode;
+  renderLocation?: EquipmentLocationRenderer;
 }) {
   const [focus, setFocus] = useState<FamilyFocus>({ kind: "all" });
   const [focused, setFocused] = useState<{ key: string; report: Report }>();
@@ -53,14 +55,11 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, rend
     return () => { live = false; };
   }, [application, report, key, retry]);
   return <div className="analysis-equipment-detail analysis-family-detail">
-    <Panel>
-      <h2>{t("Equipment family detail")}</h2>
-      <DetailFacts items={[
-        { label: t("Location"), value: `${report.selection.filters?.sector?.[0]} · ${report.selection.filters?.area?.[0]}` },
-        { label: t("Selected equipment"), value: number(report.selection.filters?.equipment?.length ?? 0) },
-        { label: t("Selected months"), value: months.join(", ") },
-      ]} />
-      <p>{t("Inspect the selected equipment together and compare each component's contribution to the location's recorded alarms.")}</p>
+    <Panel className="analysis-family-context">
+      <div className="analysis-family-context-heading">
+      <div><h2>{t("Equipment family detail")}</h2>
+        <p className="analysis-footnote">{report.selection.filters?.sector?.[0]} · {report.selection.filters?.area?.[0]} · {t('{0} selected equipment items', [report.selection.filters?.equipment?.length ?? 0])}</p>
+      </div>
       <FieldRow>
         <CompactSelect caption="Inspect period" value={focus.kind}
           choices={[{ id: "all", label: t("All selected months") },
@@ -77,12 +76,22 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, rend
           min={report.selection.from} max={new Date(Date.parse(report.selection.toExclusive) - 86400000).toISOString().slice(0, 10)}
           onChange={event => setFocus({ kind: "day", value: event.target.value })} />}
       </FieldRow>
+      </div>
+      <Disclosure summary={t('Analysis context')}>
+      <DetailFacts items={[
+        { label: t("Location"), value: `${report.selection.filters?.sector?.[0]} · ${report.selection.filters?.area?.[0]}` },
+        { label: t("Selected equipment"), value: number(report.selection.filters?.equipment?.length ?? 0) },
+        { label: t("Selected months"), value: months.join(", ") },
+      ]} />
+      <p>{t("Inspect the selected equipment together and compare each component's contribution to the location's recorded alarms.")}</p>
       <p className="analysis-footnote">{t("Alarm minutes are added across equipment and may overlap. They do not measure elapsed disruption or downtime for the zone.")}</p>
+      </Disclosure>
     </Panel>
-    {renderSpatial?.(snapshot ?? { ...report, dates: [], equipmentBreakdown: undefined })}
     {error && <Alert>{t(error)} <Button variant="secondary" onClick={() => { setFailed(undefined); setRetry(value => value + 1); }}>{t("Retry")}</Button></Alert>}
     {!snapshot && !error && <p role="status">{t("Loading family period…")}</p>}
-    {summary && snapshot && <>
+    <SpatialEquipmentAnalysis report={snapshot ?? { ...report, dates: [], equipmentBreakdown: undefined }} mode={mode} renderLocation={renderLocation}
+      onEquipment={code => { if (snapshot) onEquipment(code, snapshot.selection); }}
+      summary={summary && snapshot && <>
       <h2>{focus.kind === "all" ? t("Combined family totals") : t("Combined family totals · {0}", [focus.value])}</h2>
       <MetricGrid aria-label={t("Family totals")}>
         <MetricCard label="Total frequency" value={number(summary.frequency)}>
@@ -96,6 +105,8 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, rend
         <MetricCard label="Days with activity" value={summary.activeDays === null ? t("Unavailable") : `${number(summary.activeDays)} / ${number(summary.importedDays)}`} />
       </MetricGrid>
       <p className="analysis-footnote">{t("Daily averages include imported days without matching alarms. Missing dates are excluded.")}</p>
+      </>}>
+    {summary && snapshot && <>
       {!summary.importedDays && <Panel variant="empty"><h2>{t("No eligible imported days in this period")}</h2></Panel>}
       {snapshot.totals.records === 0 && <Panel variant="empty"><h2>{t("No matching records")}</h2><p>{t("Adjust the dates or dimension filters.")}</p></Panel>}
       {application.canInterpretEquipment && summary.members && <EquipmentGroupSummary members={summary.members} application={application}
@@ -159,5 +170,6 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment, rend
         </Table></TableViewport>
       </Disclosure>
     </>}
+    </SpatialEquipmentAnalysis>
   </div>;
 }

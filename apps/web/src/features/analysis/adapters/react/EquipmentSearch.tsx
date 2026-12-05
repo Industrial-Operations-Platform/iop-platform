@@ -8,12 +8,11 @@ import { EquipmentCodeCaption } from "./EquipmentDesignation";
 import { SavedEquipmentSearchPanel } from "./SavedEquipmentSearches";
 
 /** Draft lookup changes the current report only after the explicit open action. */
-export function EquipmentSearch({ application, months, currentEquipment = [], onSelect, onSelectModel, onClose }: {
+export function EquipmentSearch({ application, months, currentEquipment = [], onSelect, onClose }: {
   application: AnalysisWorkspace;
   months: string[];
   currentEquipment?: EquipmentChoice[];
   onSelect: (equipment: EquipmentChoice[], mode?: EquipmentSearchMode) => void;
-  onSelectModel?: (equipment: EquipmentChoice[], mode: EquipmentSearchMode) => void;
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
@@ -148,8 +147,6 @@ export function EquipmentSearch({ application, months, currentEquipment = [], on
       <p className="analysis-footnote">{t("Select up to 100 equipment items in one location. Selections stay marked when you change the search.")}</p>
       <Actions>
         <Button disabled={!selected.length || placePending} onClick={() => mode === 'add' ? onSelect(selected, mode) : onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
-        {onSelectModel && <Button variant="secondary" disabled={!selected.length || placePending}
-          onClick={() => onSelectModel(selected, mode)}>{t('Open analysis with 3D model')}</Button>}
         <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => { setSelected([]); setMode('new'); }}>{t("Clear equipment selection")}</Button>
       </Actions>
     </Dialog>

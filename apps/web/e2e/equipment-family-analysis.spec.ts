@@ -51,7 +51,7 @@ for (const scenario of [
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await expect(table.getByRole("row", { name: /=ZONE-M1/ }).locator("td")).toHaveText(["4", "20", "40%", "100%", "5"]);
   await expect(table.getByRole("row", { name: /=ZONE-IDLE/ }).locator("td").first()).toHaveText("0");
-  await expect(detail.locator(".analysis-plot svg")).toBeVisible();
+  await expect(detail.locator(".analysis-equipment-insights .analysis-plot svg")).toBeVisible();
   if (scenario.width <= 375) {
     expect(await table.evaluate(element => element.parentElement!.scrollWidth > element.parentElement!.clientWidth)).toBe(true);
     expect((await table.getByRole("columnheader", { name: translate("Equipment code"), exact: true }).boundingBox())!.width).toBeGreaterThan(85);

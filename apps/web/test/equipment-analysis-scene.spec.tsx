@@ -21,6 +21,7 @@ function View({ app }: { app: LocatorApplication }) {
 }
 test('one placement focuses directly, multiple placements require a choice, and picking the model retains the chosen placement', async () => {
   const { app, gateway } = harness(); render(<View app={app} />);
+  fireEvent.click(await screen.findByText('Equipment location details'));
   const table = await screen.findByRole('table', { name: 'Selected equipment · physical coverage and measures' });
   expect(table).toHaveTextContent('Not linked');
   fireEvent.click(within(table).getByRole('button', { name: '=ZONE-S1' }));
@@ -66,10 +67,12 @@ test('unregistered selections keep their statistics and missing analytical cover
   gateway.locateEquipment.mockResolvedValue({ scenes: [], referenceDimensions: [], equipment: input.codes.map(code => ({ code, state: 'unmapped', assetId: '', placements: [] })) });
   const view = render(<EquipmentAnalysisScene application={app} {...input} focusedCode="" onFocus={() => {}} />);
   await screen.findByText('No physical placement is available for this selection yet. Statistics remain available in Data Analysis.');
+  fireEvent.click(screen.getByText('Equipment location details'));
   expect(screen.getByRole('table')).toHaveTextContent('20');
   gateway.locateEquipment.mockResolvedValue(equipmentLocations());
   fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
   await screen.findByTestId('viewport');
+  fireEvent.click(screen.getByText('Equipment location details'));
   view.rerender(<EquipmentAnalysisScene application={app} {...input} measures={[]} focusedCode="" onFocus={() => {}} />);
   expect(jest.mocked(SceneViewport).mock.calls.at(-1)![0].heat?.values.size).toBe(0);
   expect(screen.queryByRole('note', { name: 'Analytical heat scale' })).toBeNull();
