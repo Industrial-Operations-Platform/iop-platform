@@ -986,6 +986,37 @@
         ]
       }
     },
+    "/api/v1/locator/locate-equipment": {
+      "post": {
+        "operationId": "LocatorController_locateEquipment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocatorEquipmentRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatorEquipmentResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asset Locator"
+        ]
+      }
+    },
     "/api/v1/locator/model-preview": {
       "post": {
         "operationId": "LocatorController_modelPreview",
@@ -7218,6 +7249,98 @@
         },
         "required": [
           "assetId"
+        ]
+      },
+      "LocatorEquipmentRequestDto": {
+        "type": "object",
+        "properties": {
+          "sector": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "codes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 100,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        },
+        "required": [
+          "sector",
+          "area",
+          "codes"
+        ]
+      },
+      "LocatorEquipmentLinkDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "mapped",
+              "unmapped",
+              "ambiguous",
+              "pending",
+              "rejected"
+            ]
+          },
+          "assetId": {
+            "type": "string"
+          },
+          "placements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorPlacementDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "state",
+          "assetId",
+          "placements"
+        ]
+      },
+      "LocatorEquipmentResultDto": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorEquipmentLinkDto"
+            }
+          },
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorSceneDto"
+            }
+          },
+          "referenceDimensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorReferenceDimensionsDto"
+            }
+          }
+        },
+        "required": [
+          "equipment",
+          "scenes",
+          "referenceDimensions"
         ]
       },
       "LocatorModelPreviewDto": {

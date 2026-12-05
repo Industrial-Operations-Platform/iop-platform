@@ -4,6 +4,7 @@ import {composeLocator} from '../modules/asset-locator/adapters/composition';
 import {locatorAsset,locatorAssets} from '../modules/assets/adapters/postgres/locator-read';
 import {locatorEvidenceAssets} from '../modules/assets/adapters/postgres/locator-evidence-assets';
 import {assetClassificationSources} from '../modules/assets/adapters/postgres/classification-sources';
+import {equipmentIdentities} from '../modules/assets/adapters/postgres/equipment-identities';
 import {equipmentMessageEvidence} from '../modules/oip/adapters/postgres/equipment-message-evidence';
 import type {ClassificationEvidenceSource, ClassificationSourceEvidence} from '../modules/asset-locator/application/classification-evidence';
 import {locatorHandoverProblems} from '../modules/shift-handover/adapters/postgres/locator-problems';
@@ -40,6 +41,12 @@ export function composePlatformLocator(pool:Pool,scope:{organizationId:string;si
     allowed,profile:(tx,actor)=>sitePersonProfile(tx,scope.organizationId,scope.siteId,actor),
     asset:async(tx,id)=>{await requireAssets(tx);return locatorAsset(tx,id);},
     assets:async(tx,search)=>{await requireAssets(tx);return locatorAssets(tx,search);},
+    equipment:async(tx,input)=>{
+      await requireAssets(tx);
+      if(!await allowed(tx,tx.context.userId,'analytics.read'))throw new SiteAccessDeniedError();
+      if(!scope.sourceId)throw new LocatorError('locator_reference_unavailable');
+      return equipmentIdentities(tx,scope.sourceId,input);
+    },
     problems:async(tx,ids)=>{
       const result:Problems={items:[],coverage:[]};
       // Identity/alias context is an Assets-owned read; it grants no source evidence.

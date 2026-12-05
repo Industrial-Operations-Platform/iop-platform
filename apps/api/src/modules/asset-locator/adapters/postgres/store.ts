@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import { runSiteOperation, SiteAccessDeniedError, type SiteTransaction } from '../../../../persistence/site-operation';
 import { LocatorError, locatorLimits, type Scene, type Revision, type Asset, type Problems } from '../../domain/locator';
 import type { Store, Transaction } from '../../application/locator';
+import type { EquipmentLink, EquipmentLocationRequest } from '../../application/equipment-location';
 export interface LocatorLookups {
   audit?: SiteMaterialAudit;
   allowed(tx: SiteTransaction, actor: string, permission: string): Promise<boolean>;
@@ -10,6 +11,7 @@ export interface LocatorLookups {
   asset(tx: SiteTransaction, id: string): Promise<Asset | null>;
   assets(tx: SiteTransaction, search: string): Promise<Asset[]>;
   problems(tx: SiteTransaction, ids: string[]): Promise<Problems>;
+  equipment?(tx: SiteTransaction, input: EquipmentLocationRequest): Promise<EquipmentLink[]>;
 }
 export class PgLocator implements Store {
   constructor(private readonly pool: Pool, private readonly scope: {
@@ -61,4 +63,8 @@ class PgLocatorTransaction implements Transaction {
   asset(id: string) { return this.lookups.asset(this.tx, id); }
   assets(search: string) { return this.lookups.assets(this.tx, search); }
   problems(ids: string[]) { return this.lookups.problems(this.tx, ids); }
+  equipment(input: EquipmentLocationRequest) {
+    if (!this.lookups.equipment) throw new LocatorError('locator_reference_unavailable');
+    return this.lookups.equipment(this.tx, input);
+  }
 }
