@@ -1,0 +1,147 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Actions, Alert, Button, CompactSelect, DetailFacts, Disclosure, Panel, RefreshButton,
+  Table, TableText, TableViewport } from '../../../../design/components';
+import { locale, t } from '../../../../localization/i18n';
+import type { LocatorApplication } from '../../application/locator';
+import { equipmentHeat } from '../../application/equipment-heat';
+import type { EquipmentLocations, EquipmentMeasure } from '../../domain/models';
+import { SceneViewport } from './SceneViewport';
+import './locator.css';
+
+const noProblems = new Set<string>();
+const number = (value: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(value);
+const placementKey = (sceneId: string, componentId: string) => JSON.stringify([sceneId, componentId]);
+const stateLabel = (item: EquipmentLocations['equipment'][number]) => item.state === 'mapped'
+  ? item.placements.length ? t('Located') : t('No saved placement')
+  : item.state === 'ambiguous' ? t('Ambiguous identity') : item.state === 'pending' ? t('Mapping pending')
+    : item.state === 'rejected' ? t('Mapping rejected') : t('Not linked');
+
+export function EquipmentAnalysisScene({ application, sector, area, codes, measures, focusedCode, focusVisit = 0, onFocus }: {
+  application: LocatorApplication; sector: string; area: string; codes: string[];
+  measures: EquipmentMeasure[];
+  focusedCode: string; focusVisit?: number; onFocus: (code: string) => void;
+}) {
+  const key = JSON.stringify([sector, area, codes]);
+  const [loaded, setLoaded] = useState<{ key: string; value: EquipmentLocations }>();
+  const [failed, setFailed] = useState<{ key: string; message: string }>();
+  const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false);
+  const [sceneId, setSceneId] = useState(''), [componentId, setComponentId] = useState('');
+  const [placement, setPlacement] = useState(''), [visit, setVisit] = useState(0);
+  const [metric, setMetric] = useState<'frequency' | 'seconds'>('frequency');
+  const modelSelection = useRef<{ code: string; sceneId: string; componentId: string } | undefined>(undefined);
+  const result = loaded?.key === key ? loaded.value : undefined;
+  const failure = failed?.key === key ? failed.message : undefined;
+  const focused = result?.equipment.find(item => item.code === focusedCode);
+  const scene = result?.scenes.find(value => value.id === sceneId) ?? result?.scenes[0];
+  const measureKey = JSON.stringify(measures);
+  const heat = useMemo(() => {
+    if (!result || !scene) return undefined;
+    const all = equipmentHeat(result, measures, metric);
+    return { maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
+      const value = all.values.get(placementKey(scene.id, component.id));
+      return value === undefined ? [] : [[component.id, value] as const];
+    })) };
+  }, [result, scene, measureKey, metric]);
+  useEffect(() => {
+    let live = true;
+    setBusy(true); setLoaded(undefined); setFailed(undefined); setPlacement(''); setComponentId('');
+    void application.locateEquipment({ sector, area, codes }).then(value => {
+      if (live) setLoaded({ key, value });
+    }).catch(error => {
+      if (live) setFailed({ key, message: error instanceof Error ? error.message : 'Equipment location is unavailable.' });
+    }).finally(() => { if (live) setBusy(false); });
+    return () => { live = false; };
+  }, [application, key, refresh]);
+  const choosePlacement = (choice: string) => {
+    const target = focused?.placements.find(value => placementKey(value.sceneId, value.componentId) === choice);
+    if (!target) return;
+    setPlacement(choice); setSceneId(target.sceneId); setComponentId(target.componentId); setVisit(value => value + 1);
+  };
+  useEffect(() => {
+    const manual = modelSelection.current;
+    modelSelection.current = undefined;
+    if (manual && manual.code === focusedCode && result?.scenes.some(value => value.id === manual.sceneId)) {
+      setPlacement(placementKey(manual.sceneId, manual.componentId)); setSceneId(manual.sceneId); setComponentId(manual.componentId);
+      setVisit(value => value + 1); return;
+    }
+    setPlacement(''); setComponentId('');
+    if (focused?.placements.length === 1) choosePlacement(placementKey(focused.placements[0].sceneId, focused.placements[0].componentId));
+  }, [result, focusedCode, focusVisit]);
+  const selectComponent = (id: string) => {
+    setComponentId(id);
+    const linked = result?.equipment.filter(item => item.placements.some(value => value.sceneId === scene?.id && value.componentId === id));
+    if (scene) {
+      const code = linked?.[0]?.code ?? '';
+      modelSelection.current = { code, sceneId: scene.id, componentId: id };
+      onFocus(code);
+    }
+  };
+  const focusedMeasure = measures.find(value => value.code === focusedCode);
+  const selectedComponent = scene?.content.components.find(value => value.id === componentId);
+  const mapped = result?.equipment.filter(item => item.placements.length).length ?? 0;
+  return <Panel className="locator-analysis-panel">
+    <div className="locator-toolbar"><h2>{t('3D analysis model')}</h2>
+      <RefreshButton label="Refresh equipment locations" busy={busy} onClick={() => setRefresh(value => value + 1)} />
+    </div>
+    <p>{sector} · {area}</p>
+    {busy && <p role="status">{t('Loading equipment locations…')}</p>}
+    {failure && <Alert>{t(failure)} <Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t('Retry')}</Button></Alert>}
+    {result && <>
+      <p role="status">{t('{0} of {1} selected equipment items have a saved placement.', [mapped, codes.length])}</p>
+      <p className="locator-muted">{t('Only explicit source mappings or exact analytical aliases are located. Register and link missing equipment in Asset Locator, then refresh here.')}</p>
+      {focused && <div className="locator-analysis-selection" aria-live="polite">
+        <h3>{focused.code}</h3><p>{stateLabel(focused)}</p>
+        <DetailFacts items={[
+          { label: t('Frequency'), value: focusedMeasure ? number(focusedMeasure.frequency) : t('Unavailable') },
+          { label: t('Accumulated alarm minutes'), value: focusedMeasure ? number(focusedMeasure.seconds / 60) : t('Unavailable') },
+        ]} />
+        {focused.placements.length > 1 && <CompactSelect caption="Placement" label="Equipment placement" value={placement}
+          choices={[{ id: '', label: t('Choose an explicit placement') }, ...focused.placements.map(value => ({
+            id: placementKey(value.sceneId, value.componentId), label: `${value.sceneName} · ${value.label} (${t(value.verification === 'surveyed' ? 'Surveyed' : 'Provisional')})`,
+          }))]} onChange={choosePlacement} />}
+      </div>}
+      {!!result.scenes.length && scene && <>
+        <Actions>
+          <CompactSelect caption="3D" label="Analysis scene" value={scene.id}
+            choices={result.scenes.map(value => ({ id: value.id, label: value.content.name }))}
+            onChange={id => { setSceneId(id); setComponentId(''); setPlacement(''); }} />
+          <CompactSelect caption="Heat measure" value={metric}
+            choices={[{ id: 'frequency', label: t('Frequency') }, { id: 'seconds', label: t('Accumulated alarm minutes') }]}
+            onChange={value => setMetric(value as typeof metric)} />
+        </Actions>
+        {!measures.length && <p>{t('Complete equipment totals are unavailable for this period. The model has no analytical colors.')}</p>}
+        {heat && measures.length > 0 && <div className="locator-heat-legend" role="note" aria-label={t('Analytical heat scale')}>
+          <span className="locator-heat-low" aria-hidden="true" />0
+          <span className="locator-heat-high" aria-hidden="true" />{number(metric === 'seconds' ? heat.maximum / 60 : heat.maximum)}{' '}
+          {t(metric === 'seconds' ? 'alarm minutes' : 'occurrences')}
+          <span>{t('Gray: no selected analytical data. Gold: selected component.')}</span>
+        </div>}
+        <p className="locator-muted">{t('Colors compare the selected equipment across all available scenes for this reporting period. Alarm time is accumulated, may overlap and is not downtime or live health.')}</p>
+        <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
+          selectedId={componentId} problemAssetIds={noProblems} heat={heat} compact onSelect={selectComponent}
+          focusRequest={componentId ? { componentId, visit } : undefined} />
+        <Disclosure summary={t('Browse model components')}>
+          <CompactSelect caption="Model component" value={componentId}
+            choices={[{ id: '', label: t('Select a component') }, ...scene.content.components.map(value => ({ id: value.id, label: value.label }))]}
+            onChange={selectComponent} />
+          {selectedComponent && <p>{selectedComponent.label} · {t(selectedComponent.verification === 'surveyed' ? 'Surveyed' : 'Provisional')}
+            {!result.equipment.some(item => item.placements.some(value => value.sceneId === scene.id && value.componentId === componentId)) && <> · {t('No selected analytical equipment is linked to this component.')}</>}</p>}
+        </Disclosure>
+      </>}
+      {!result.scenes.length && <p>{t('No physical placement is available for this selection yet. Statistics remain available in Data Analysis.')}</p>}
+      <TableViewport><Table className="locator-analysis-equipment">
+        <caption>{t('Selected equipment · physical coverage and measures')}</caption>
+        <thead><tr><th scope="col" data-align="text">{t('Equipment code')}</th><th scope="col" data-align="text">{t('Location status')}</th>
+          <th scope="col" data-align="number">{t('Frequency')}</th><th scope="col" data-align="number">{t('Alarm minutes')}</th></tr></thead>
+        <tbody>{codes.map(code => {
+          const item = result.equipment.find(value => value.code === code), measure = measures.find(value => value.code === code);
+          return <tr key={code} data-selected={code === focusedCode}><th scope="row" data-align="text">
+            <Button variant="text" aria-pressed={code === focusedCode} onClick={() => onFocus(code)}><TableText>{code}</TableText></Button></th>
+            <td data-align="text">{item ? stateLabel(item) : t('Unavailable')}</td>
+            <td data-align="number">{measure ? number(measure.frequency) : t('Unavailable')}</td>
+            <td data-align="number">{measure ? number(measure.seconds / 60) : t('Unavailable')}</td></tr>;
+        })}</tbody>
+      </Table></TableViewport>
+    </>}
+  </Panel>;
+}

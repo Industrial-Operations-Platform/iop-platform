@@ -382,6 +382,12 @@
 .iop-ui .analysis-number-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; max-width: 40rem; margin-top: 12px; }
 .iop-ui .analysis-number-filters .iop-field { min-width: 0; }
 .analysis-equipment-mode { margin: 12px 0; }
+.analysis-spatial { display: grid; gap: var(--iop-sectionGap); min-width: 0; }
+.analysis-spatial-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--iop-sectionGap); align-items: start; }
+.analysis-spatial-layout[data-view="model"] { grid-template-columns: minmax(0, 1fr); }
+.analysis-spatial-charts { display: grid; gap: var(--iop-sectionGap); min-width: 0; }
+.analysis-spatial-model { min-width: 0; }
+@media (max-width: 1100px) { .analysis-spatial-layout { grid-template-columns: minmax(0, 1fr); } .analysis-spatial-model { grid-row: 1; } }
 @media (min-width: 1600px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .iop-ui .analysis-dimension-filters { grid-template-columns: minmax(0, 1fr); } }

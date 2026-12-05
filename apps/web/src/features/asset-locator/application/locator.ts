@@ -3,7 +3,9 @@ import { isRollerKind } from '../domain/models';
 import { withTemplateDimensions } from './template-dimensions';
 import type { MetricScale } from '../domain/measurements';
 import type { TemplateDefaults } from '../domain/models';
+import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
 export interface Gateway {
+  locateEquipment?(input: EquipmentLocationRequest): Promise<EquipmentLocations>;
   uploadReference?(input: { name: string; group: string; bytes: Uint8Array }): Promise<Reference>;
   context(): Promise<Context>;
   query(input: {
@@ -44,6 +46,10 @@ export class LocatorApplication {
   bootstrap() { return this.gateway.bootstrap(); }
   classification(assetId: string) { return this.gateway.classification(assetId); }
   locate(assetId: string) { return this.gateway.locate(assetId); }
+  locateEquipment(input: EquipmentLocationRequest) {
+    if (!this.gateway.locateEquipment) return Promise.reject(new Error('Equipment location is unavailable.'));
+    return this.gateway.locateEquipment(input);
+  }
   modelPreview() { return this.gateway.modelPreview(); }
   applyModel(id: string, expectedRevision: number) { return this.gateway.applyModel({ id, expectedRevision }); }
   component(kind: ComponentKind, catalog: Context['componentCatalog'], at?: {

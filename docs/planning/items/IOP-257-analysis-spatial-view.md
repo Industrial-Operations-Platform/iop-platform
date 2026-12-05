@@ -1,24 +1,25 @@
 # IOP-257 — Physical equipment context inside Data Analysis
 
-Status: In progress. Requested by the owner on 2026-12-05.
+Status: Completed locally on 2026-12-05; publication approval pending.
+Requested by the owner on 2026-12-05.
 
 ## Scope and acceptance
 
-- [ ] Find equipment offers an integrated 3D analysis for selected components in
+- [x] Find equipment offers an integrated 3D analysis for selected components in
   one exact Halle/Bereich. Statistics, reporting dates and filters remain in Data
   Analysis while the user navigates the model manually or selects equipment.
-- [ ] Equipment charts and the model share a selection: selecting a chart item
+- [x] Equipment charts and the model share a selection: selecting a chart item
   focuses its explicit physical placement; selecting a mapped model component
   shows its analytical measures. Multiple scenes/placements remain explicit choices.
-- [ ] The model offers frequency and accumulated alarm-time heat overlays with a
+- [x] The model offers frequency and accumulated alarm-time heat overlays with a
   labelled scale and per-equipment values from the complete filtered report.
   Missing imports, unresolved identity and missing placement are not zero activity.
-- [ ] Exact registered analytical aliases or reviewed source mappings connect the
+- [x] Exact registered analytical aliases or reviewed source mappings connect the
   selected equipment to Locator placements. No physical identity, location, live
   health or downtime is inferred. Refresh discovers subsequently registered links.
-- [ ] Current Locator, Assets and Analytics read permissions remain independently
+- [x] Current Locator, Assets and Analytics read permissions remain independently
   enforced. No registry/model writes are exposed in the analytical viewer.
-- [ ] Verify use cases, API contracts/authorization, synchronized selection,
+- [x] Verify use cases, API contracts/authorization, synchronized selection,
   deferred requests, English/German desktop/mobile layout and existing workflows.
 
 Extends [IOP-256](IOP-256-saved-equipment-searches.md), reuses
@@ -30,4 +31,12 @@ Extends [IOP-256](IOP-256-saved-equipment-searches.md), reuses
 composition, scoped reads and explicit identity. Actual registration and surveying
 remain owner inputs; software delivery does not depend on their completion.
 
-[Execution plan](../active/IOP-257-analysis-spatial-view-plan.md).
+[Execution evidence](../completed/IOP-257-analysis-spatial-view-plan.md).
+API: 615 tests passed. Full web: 516 tests passed, followed by 61 focused tests
+including an additional missing-coverage scenario and a final three-test viewer
+check. All 12 final browser scenarios passed, including real WebGL, chart focus,
+period synchronization and 53-equipment saved-search regressions. Build,
+architecture/design/localization and generated-contract checks passed.
+The new PostgreSQL integration scenario remains unexecuted because this machine
+has no Docker/PostgreSQL runtime. No actual sensor registration or private plant
+data was changed; physical placement still depends on the owner's explicit links.

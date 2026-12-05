@@ -9,13 +9,14 @@ import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 
-export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
+export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
   compact?: boolean;
   scene: Scene;
   reference?: ReferenceDimensions;
   selectedId: string;
   selectedIds?: readonly string[];
   problemAssetIds: Set<string>;
+  heat?: { values: ReadonlyMap<string, number>; maximum: number };
   onSelect: (id: string, additive?: boolean) => void;
   onPlace?: (point: { x: number; y: number }) => void;
   showGuide?: boolean;
@@ -46,7 +47,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
       view = createSceneRenderer(host, {
         scene, aspect: reference ? reference.width / reference.height : 1.65,
         referenceUrl: showGuide && reference ? referenceUrl(reference.id) : undefined,
-        palette: resolved === 'dark' ? darkIdentity : identity, selectedId: typeof selection.current === 'string' ? selection.current : '', selectedIds: typeof selection.current === 'string' ? undefined : selection.current, showBase, problemAssetIds, cameraState: camera.current,
+        palette: resolved === 'dark' ? darkIdentity : identity, selectedId: typeof selection.current === 'string' ? selection.current : '', selectedIds: typeof selection.current === 'string' ? undefined : selection.current, showBase, problemAssetIds, heat, cameraState: camera.current,
         onCameraChange: value => { if (active) { camera.current = value; cameraChanged.current?.(value); } },
         onSelect: (id, additive) => select.current(id, additive), onPlace: point => place.current?.(point),
         onReferenceError: () => { if (active) setImageError(true); },
@@ -66,7 +67,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
       if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); }
       renderer.current = null;
     };
-  }, [scene, reference, problemAssetIds, resolved, showGuide, showBase]);
+  }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase]);
   useEffect(() => { renderer.current?.select(selectedIds ?? selectedId); }, [selectedId, selectedIds]);
   useEffect(() => { if (renderer.current) applyFocus(renderer.current); }, [scene.id, focusRequest?.componentId, focusRequest?.visit]);
   const bottom = () => { renderer.current?.bottom(); setShowBase(false); };

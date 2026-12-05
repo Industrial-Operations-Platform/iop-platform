@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { t } from "../../../../localization/i18n";
 import { Alert, Button, CompactSelect, DateField, DetailFacts, Disclosure, FieldRow, MetricCard, MetricGrid,
   Panel, Table, TableText, TableViewport } from "../../../../design/components";
@@ -15,10 +15,11 @@ const measure = (value: number | null) => value === null ? t("Unavailable") : nu
 const share = (value: number | null) => value === null ? t("Unavailable") : `${number(value)}%`;
 const noSelection = () => {};
 
-export function EquipmentFamilyAnalysis({ report, application, onEquipment }: {
+export function EquipmentFamilyAnalysis({ report, application, onEquipment, renderSpatial }: {
   report: Report;
   application: AnalysisWorkspace;
   onEquipment: (code: string, selection: ReportRequest) => void;
+  renderSpatial?: (report: Report) => ReactNode;
 }) {
   const [focus, setFocus] = useState<FamilyFocus>({ kind: "all" });
   const [focused, setFocused] = useState<{ key: string; report: Report }>();
@@ -78,6 +79,7 @@ export function EquipmentFamilyAnalysis({ report, application, onEquipment }: {
       </FieldRow>
       <p className="analysis-footnote">{t("Alarm minutes are added across equipment and may overlap. They do not measure elapsed disruption or downtime for the zone.")}</p>
     </Panel>
+    {renderSpatial?.(snapshot ?? { ...report, dates: [], equipmentBreakdown: undefined })}
     {error && <Alert>{t(error)} <Button variant="secondary" onClick={() => { setFailed(undefined); setRetry(value => value + 1); }}>{t("Retry")}</Button></Alert>}
     {!snapshot && !error && <p role="status">{t("Loading family period…")}</p>}
     {summary && snapshot && <>

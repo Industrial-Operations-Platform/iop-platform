@@ -10,6 +10,7 @@ import { EquipmentFamilyAnalysis } from "./EquipmentFamilyAnalysis";
 import { selectedEquipmentFamily } from "../../domain/equipment-family";
 import { FocusedErrorAnalysis } from "./FocusedErrorAnalysis";
 import { EquipmentSearch } from "./EquipmentSearch";
+import { SpatialEquipmentAnalysis, type EquipmentLocationRenderer } from './SpatialEquipmentAnalysis';
 import { selectedEquipment } from "../../domain/single-equipment";
 import { hasFewErrors } from "../../domain/error-analysis";
 import { labels } from "./labels";
@@ -63,11 +64,13 @@ export function ReportWorkspace({
   context,
   administration,
   initialAdministrationTool = "imports",
+  renderLocation,
 }: {
   application: AnalysisWorkspace;
   context: DemoContext;
   administration: boolean;
   initialAdministrationTool?: "imports" | "files" | "preparation" | "kpis";
+  renderLocation?: EquipmentLocationRenderer;
 }) {
   const remembered = administration ? undefined : application.lastView;
   const [selection, setSelection] = useState<ReportRequest | null>(remembered?.selection ?? null),
@@ -81,6 +84,7 @@ export function ReportWorkspace({
     [template, setTemplate] = useState(remembered?.template ?? 0),
     [fileView, setFileView] = useState(initialAdministrationTool === "files");
   const [equipmentSearch, setEquipmentSearch] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
   const refreshHistory = () => {
     application.invalidateReports();
     setReport(null);
@@ -195,6 +199,8 @@ export function ReportWorkspace({
             {!administration && <Button variant="secondary" disabled={!selection}
               aria-haspopup="dialog" aria-expanded={equipmentSearch}
               onClick={() => setEquipmentSearch(true)}>{t("Find equipment")}</Button>}
+            {!administration && renderLocation && selection && equipmentChoicesFromSelection(selection).length > 0 &&
+              <Button variant="secondary" aria-pressed={modelOpen} onClick={() => setModelOpen(value => !value)}>{t(modelOpen ? 'Hide 3D analysis' : 'Show 3D analysis')}</Button>}
             {administration && (
               <Button
                 aria-pressed={!fileView}
@@ -224,6 +230,10 @@ export function ReportWorkspace({
         application={application} months={selection.months ?? [selection.from.slice(0, 7)]}
         currentEquipment={equipmentChoicesFromSelection(selection)}
         onClose={() => setEquipmentSearch(false)}
+        onSelectModel={renderLocation ? (equipment, mode) => {
+          setEquipmentSearch(false); setModelOpen(true); setTemplate(5);
+          setSelection(equipmentAnalysisSelection(selection, equipment, months, mode));
+        } : undefined}
         onSelect={(equipment, mode) => {
           setEquipmentSearch(false);
           setTemplate(5);
@@ -297,9 +307,12 @@ export function ReportWorkspace({
                     onArea={(area) => drill("area", area)}
                   />
                 )}
-                {singleEquipment && <SingleEquipmentAnalysis report={report} application={application} />}
+                {singleEquipment && <SingleEquipmentAnalysis report={report} application={application}
+                  spatial={modelOpen && renderLocation ? <SpatialEquipmentAnalysis report={report} renderLocation={renderLocation} /> : undefined} />}
                 {equipmentFamily && <EquipmentFamilyAnalysis key={JSON.stringify(report.selection)} report={report} application={application}
+                  renderSpatial={modelOpen && renderLocation ? snapshot => <SpatialEquipmentAnalysis report={snapshot} renderLocation={renderLocation} /> : undefined}
                   onEquipment={(code, period) => setSelection(filterGroup(period, "equipment", code))} />}
+                {!singleEquipment && !equipmentFamily && modelOpen && renderLocation && <SpatialEquipmentAnalysis report={report} renderLocation={renderLocation} />}
                 {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}
                 {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors && (
                   <p className="analysis-footnote">

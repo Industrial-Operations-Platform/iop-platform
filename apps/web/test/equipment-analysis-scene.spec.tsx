@@ -1,0 +1,77 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
+import { EquipmentAnalysisScene } from '../src/features/asset-locator/adapters/react/EquipmentAnalysisScene';
+import { SceneViewport } from '../src/features/asset-locator/adapters/react/SceneViewport';
+import { LocatorApplication, type Gateway } from '../src/features/asset-locator/application/locator';
+import { equipmentLocations } from './fixtures/equipment-location';
+import type { EquipmentLocations } from '../src/features/asset-locator/domain/models';
+
+jest.mock('../src/features/asset-locator/adapters/react/SceneViewport', () => ({ SceneViewport: jest.fn(({ selectedId, onSelect }) =>
+  <div data-testid="viewport" data-selected={selectedId}><button onClick={() => onSelect('Motor M1')}>Pick model motor</button></div>) }));
+const measures = [{ code: '=ZONE-S1', frequency: 6, seconds: 0 }, { code: '=ZONE-M1', frequency: 4, seconds: 1200 }, { code: '=ZONE-IDLE', frequency: 0, seconds: 0 }];
+const input = { sector: 'Hall A', area: 'Area A', codes: measures.map(value => value.code), measures };
+function harness() {
+  const gateway = { locateEquipment: jest.fn(async () => equipmentLocations()) };
+  return { gateway, app: new LocatorApplication(gateway as unknown as Gateway, () => 'unused') };
+}
+function View({ app }: { app: LocatorApplication }) {
+  const [focused, setFocused] = useState({ code: '', visit: 0 });
+  return <EquipmentAnalysisScene application={app} {...input} focusedCode={focused.code} focusVisit={focused.visit}
+    onFocus={code => setFocused(current => ({ code, visit: current.visit + 1 }))} />;
+}
+test('one placement focuses directly, multiple placements require a choice, and picking the model retains the chosen placement', async () => {
+  const { app, gateway } = harness(); render(<View app={app} />);
+  const table = await screen.findByRole('table', { name: 'Selected equipment · physical coverage and measures' });
+  expect(table).toHaveTextContent('Not linked');
+  fireEvent.click(within(table).getByRole('button', { name: '=ZONE-S1' }));
+  await waitFor(() => expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', 'Sensor S1'));
+  const latest = () => jest.mocked(SceneViewport).mock.calls.at(-1)![0];
+  expect(latest().heat!.values.get('Sensor S1')).toBe(6);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Heat measure' }), { target: { value: 'seconds' } });
+  expect(latest().heat!.values.get('Motor M1')).toBe(1200);
+  expect(latest().heat!.values.has('Idle sensor')).toBe(false);
+  fireEvent.click(within(table).getByRole('button', { name: '=ZONE-M1' }));
+  expect(screen.getByRole('combobox', { name: 'Equipment placement' })).toHaveValue('');
+  expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', '');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Equipment placement' }), { target: { value: JSON.stringify(['second-model', 'Motor M1']) } });
+  expect(latest().scene.id).toBe('second-model'); expect(latest().focusRequest?.componentId).toBe('Motor M1');
+  fireEvent.click(screen.getByRole('button', { name: 'Pick model motor' }));
+  await waitFor(() => expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', 'Motor M1'));
+  expect(latest().scene.id).toBe('second-model');
+  fireEvent.click(within(table).getByRole('button', { name: '=ZONE-IDLE' }));
+  expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', '');
+  expect(gateway.locateEquipment).toHaveBeenCalledTimes(1);
+});
+test('refresh discovers new registrations; failed/replaced late requests cannot repaint another scope', async () => {
+  const { app, gateway } = harness();
+  const view = render(<View app={app} />);
+  await screen.findByText('2 of 3 selected equipment items have a saved placement.');
+  gateway.locateEquipment.mockResolvedValue(equipmentLocations(true));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
+  await screen.findByText('3 of 3 selected equipment items have a saved placement.');
+  let finish!: (value: EquipmentLocations) => void;
+  gateway.locateEquipment.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
+  view.rerender(<EquipmentAnalysisScene application={app} {...input} area="Other area" focusedCode="" onFocus={() => {}} />);
+  await screen.findByText('3 of 3 selected equipment items have a saved placement.');
+  await act(async () => finish(equipmentLocations()));
+  expect(screen.queryByText('2 of 3 selected equipment items have a saved placement.')).toBeNull();
+  gateway.locateEquipment.mockRejectedValueOnce(new Error('Current access denied'));
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
+  await screen.findByRole('alert'); expect(screen.queryByRole('table')).toBeNull();
+});
+
+test('unregistered selections keep their statistics and missing analytical coverage renders neutral instead of zeros', async () => {
+  const { app, gateway } = harness();
+  gateway.locateEquipment.mockResolvedValue({ scenes: [], referenceDimensions: [], equipment: input.codes.map(code => ({ code, state: 'unmapped', assetId: '', placements: [] })) });
+  const view = render(<EquipmentAnalysisScene application={app} {...input} focusedCode="" onFocus={() => {}} />);
+  await screen.findByText('No physical placement is available for this selection yet. Statistics remain available in Data Analysis.');
+  expect(screen.getByRole('table')).toHaveTextContent('20');
+  gateway.locateEquipment.mockResolvedValue(equipmentLocations());
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
+  await screen.findByTestId('viewport');
+  view.rerender(<EquipmentAnalysisScene application={app} {...input} measures={[]} focusedCode="" onFocus={() => {}} />);
+  expect(jest.mocked(SceneViewport).mock.calls.at(-1)![0].heat?.values.size).toBe(0);
+  expect(screen.queryByRole('note', { name: 'Analytical heat scale' })).toBeNull();
+  expect(screen.getByRole('table')).toHaveTextContent('Unavailable');
+});

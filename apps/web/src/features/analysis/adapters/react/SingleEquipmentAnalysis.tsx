@@ -1,4 +1,5 @@
 import { t } from "../../../../localization/i18n";
+import type { ReactNode } from 'react';
 import {
   DetailFacts, Disclosure, MetricCard, MetricGrid, Panel, Table, TableViewport,
 } from "../../../../design/components";
@@ -19,7 +20,7 @@ function peakDescription(peak: { value: number; dates: string[] } | null, unit: 
     (peak.dates.length > 1 ? t(" · {0} days tied", [number(peak.dates.length)]) : "");
 }
 
-export function SingleEquipmentAnalysis({ report, application }: { report: Report; application: AnalysisWorkspace }) {
+export function SingleEquipmentAnalysis({ report, application, spatial }: { report: Report; application: AnalysisWorkspace; spatial?: ReactNode }) {
   const summary = singleEquipmentAnalysis(report);
   if (!summary) return null;
   const message = summary.leadingMessage;
@@ -39,6 +40,7 @@ export function SingleEquipmentAnalysis({ report, application }: { report: Repor
           {t("All figures describe this equipment within the selected dates and filters.")}
         </p>
       </Panel>
+      {spatial}
       <MetricGrid aria-label={t("Equipment totals")}>
         <MetricCard label="Total frequency" value={number(summary.frequency)}>
           <small>{t("occurrences")}</small>

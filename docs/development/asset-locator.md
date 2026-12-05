@@ -392,6 +392,42 @@ the accessible list; the private-image fallback is available only while editing.
 Original private files retain their
 integrity, dimensions and authorized delivery rules.
 
+## Embedded physical context in Data Analysis
+
+[IOP-257](../planning/items/IOP-257-analysis-spatial-view.md) reuses the read-only
+Locator inside Data Analysis. In **Find equipment**, select up to 100 equipment
+codes in one exact Halle/Bereich and choose **Open analysis with 3D model**.
+An existing selection also offers **Show 3D analysis**. **Charts and model** keeps
+clickable equipment frequency/alarm-time charts beside the model; **Model only**
+gives the viewer more space. The ordinary statistics remain below, with the same
+filters and period. Family month/day inspection updates the heat measures too.
+
+Selecting a chart bar or equipment row focuses its one registered placement.
+Multiple placements require an explicit choice. Model selection shows matching
+equipment measures; orbit/pan/zoom and component browsing remain available.
+The selected component uses the existing gold focus accent. The blue heat scale
+switches between frequency and accumulated alarm minutes and uses one maximum
+across the selected equipment's available scenes. Multiple exact source codes
+linked to one component contribute additively. Gray means no selected analytical
+data; zero values require an eligible imported reporting date. Missing imports,
+identity links and placements are never evidence of zero activity or good health.
+Accumulated alarm time may overlap and is not plant downtime.
+
+`POST /api/v1/locator/locate-equipment` accepts one exact source sector/area and
+1–100 distinct codes. The host supplies the configured source and independently
+requires current `locator.read`, `assets.read`, `analytics.read` and an authorized
+current profile. Assets resolves reviewed mappings first, including pending,
+ambiguous and rejected states; otherwise it uses exact analytical aliases with
+the source/sector/area/code tuple. Normalized display labels that do not match a
+registered tuple remain unresolved. Locator returns explicit current placements,
+their scenes and reference dimensions, without private image provenance or
+editor controls. Statistics still come from complete OIP report totals.
+
+An Administrator must register the actual identities, analytical aliases/reviewed
+mappings and scene component links. **Refresh equipment locations** discovers
+these links while retaining the analysis. No inferred association, physical survey
+or plant data mutation is performed by opening this view.
+
 ## Verification
 
 Focused API tests cover admission, bootstrap preservation, asset/reference validation,

@@ -1,6 +1,6 @@
 # IOP-257 — Integrated spatial analysis execution
 
-Status: In progress. Owner request: 2026-12-05.
+Status: Completed locally on 2026-12-05. Owner request: 2026-12-05.
 Branch: `feature/IOP-257-analysis-spatial-view`, created from clean `develop`.
 [Permanent scope](../items/IOP-257-analysis-spatial-view.md).
 
@@ -43,11 +43,35 @@ The full API suite passes 615 tests, including exact identity precedence,
 100-code admission, current grant denial, transport and inward dependencies.
 The PostgreSQL regression scenario was added and its JavaScript syntax checked;
 it cannot run here because Docker/PostgreSQL executables and services are absent.
-No database migration or private data mutation is required. Final frontend and
-browser evidence will be recorded after the remaining presentation checks.
+No database migration or private data mutation is required. Backend commit:
+`46abca6` (`feat(locator): resolve selected analytical equipment placements`).
+
+Frontend evidence:
+
+- Full web suite: 73 suites / 516 tests passed. Following the final coverage and
+  period-state refinements, 61 focused viewer/family/geometry/localization tests
+  and a final three-test viewer run passed. Web build/design guards and generated
+  contract consistency passed. Existing bundle-size warnings remain advisory.
+- Final Playwright run: all 12 spatial/family/quick-access/saved-search scenarios
+  passed at 320–1440px in English/light and German/dark combinations. Actual SVG
+  bar clicks focus the WebGL model; explicit placement choices, manual component
+  browsing, new registrations on refresh, zero-activity dates and period changes
+  work without Locator write requests or page errors. Existing 53-code saved-set
+  journeys remain valid. Desktop/mobile screenshots were inspected.
+- Corrected a new panel's intrinsic grid width so controls and scrollable tables
+  remain within the mobile page. Family period loading keeps the viewer mounted,
+  preserving its camera/metric while replacing old heat values with neutral
+  unavailable coverage. Incomplete reports never become zero-valued heat.
+- Windows Playwright's npm-launched server teardown stalled after tests. Stopped
+  only the two servers launched for this task, then used a task-local ignored
+  Playwright configuration with separately managed synthetic preview servers.
+  No tracked runner configuration was changed.
 
 ## Closure
 
-Record actual results, synchronize acceptance/status and move the finished plan
-to `completed/`. Commit validated changes locally. Publication requires the owner's
-explicit approval for this story branch and `develop` to `origin`.
+Acceptance and item/backlog status are synchronized; this completed plan retains
+the concrete PostgreSQL execution limitation. Documentation links, IDs, statuses,
+diff whitespace and indexed secret hygiene are checked before the frontend commit.
+No Proposed decision was accepted and no actual identity or survey was invented.
+Publication requires the owner's explicit approval to merge this story branch
+into `develop` and push both branches to `origin`.
