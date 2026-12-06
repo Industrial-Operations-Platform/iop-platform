@@ -1,5 +1,7 @@
 :root {
   font-synthesis: none;
+  /* Keep the workspace width stable while a modal locks body scrolling. */
+  scrollbar-gutter: stable;
 }
 * {
   box-sizing: border-box;
