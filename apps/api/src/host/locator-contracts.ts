@@ -14,6 +14,8 @@ export class LocatorRollerDimensionsDto {
   length!: number;
 }
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ description: 'Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it.' })
+  componentTypeId?: string;
   @ApiPropertyOptional({ type: LocatorRollerDimensionsDto, description: 'Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry.' })
   rollerDimensions?: LocatorRollerDimensionsDto;
   @ApiPropertyOptional({ type: [LocatorRollerGroupDto], maxItems: 32, description: 'Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component.' })
@@ -149,7 +151,43 @@ export class LocatorTemplateDefaultsDto {
   @ApiProperty({ description: "Provisional scoped template reference in metres; editable after insertion." })
   rollerLengthMeters!: number;
 }
+export class LocatorComponentTypeDefinitionDto {
+  @ApiProperty({ maxLength: 40, description: 'Exact case-sensitive equipment abbreviation.' })
+  code!: string;
+  @ApiProperty({ maxLength: 160 })
+  name!: string;
+  @ApiProperty({ maxLength: 160 })
+  nameDe!: string;
+  @ApiProperty({ enum: componentKinds, description: 'Default schematic representation for future additions; never a surveyed shape.' })
+  kind!: ComponentKind;
+  @ApiProperty({ maxLength: 160 })
+  source!: string;
+  @ApiProperty({ type: Number, nullable: true, minimum: 1, maximum: 10000 })
+  sourcePage!: number | null;
+}
+export class LocatorComponentTypeDto extends LocatorComponentTypeDefinitionDto {
+  @ApiProperty()
+  id!: string;
+  @ApiProperty({ minimum: 1 })
+  revision!: number;
+}
+export class LocatorSaveComponentTypeDto extends LocatorComponentTypeDefinitionDto {
+  @ApiProperty()
+  id!: string;
+  @ApiProperty({ minimum: 0 })
+  expectedRevision!: number;
+}
+export class LocatorComponentTypesDto {
+  @ApiProperty({ type: [LocatorComponentTypeDto], maxItems: 500 })
+  types!: LocatorComponentTypeDto[];
+}
+export class LocatorImportComponentTypesDto {
+  @ApiProperty({ type: [LocatorComponentTypeDefinitionDto], minItems: 1, maxItems: 500 })
+  types!: LocatorComponentTypeDefinitionDto[];
+}
 export class LocatorContextDto {
+  @ApiProperty({ type: [LocatorComponentTypeDto], maxItems: 500 })
+  componentTypes!: LocatorComponentTypeDto[];
   @ApiProperty({ description: 'Current Administrator can add bounded private PNG references.' })
   canUploadReference!: boolean;
   @ApiPropertyOptional({ type: LocatorTemplateDefaultsDto, description: 'Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available.' })

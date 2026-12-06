@@ -36,3 +36,17 @@ test('reference uploads use the existing scoped management lock and audit only s
   expect(tx.query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext('iop-locator'),hashtext($1))", ['org:site']);
   expect(lookups.audit).toHaveBeenCalledWith(tx, { subjectType: 'locator-reference', id: 'a'.repeat(64), action: 'created', revision: 1, beforeRevision: 0, state: 'available', beforeState: '', occurredAt: '2026-12-04T12:00:00.000Z' });
 });
+
+test('component catalog queries pin site predicates and use the management lock with safe audit metadata', async () => {
+  const type = { id: 'fixture-type', revision: 1, code: 'FX', name: 'Fixture equipment', nameDe: '', kind: 'equipment' as const, source: 'Synthetic test', sourcePage: 3 };
+  (tx.query as jest.Mock).mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT snapshot FROM asset_locator.component_types') ? [{ snapshot: type }] : sql.startsWith('INSERT INTO asset_locator.component_types') ? [{ id: type.id }] : [] }));
+  lookups.audit = jest.fn(async () => undefined);
+  const store = new PgLocator({} as Pool, { organizationId: 'org', siteId: 'site' }, lookups);
+  expect(await store.run('actor', 'locator.read', transaction => transaction.componentTypes!())).toEqual([type]);
+  expect(tx.query).toHaveBeenCalledWith(expect.stringContaining('WHERE organization_id=$1 AND site_id=$2'), ['org', 'site', 501]);
+  await store.run('actor', 'locator.manage', transaction => transaction.saveComponentType!(type, 0, '2026-12-06T12:00:00Z'));
+  expect(tx.query).toHaveBeenCalledWith(expect.stringContaining('WHERE component_types.revision=$7 RETURNING id'), ['org', 'site', type.id, 1, 'FX', JSON.stringify(type), 0]);
+  expect(lookups.audit).toHaveBeenCalledWith(tx, expect.objectContaining({ subjectType: 'locator-component-type', id: type.id, revision: 1, beforeRevision: 0, state: 'available' }));
+  (tx.query as jest.Mock).mockResolvedValue({ rows: [] });
+  await expect(store.run('actor', 'locator.manage', transaction => transaction.saveComponentType!(type, 0, '2026-12-06T12:00:00Z'))).rejects.toMatchObject({ code: 'locator_conflict' });
+});

@@ -1,4 +1,4 @@
-export const componentKinds = ['conveyor', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet'] as const;
+export const componentKinds = ['conveyor', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;
 export type ComponentKind = typeof componentKinds[number];
 export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
 export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
@@ -16,6 +16,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  componentTypeId?: string;
   rollerDimensions?: RollerDimensions;
   rollerGroups?: RollerGroup[];
   id: string;
@@ -88,6 +89,7 @@ export interface Problems {
   }[];
 }
 export interface Context {
+  componentTypes?: ComponentType[];
   canUploadReference?: boolean;
   templateDefaults?: TemplateDefaults;
   assumedConveyorWidthMeters?: number;
@@ -113,6 +115,11 @@ export interface Detail {
   assets: Asset[];
   problems: Problems;
 }
+export interface ComponentTypeDefinition {
+  code: string; name: string; nameDe: string; kind: ComponentKind; source: string; sourcePage: number | null;
+}
+export interface ComponentType extends ComponentTypeDefinition { id: string; revision: number }
+export interface SaveComponentType extends ComponentTypeDefinition { id: string; expectedRevision: number }
 export interface Save {
   referenceChange?: { fromReferenceId: string; keepComponents: boolean };
   id: string;

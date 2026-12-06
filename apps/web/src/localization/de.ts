@@ -1,4 +1,5 @@
 import {assetDomainGerman} from "./asset-domain-de";
+import {componentTypesGerman} from './component-types-de';
 import {operationalOverviewGerman} from "./operational-overview-de";
 import {formalHandoverGerman} from "./formal-handover-de";
 import {improvementGerman} from "./improvement-de";
@@ -6,6 +7,7 @@ import {locatorRefinementsGerman} from "./locator-refinements-de";
 import {locatorGerman} from "./locator-de";
 import {integrationGerman} from './integrations-de';
 export const german: Readonly<Record<string, string>> = {
+  ...componentTypesGerman,
   "Saved searches": "Gespeicherte Suchen",
   "Personal searches keep exact equipment codes. The analysis uses your currently selected months.": "Persönliche Suchen behalten die genauen Betriebsmittelkennzeichen. Die Analyse verwendet die aktuell ausgewählten Monate.",
   "Filter saved searches": "Gespeicherte Suchen filtern",

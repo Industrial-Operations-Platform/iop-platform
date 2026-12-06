@@ -4,6 +4,7 @@ import { runSiteOperation, SiteAccessDeniedError, type SiteTransaction } from '.
 import { LocatorError, locatorLimits, type Scene, type Revision, type Asset, type Problems } from '../../domain/locator';
 import type { Store, Transaction } from '../../application/locator';
 import type { EquipmentLink, EquipmentLocationRequest } from '../../application/equipment-location';
+import { componentTypeLimit, type ComponentType } from '../../domain/component-types';
 export interface LocatorLookups {
   audit?: SiteMaterialAudit;
   allowed(tx: SiteTransaction, actor: string, permission: string): Promise<boolean>;
@@ -35,6 +36,16 @@ export class PgLocator implements Store {
 class PgLocatorTransaction implements Transaction {
   constructor(private readonly tx: SiteTransaction, readonly canManage: boolean, private readonly lookups: LocatorLookups) { }
   private get scope() { return [this.tx.context.organizationId, this.tx.context.siteId]; }
+  async componentTypes(): Promise<ComponentType[]> {
+    const result = await this.tx.query('SELECT snapshot FROM asset_locator.component_types WHERE organization_id=$1 AND site_id=$2 ORDER BY code COLLATE "C" LIMIT $3', [...this.scope, componentTypeLimit + 1]);
+    if (result.rows.length > componentTypeLimit) throw new LocatorError('locator_capacity');
+    return result.rows.map(row => row.snapshot as ComponentType);
+  }
+  async saveComponentType(value: ComponentType, beforeRevision: number, at: string): Promise<void> {
+    const result = await this.tx.query('INSERT INTO asset_locator.component_types(organization_id,site_id,id,revision,code,snapshot) VALUES($1,$2,$3,$4,$5,$6::jsonb) ON CONFLICT(organization_id,site_id,id) DO UPDATE SET revision=EXCLUDED.revision,code=EXCLUDED.code,snapshot=EXCLUDED.snapshot WHERE component_types.revision=$7 RETURNING id', [...this.scope, value.id, value.revision, value.code, JSON.stringify(value), beforeRevision]);
+    if (!result.rows.length) throw new LocatorError('locator_conflict');
+    await this.lookups.audit?.(this.tx, { subjectType: 'locator-component-type', id: value.id, action: beforeRevision ? 'changed' : 'created', revision: value.revision, beforeRevision, state: 'available', beforeState: beforeRevision ? 'available' : '', occurredAt: at });
+  }
   async recordReference(id: string, at: string): Promise<void> {
     await this.lookups.audit?.(this.tx, { subjectType: 'locator-reference', id, action: 'created', revision: 1, beforeRevision: 0, state: 'available', beforeState: '', occurredAt: at });
   }

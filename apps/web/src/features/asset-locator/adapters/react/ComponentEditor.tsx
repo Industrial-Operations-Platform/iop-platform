@@ -8,7 +8,7 @@ import { MetricLengthField } from './MetricLengthField';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
 import { RollerDimensionsEditor } from './RollerDimensionsEditor';
-export function ComponentEditor({ component, assetLinkControl, pending, change, scale, onValidityChange, positionControls }: {
+export function ComponentEditor({ component, assetLinkControl, pending, change, scale, onValidityChange, positionControls, componentTypeControl }: {
   component: Component;
   assetLinkControl: ReactNode;
   pending: boolean;
@@ -16,6 +16,7 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
   scale?: MetricScale;
   onValidityChange?: (valid: boolean) => void;
   positionControls?: ReactNode;
+  componentTypeControl?: ReactNode;
 }) {
   const [invalid, setInvalid] = useState<Record<string, boolean>>({});
   useEffect(() => { if (!isTransportKind(component.kind)) setInvalid(previous => previous.surface ? { ...previous, surface: false } : previous); }, [component.kind]);
@@ -27,6 +28,7 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
     <MetricLengthField key={key} label={t(label)} value={toMeters(component[key], key, scale)} min={dimensionFactor(scale, key) * .001} max={dimensionFactor(scale, key)} change={value => value !== null && field(key, fromMeters(value, key, scale))} onValidityChange={valid => validity(key, valid)}/> :
     <Field key={key}><span className="locator-field-label">{t(key)} {t('(schematic units)')}</span><Input type="number" min={.001} max={1} step={.001} value={component[key]} onChange={event => field(key, Number(event.target.value))}/></Field>;
   return <fieldset disabled={pending} className="locator-fields locator-component-editor"><legend>{t('Selected component')}</legend>
+    {componentTypeControl}
     <Field>{t('Label')}<Input value={component.label} maxLength={160} onChange={event => field('label', event.target.value)}/></Field>
     <ComponentTemplatePicker className="locator-form-grid" kind={component.kind} editing change={kind => change(changeComponentKind(component, kind))}/>
     <fieldset className="locator-fields locator-form-section"><legend>{t('Body and transport dimensions')}</legend>

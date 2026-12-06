@@ -685,6 +685,99 @@
         ]
       }
     },
+    "/api/v1/locator/component-types": {
+      "post": {
+        "operationId": "LocatorController_componentTypes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocatorEmptyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatorComponentTypesDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asset Locator"
+        ]
+      }
+    },
+    "/api/v1/locator/save-component-type": {
+      "post": {
+        "operationId": "LocatorController_saveComponentType",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocatorSaveComponentTypeDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatorComponentTypeDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asset Locator"
+        ]
+      }
+    },
+    "/api/v1/locator/import-component-types": {
+      "post": {
+        "operationId": "LocatorController_importComponentTypes",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocatorImportComponentTypesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocatorComponentTypesDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Asset Locator"
+        ]
+      }
+    },
     "/api/v1/locator/context": {
       "post": {
         "operationId": "LocatorController_context",
@@ -6365,6 +6458,226 @@
         "type": "object",
         "properties": {}
       },
+      "LocatorComponentTypeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Exact case-sensitive equipment abbreviation."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "nameDe": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "conveyor",
+              "roller-conveyor",
+              "roller-curve",
+              "roller-s-curve",
+              "curve",
+              "s-curve",
+              "junction",
+              "lift",
+              "motor",
+              "photoelectric-sensor",
+              "sensor",
+              "scanner",
+              "scale",
+              "cabinet",
+              "equipment"
+            ],
+            "description": "Default schematic representation for future additions; never a surveyed shape."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "sourcePage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "nameDe",
+          "kind",
+          "source",
+          "sourcePage",
+          "id",
+          "revision"
+        ]
+      },
+      "LocatorComponentTypesDto": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorComponentTypeDto"
+            }
+          }
+        },
+        "required": [
+          "types"
+        ]
+      },
+      "LocatorSaveComponentTypeDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Exact case-sensitive equipment abbreviation."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "nameDe": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "conveyor",
+              "roller-conveyor",
+              "roller-curve",
+              "roller-s-curve",
+              "curve",
+              "s-curve",
+              "junction",
+              "lift",
+              "motor",
+              "photoelectric-sensor",
+              "sensor",
+              "scanner",
+              "scale",
+              "cabinet",
+              "equipment"
+            ],
+            "description": "Default schematic representation for future additions; never a surveyed shape."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "sourcePage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "id": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "nameDe",
+          "kind",
+          "source",
+          "sourcePage",
+          "id",
+          "expectedRevision"
+        ]
+      },
+      "LocatorComponentTypeDefinitionDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Exact case-sensitive equipment abbreviation."
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "nameDe": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "conveyor",
+              "roller-conveyor",
+              "roller-curve",
+              "roller-s-curve",
+              "curve",
+              "s-curve",
+              "junction",
+              "lift",
+              "motor",
+              "photoelectric-sensor",
+              "sensor",
+              "scanner",
+              "scale",
+              "cabinet",
+              "equipment"
+            ],
+            "description": "Default schematic representation for future additions; never a surveyed shape."
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "sourcePage": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "nameDe",
+          "kind",
+          "source",
+          "sourcePage"
+        ]
+      },
+      "LocatorImportComponentTypesDto": {
+        "type": "object",
+        "properties": {
+          "types": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorComponentTypeDefinitionDto"
+            }
+          }
+        },
+        "required": [
+          "types"
+        ]
+      },
       "LocatorTemplateDefaultsDto": {
         "type": "object",
         "properties": {
@@ -6510,7 +6823,8 @@
               "sensor",
               "scanner",
               "scale",
-              "cabinet"
+              "cabinet",
+              "equipment"
             ]
           },
           "width": {
@@ -6533,6 +6847,13 @@
       "LocatorContextDto": {
         "type": "object",
         "properties": {
+          "componentTypes": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorComponentTypeDto"
+            }
+          },
           "canUploadReference": {
             "type": "boolean",
             "description": "Current Administrator can add bounded private PNG references."
@@ -6589,6 +6910,7 @@
           }
         },
         "required": [
+          "componentTypes",
           "canUploadReference",
           "canManage",
           "references",
@@ -6678,6 +7000,10 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "componentTypeId": {
+            "type": "string",
+            "description": "Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it."
+          },
           "rollerDimensions": {
             "description": "Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry.",
             "allOf": [
@@ -6713,7 +7039,8 @@
               "sensor",
               "scanner",
               "scale",
-              "cabinet"
+              "cabinet",
+              "equipment"
             ]
           },
           "label": {

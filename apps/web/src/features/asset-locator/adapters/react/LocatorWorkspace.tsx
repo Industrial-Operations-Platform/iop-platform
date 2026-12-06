@@ -20,6 +20,9 @@ import type { CameraState } from '../three/renderer';
 import { recenterCamera } from './camera-state';
 import { changeComponentKind } from '../../application/roller-groups';
 import { ComponentTemplatePicker } from './ComponentTemplatePicker';
+import { ComponentTypePicker } from './ComponentTypePicker';
+import { ComponentTypeCatalog } from './ComponentTypeCatalog';
+import { withComponentType } from '../../application/component-types';
 import { ReferenceImageEditor } from './ReferenceImageEditor';
 import { replaceReference } from '../../application/reference-image';
 import { EditorToolSection } from './EditorToolSection';
@@ -56,6 +59,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     y: number;
   }>();
   const [editingModel, setEditingModel] = useState(false), [showGuide, setShowGuide] = useState(true);
+  const [addTypeId, setAddTypeId] = useState('');
+  const types = context?.componentTypes ?? [];
+  const changeTypes = (componentTypes: NonNullable<Context['componentTypes']>) => setContext(current => current ? { ...current, componentTypes } : current);
   const [focusRequest, setFocusRequest] = useState<{ componentId: string; visit: number }>();
   const camera = useRef<CameraState | undefined>(undefined), focusVisit = useRef(0);
   const rememberCamera = (value: CameraState) => { camera.current = value; };
@@ -235,11 +241,13 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   }, componentKind = kind) => {
     if (!draft || !context || !canEdit)
       return;
+    const type = types.find(type => type.id === addTypeId), chosenKind = type?.kind ?? componentKind;
     let component: Component;
-    try { component = application.component(componentKind, context.componentCatalog, at, { defaults: context.templateDefaults, scale: measurements }); }
+    try { component = application.component(chosenKind, context.componentCatalog, at, { defaults: context.templateDefaults, scale: measurements }); }
     catch (error) { setError(errorMessage(error)); return; }
+    if (type) component = withComponentType(component, type);
     update({ ...draft, components: [...draft.components, component] });
-    setVisibleKinds(kinds => kinds.includes(componentKind) ? kinds : [...kinds, componentKind]);
+    setVisibleKinds(kinds => kinds.includes(chosenKind) ? kinds : [...kinds, chosenKind]);
     setSelected(component.id);
     setPlacing('');
   };
@@ -391,6 +399,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   {!loading && !scenes.length && <Panel variant="empty">{t("No scenes are initialized. Import private source diagrams and initialize the reference scenes, or create a scene.")}</Panel>}
   <PlantOverview scenes={visibleScenes} references={context?.referenceDimensions ?? []} cameraState={recenterCamera(camera.current)} onCameraChange={rememberCamera} onScene={id => void open(id)}/><div className="locator-scene-grid">{visibleScenes.map(s => { return <button className="locator-scene-card" key={s.id} onClick={() => void open(s.id)}><span className="locator-scene-name">{s.content.name}</span><span>{s.content.group || t('Unassigned group')}</span><span className="locator-muted">{s.content.components.length}{t(" components \u00B7 revision ")}{s.revision}{t(" \u00B7 ")}{t(s.content.calibration === 'pending' ? 'calibration pending' : 'survey evidence recorded')}</span></button>; })}</div>
   {canManage && <ModelPreparation application={application} disabled={pending || loading} refresh={load}/>}
+  {canManage && <ComponentTypeCatalog application={application} types={types} changed={changeTypes} disabled={pending || loading}/>}
   {canManage && <Disclosure summary={`${t('Private source catalog')} (${context?.references.length ?? 0})`}><p className="locator-muted">{t("Original external filenames and hashes preserve provenance. Reference colors remain historical.")}</p><ul>{context?.references.map(r => <li key={r.id}>{r.group}{t(" / ")}{r.name}{t(" \u2014 ")}{r.width}{t(" \u00D7 ")}{r.height}{t(";")}{t(r.kind)}</li>)}</ul></Disclosure>}
    </>}
    {tab === 'search' && <Panel><div className="locator-toolbar"><Field>{t("Registered asset code or name")}<Input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} maxLength={160}/></Field><label><input type="checkbox" checked={unplaced} onChange={e => setUnplaced(e.target.checked)}/>{t("Unplaced assets only")}</label></div><p className="locator-muted">{t("Up to 200 matches. Refine the search to find other assets. An unlinked source symbol is not a registered asset.")}</p><ul className="locator-list">{results?.results.map(r => <li key={r.asset.id}><strong>{r.asset.code}</strong>{t(" \u2014 ")}{r.asset.name}{canManage && onAsset && <Button variant="text" onClick={() => onAsset(r.asset.id)}>{t("Asset record")}</Button>}{!r.placements.length ? <Badge>{t("Placement pending")}</Badge> : r.placements.map(p => <Button key={p.sceneId + ':' + p.componentId} variant="secondary" onClick={() => void open(p.sceneId, p.componentId, false, true)}>{p.sceneName}{t(" / ")}{p.label}{t(" \u2014 ")}{t(p.verification)}</Button>)}</li>)}</ul>{results && !results.results.length && !loading && <p>{t("No registered assets match this selection.")}</p>}</Panel>}
@@ -406,7 +415,8 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   {canEdit && (placing || trace) && <p role="status">{trace ? t(traceStart ? 'Select the second conveyor endpoint.' : 'Select the first conveyor endpoint.') : (t('Select a point on the reference plane to place') + ' ' + t(placing) + '.')}{t("Positions stay provisional.")}</p>}
   <div ref={inspector} className="locator-inspector-body" role={canEdit ? 'region' : undefined} aria-label={canEdit ? t('Component properties') : undefined} tabIndex={canEdit ? 0 : undefined}>
   <EditorToolSection tool="modify" editing={canEdit} open={openTools.includes('modify')} onToggle={toggleTool}>
-  {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}:${resetVisit}`} component={component} assetLinkControl={assetLinkControl} pending={pending} scale={measurements} positionControls={selectionControls} onValidityChange={setMetricInputValid} change={modify}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
+  {component && canEdit ? <ComponentEditor key={`${component.id}:${!!measurements}:${resetVisit}`} component={component} assetLinkControl={assetLinkControl} pending={pending} scale={measurements} positionControls={selectionControls} onValidityChange={setMetricInputValid} change={modify}
+    componentTypeControl={<ComponentTypePicker types={types} value={component.componentTypeId ?? ''} pending={pending} change={id => modify(withComponentType(component, types.find(type => type.id === id)))}/>}/> : !selection.length && <p>{t("Select a component to inspect its identity and placement.")}</p>}
   {canEdit && selection.length > 1 && selectionControls}
   {canEdit && selectionEvidence}
   </EditorToolSection>
@@ -421,7 +431,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
 
   </EditorToolSection>
   {canEdit && <EditorToolSection tool="add" editing={canEdit} open={openTools.includes('add')} onToggle={toggleTool}>
-  {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={setKind}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
+  <ComponentTypePicker types={types} value={addTypeId} pending={pending} change={id => { setAddTypeId(id); setPlacing(''); const type = types.find(type => type.id === id); if (type) setKind(type.kind); }}/>
+  {canEdit && <div className="locator-toolbar"><ComponentTemplatePicker kind={kind} allowed={availableTemplates} change={value => { setKind(value); setAddTypeId(''); setPlacing(''); }}/><AddButton label={t("Add reusable component at center")} onClick={() => add()} disabled={pending || draft.components.length >= 1000 || !availableTemplates.includes(kind)}/><Button variant="secondary" onClick={() => { setPlacing(kind); setTrace(false); setTraceStart(undefined); }} disabled={pending || !availableTemplates.includes(kind)}>{t("Place on reference")}</Button><Button variant="secondary" onClick={() => { setTrace(!trace); setPlacing(''); setTraceStart(undefined); }} aria-pressed={trace} disabled={pending}>{t("Trace conveyor")}</Button></div>}
+  <ComponentTypeCatalog application={application} types={types} changed={changeTypes} disabled={pending}/>
   {context.templateDefaults && <p className="locator-muted">{t('Metric template defaults apply when a scene scale is available. Dimensions remain provisional and editable.')}</p>}
   </EditorToolSection>}
   {canEdit && <EditorToolSection tool="reference" editing={canEdit} open={openTools.includes('reference')} onToggle={toggleTool}>

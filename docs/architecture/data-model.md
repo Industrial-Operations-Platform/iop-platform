@@ -117,6 +117,16 @@ no plant width is a generic default. Saving uses the existing immutable scene
 revision; estimated calibration and placements remain provisional. Explicit scales,
 explicit clearing and surveyed geometry are preserved by automatic estimation.
 
+IOP-251 stores extensible Locator type definitions in the site-scoped
+`asset_locator.component_types` table, with stable ID, optimistic revision, exact
+case-sensitive code and bounded definition snapshot. Names, optional German name,
+default schematic kind and source/page are scoped catalog data. Types do not
+duplicate canonical asset identities. Existing scene snapshots optionally retain
+`componentTypeId`; their saved label/geometry remain immutable when a catalog
+default changes. Legacy omission preserves an assigned type and explicit empty
+string clears it. Current management authorization, the Locator lock, pinned
+transactions, forced RLS and safe material Audit cover writes and atomic imports.
+
 ## Event normalization and analytical integrity
 
 Preserve RAW input and provenance before canonicalization. Validate required

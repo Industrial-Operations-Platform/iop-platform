@@ -14,6 +14,7 @@ const categories: ComponentCategory[] = [
   { id: 'sensors', parentId: 'devices', label: 'Sensors', defaultKind: 'sensor' },
   { id: 'weighing', parentId: 'devices', label: 'Weighing', defaultKind: 'scale' },
   { id: 'cabinets', parentId: 'devices', label: 'Electrical cabinets', defaultKind: 'cabinet' },
+  { id: 'other-equipment', parentId: 'devices', label: 'Other equipment', defaultKind: 'equipment' },
 ];
 const definitions: Record<ComponentKind, Omit<ComponentTemplate, 'kind'>> = {
   conveyor: { familyId: 'belts', label: 'conveyor', variant: 'Straight' },
@@ -30,6 +31,7 @@ const definitions: Record<ComponentKind, Omit<ComponentTemplate, 'kind'>> = {
   scanner: { familyId: 'sensors', label: 'scanner', variant: 'Scanner' },
   scale: { familyId: 'weighing', label: 'scale', variant: 'Scale' },
   cabinet: { familyId: 'cabinets', label: 'cabinet', variant: 'Cabinet' },
+  equipment: { familyId: 'other-equipment', label: 'Generic equipment', variant: 'Schematic block' },
 };
 export const componentTaxonomy: ComponentTaxonomy = { categories, templates: componentKinds.map(kind => ({ kind, ...definitions[kind] })) };
 

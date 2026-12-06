@@ -4,7 +4,11 @@ import { withTemplateDimensions } from './template-dimensions';
 import type { MetricScale } from '../domain/measurements';
 import type { TemplateDefaults } from '../domain/models';
 import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
+import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '../domain/models';
 export interface Gateway {
+  componentTypes?(): Promise<{ types: ComponentType[] }>;
+  saveComponentType?(input: SaveComponentType): Promise<ComponentType>;
+  importComponentTypes?(types: ComponentTypeDefinition[]): Promise<{ types: ComponentType[] }>;
   locateEquipment?(input: EquipmentLocationRequest): Promise<EquipmentLocations>;
   uploadReference?(input: { name: string; group: string; bytes: Uint8Array }): Promise<Reference>;
   context(): Promise<Context>;
@@ -34,6 +38,9 @@ export interface Gateway {
 export class LocatorApplication {
   constructor(private readonly gateway: Gateway, private readonly ids: () => string) { }
   context() { return this.gateway.context(); }
+  componentTypes() { return this.gateway.componentTypes?.() ?? Promise.reject(new Error('Component catalog is unavailable.')); }
+  saveComponentType(input: SaveComponentType) { return this.gateway.saveComponentType?.(input) ?? Promise.reject(new Error('Component catalog is unavailable.')); }
+  importComponentTypes(types: ComponentTypeDefinition[]) { return this.gateway.importComponentTypes?.(types) ?? Promise.reject(new Error('Component catalog is unavailable.')); }
   uploadReference(input: { name: string; group: string; bytes: Uint8Array }) {
     if (!this.gateway.uploadReference) throw new Error('Reference image upload is unavailable.');
     return this.gateway.uploadReference(input);
