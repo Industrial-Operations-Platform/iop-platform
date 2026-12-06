@@ -1,7 +1,8 @@
 # IOP-257 — Physical equipment context inside Data Analysis
 
 Status: Completed locally, including equipment actions, general-return navigation
-and chart-order refinement on 2026-12-05; publication approval pending.
+and chart-order refinement on 2026-12-05. The owner authorized remote publication
+on 2026-12-06; integration and remote verification are in progress.
 Requested by the owner on 2026-12-05.
 
 ## Scope and acceptance
@@ -47,6 +48,7 @@ remain owner inputs; software delivery does not depend on their completion.
 [Execution evidence](../completed/IOP-257-analysis-spatial-view-plan.md).
 [Presentation refinement](../completed/IOP-257-analysis-presentation-plan.md).
 [Equipment actions](../completed/IOP-257-equipment-actions-plan.md).
+[Publication](../active/IOP-257-publication-plan.md).
 The initial API baseline passed 615 tests. The presentation refinement passed the
 full web suite (520 tests), followed by focused layout/selection checks including
 four final presentation tests. Browser coverage passed for view modes, family
