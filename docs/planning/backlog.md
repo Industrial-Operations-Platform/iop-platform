@@ -12,6 +12,7 @@ See the [workflow](workflow.md).
 | [IOP-255 — Continue equipment analysis and clarify report filters](items/IOP-255-analysis-equipment-refinements.md) | Completed; validated locally, publication approval pending |
 | [IOP-256 — Reliable large equipment sets and saved searches](items/IOP-256-saved-equipment-searches.md) | Completed; full develop CI and Railway revision verified, remote data preserved |
 | [IOP-257 — Physical equipment context inside Data Analysis](items/IOP-257-analysis-spatial-view.md) | Completed; story and develop published to origin; remote validation in progress at publication closure |
+| [IOP-258 — Stable workspace while opening equipment actions](items/IOP-258-equipment-dialog-position.md) | Completed; validated locally, publication approval pending |
 
 ## Owner-requested same-date import replacement
 
