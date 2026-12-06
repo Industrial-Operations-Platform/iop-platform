@@ -1,6 +1,6 @@
 # IOP-257 — Owner-approved remote publication
 
-Status: In progress. Authorized on 2026-12-06 by the owner's request to update
+Status: Completed on 2026-12-06. Authorized by the owner's request to update
 the remote, following the explicit offer to merge the story into `develop` and
 push both branches to `origin` under ADR-0008 and the shared workflow.
 Story branch: `feature/IOP-257-analysis-spatial-view`, created from `develop`;
@@ -33,3 +33,20 @@ IOP repository. Fetch succeeded. Local and remote `develop` both point to
 `d3282a2`, which is the story's merge base. The story has four validated feature
 commits through `dd4f38d`; no remote IOP-257 story ref exists yet. Integration needs
 no conflict resolution or implementation changes.
+
+## Publication evidence
+
+- The authorization record was committed as `6c00a2a` on the story branch.
+- Conflict-free merge `fa9a0e6` integrates the story into `develop`; the two
+  resulting trees are identical. The atomic push of both branches succeeded.
+  `git ls-remote` confirmed `origin/develop` at
+  `fa9a0e6c56a3c713b7f0c1b63f9eddded301ab31` and the remote story at
+  `6c00a2ac3af6d7518484c8e899e228d1360557e5`.
+- [Develop validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47650903849)
+  classified the application change successfully and is running the complete
+  platform checks at publication closure. CI and any existing automatic delivery
+  are not yet confirmed; the linked run is the source for subsequent results.
+- `npm run check:secrets` passed for 1,672 indexed files. Documentation links,
+  story IDs/statuses and `git diff --check` were checked for the closure. This
+  documentation-only closure uses the same approved merge/push sequence; it
+  changes no runtime behavior. No manual deployment or data operation was run.
