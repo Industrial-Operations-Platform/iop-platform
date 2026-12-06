@@ -78,6 +78,24 @@ test('saved-search provisioning admits only column-level creation and removal gr
   await provision(configs);
 });
 
+test('component-type provisioning accepts narrow catalog grants and still rejects scope rewrites and deletion', async () => {
+  const grants = (await query('bootstrap', `SELECT
+    has_table_privilege('iop_runtime','asset_locator.component_types','SELECT,INSERT,UPDATE,DELETE') AS broad,
+    has_column_privilege('iop_runtime','asset_locator.component_types','code','SELECT') AS reads,
+    has_column_privilege('iop_runtime','asset_locator.component_types','code','INSERT') AS creates,
+    has_column_privilege('iop_runtime','asset_locator.component_types','code','UPDATE') AS changes_code,
+    has_column_privilege('iop_runtime','asset_locator.component_types','site_id','UPDATE') AS moves_scope,
+    has_column_privilege('iop_runtime','asset_locator.component_types','id','UPDATE') AS changes_identity`)).rows[0];
+  expect(grants).toEqual({ broad: false, reads: true, creates: true, changes_code: true, moves_scope: false, changes_identity: false });
+  await provision(configs);
+  for (const privilege of ['UPDATE(site_id)', 'DELETE']) {
+    await query('migrator', `GRANT ${privilege} ON asset_locator.component_types TO iop_runtime`);
+    try { await expect(provision(configs)).rejects.toThrow('privileges'); }
+    finally { await query('migrator', `REVOKE ${privilege} ON asset_locator.component_types FROM iop_runtime`); }
+    await provision(configs);
+  }
+});
+
 test('runtime connects but cannot migrate, change history, create objects or assume elevated roles', async () => {
   expect((await query('runtime', 'SELECT current_user AS name')).rows[0].name).toBe('iop_runtime');
   await expect(migrate(configs.runtime)).rejects.toThrow('migrator');

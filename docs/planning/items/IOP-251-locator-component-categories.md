@@ -97,3 +97,12 @@ representation, using the attached parallel-belt equipment image as a reference.
 This geometry increment is published through develop with the persistent catalog.
 Installed activation remains pending with the catalog parent.
 [Catalog/MB publication evidence](../completed/IOP-251-catalog-publication-plan.md).
+
+## Hosted delivery correction
+
+The owner reports MB missing on Railway after publication. Runtime CI failed in
+database provisioning, so the application deployment was skipped. Complete the
+existing privilege allowlist for the component-type migration, pass full delivery
+validation, preserve installed data and activate the prepared scoped catalog.
+Verify the hosted selector and belt controls before claiming the feature live.
+[Delivery execution](../active/IOP-251-railway-delivery-plan.md).
