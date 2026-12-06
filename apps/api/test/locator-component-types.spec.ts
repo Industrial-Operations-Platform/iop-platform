@@ -41,6 +41,13 @@ test('exact source abbreviation case remains distinct', async () => {
   const h = fixture(); await h.create('fx'); await h.create('FX');
   expect(h.types.size).toBe(2);
 });
+test('import returns the same exact-code order before and after a sorted persistence read', async () => {
+  const h = fixture(); await h.create('ZZ');
+  const request = { types: [{ ...definition, code: 'AA' }] };
+  const first = await h.app.importComponentTypes('admin', request);
+  expect(first.types.map(type => type.code)).toEqual(['AA', 'ZZ']);
+  expect(await h.app.importComponentTypes('admin', request)).toEqual(first);
+});
 test('bounded atomic import is idempotent and detects all conflicts before writes', async () => {
   const h = fixture(), types = [definition, { ...definition, code: 'FY' }];
   const original = await h.app.importComponentTypes('admin', { types });

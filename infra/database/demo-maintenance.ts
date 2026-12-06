@@ -40,6 +40,7 @@ const names = [
   "20261020000000-administrator-configuration",
   "20261123000000-import-replacement",
   "20261204000000-saved-equipment-searches",
+  "20261206000000-locator-component-types",
 ];
 function target(env: NodeJS.ProcessEnv) {
   if (env.IOP_EXECUTION_MODE !== "local-demo" || env.NODE_ENV === "production")

@@ -30,5 +30,5 @@ export async function importTypes(store: ComponentTypeStore, input: unknown, ids
   }
   if (types.length + added.length > componentTypeLimit) throw new LocatorError('locator_capacity');
   for (const type of added) await store.saveComponentType(type, 0, at);
-  return [...types, ...added];
+  return [...types, ...added].sort((a, b) => a.code < b.code ? -1 : a.code > b.code ? 1 : 0);
 }
