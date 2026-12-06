@@ -107,6 +107,11 @@
   flex-wrap: wrap;
   gap: var(--iop-toolbarGap);
 }
+.iop-ui .workforce-date-actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  gap: var(--iop-toolbarGap);
+}
 .iop-ui .workforce-board .workforce-day-heading {
   border-left: 1px solid var(--iop-line);
 }

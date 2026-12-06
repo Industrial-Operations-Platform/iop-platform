@@ -630,9 +630,12 @@
 }
 
 @media (max-width: 360px) {
+  .iop-shell-identity {
+    gap: 4px;
+  }
   .iop-platform-logo {
-    width: 84px;
-    height: 28px;
+    width: 72px;
+    height: 24px;
   }
 }
 

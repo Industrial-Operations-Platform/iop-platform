@@ -45,6 +45,20 @@ the Locator import use case and its idempotent-order regression. Keep unknown
 migration rejection and reset scope guards intact; do not invoke demo reset on
 Railway. Return the same deterministic exact-code order before and after import.
 
+The next full CI run passes all database/API/web checks but exposes three existing
+responsive browser failures that still prevent delivery. Correct only the tested
+alignments: keep Workforce refresh/assign together when the date toolbar wraps,
+align the numeric filter label/input/hint rows when labels wrap, and fit the shell
+identity and action buttons on one row at 320px. Extend the files to the Workforce
+workspace/CSS, shared ValueFilter/components CSS and Analysis workspace CSS.
+Retain the existing browser assertions; run all scenarios in these three browser
+specifications locally before repeating full CI. Preserve the separate IOP-259
+spatial layout edits in the main worktree.
+The now-reachable 320px account-menu check also exposes its anchored panel extending
+past the left edge with a vertical scrollbar. Reuse the existing viewport-clamped
+Popover placement in `host/AccountControl.tsx`; keep focus/Escape behavior and
+validate the rest of the shell test rather than weakening viewport containment.
+
 ## Validation and closure
 
 Run database build/configuration tests and API tests for changed integration; use
@@ -76,3 +90,11 @@ stage/master promotion, history rewrite, database reset or broad re-import.
   passes the database build, all 78 configuration tests and all 632 API tests,
   including the new non-empty catalog ordering regression. Unknown-migration and
   offline reset safety checks remain unchanged.
+- [Second correction validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47685806495)
+  passed all 632 API, 534 web, 78 configuration and 348 PostgreSQL tests. Three
+  responsive UI assertions blocked browser completion and Railway delivery.
+  Their bounded corrections pass all 14 scenarios across the three affected
+  browser specifications, including 320px header/account/search containment and
+  keyboard navigation. Screenshots of the numeric filters, Workforce toolbar and
+  shell were inspected. The web build/design guard and all 534 web unit tests pass;
+  existing assertions remain unchanged. Full Linux/container CI is still required.

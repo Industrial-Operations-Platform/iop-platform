@@ -179,17 +179,19 @@ export function WorkforceWorkspace({
                 }}
               />
 
-              <RefreshButton busy={pending} onClick={refresh} />
-              {canPlan && (
-                <AddButton
-                  label={t("Assign")}
-                  disabled={pending}
-                  onClick={() => {
-                    setSelected(undefined);
-                    setForm(true);
-                  }}
-                />
-              )}
+              <Actions className="workforce-date-actions">
+                <RefreshButton busy={pending} onClick={refresh} />
+                {canPlan && (
+                  <AddButton
+                    label={t("Assign")}
+                    disabled={pending}
+                    onClick={() => {
+                      setSelected(undefined);
+                      setForm(true);
+                    }}
+                  />
+                )}
+              </Actions>
             </Actions>
           )
         }
