@@ -1,6 +1,6 @@
 # IOP-260 — Sensor metrics and synchronized 3D highlights
 
-Status: Completed locally on 2026-12-07; owner-approved publication in progress.
+Status: Completed; story and develop published to origin on 2026-12-07.
 Authorized by the owner's screenshots and request on 2026-12-07.
 
 ## Scope and acceptance
@@ -28,4 +28,4 @@ Reuse existing scoped reads and explicit identity; no API, schema, mapping or
 private plant data changes. Alarm duration is accumulated time, not downtime.
 
 [Execution evidence](../completed/IOP-260-sensor-metric-highlights-plan.md).
-[Publication](../active/IOP-260-publication-plan.md).
+[Publication evidence](../completed/IOP-260-publication-plan.md).
