@@ -37,6 +37,14 @@ IOP-251 item/backlog/parent evidence. Operational scripts, backup and catalog da
 remain private/ignored. No new architectural pattern or ADR is required. All
 referenced story prose is already English.
 
+The first corrected CI run passed provisioning and exposed two further original
+increment regressions: the explicit demo-maintenance migration list lacks the new
+catalog migration, and initial import output is not sorted like a subsequent
+PostgreSQL read. Extend the planned files to `infra/database/demo-maintenance.ts`,
+the Locator import use case and its idempotent-order regression. Keep unknown
+migration rejection and reset scope guards intact; do not invoke demo reset on
+Railway. Return the same deterministic exact-code order before and after import.
+
 ## Validation and closure
 
 Run database build/configuration tests and API tests for changed integration; use
@@ -62,3 +70,9 @@ stage/master promotion, history rewrite, database reset or broad re-import.
   imported month (May-December 2026) are verified; all 64 existing table counts
   and month metadata matched before/after creation. No operational rows were
   downloaded and no restore was performed. Private evidence remains ignored.
+- [First correction validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47683488549)
+  passed 317 PostgreSQL tests, including the corrected privilege checks, and
+  isolated the migration-list/import-order issues above. Their bounded correction
+  passes the database build, all 78 configuration tests and all 632 API tests,
+  including the new non-empty catalog ordering regression. Unknown-migration and
+  offline reset safety checks remain unchanged.
