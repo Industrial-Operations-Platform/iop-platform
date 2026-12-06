@@ -45,7 +45,7 @@ See the [workflow](workflow.md).
 | [IOP-248 — Filter, select and position Locator components](items/IOP-248-locator-component-editing.md) | Completed; integrated into develop and published to origin |
 | [IOP-249 — Metric references and component measurements](items/IOP-249-locator-metric-measurements.md) | In progress; metric controls published through develop, drawing/frame mapping pending |
 | [IOP-250 — Roller conveyors and paired photoelectric sensors](items/IOP-250-locator-rollers-photoeyes.md) | Completed; custom groups, curves and persistent editing integrated into develop and published to origin |
-| [IOP-251 — Locator component categories and variants](items/IOP-251-locator-component-categories.md) | In progress; persistent catalog and configurable multi-belt geometry validated locally, publication and installed source import pending |
+| [IOP-251 — Locator component categories and variants](items/IOP-251-locator-component-categories.md) | In progress; catalog and configurable multi-belt geometry published to origin/develop, full container and installed import verification pending |
 | [IOP-252 — Physical template defaults and preliminary roller alignment](items/IOP-252-locator-physical-defaults.md) | In progress; physical defaults/editor/group layouts published, preliminary revision saved, exact profile awaits compatible running build |
 | [IOP-253 — Searchable registered asset suggestions](items/IOP-253-locator-asset-suggestions.md) | Completed; integrated locally into develop, remote publication pending |
 | [IOP-254 — Editable reference images and persistent editor actions](items/IOP-254-locator-reference-tools.md) | Completed; integrated locally into develop, remote publication pending |
