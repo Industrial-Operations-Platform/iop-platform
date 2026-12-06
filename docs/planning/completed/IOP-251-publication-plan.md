@@ -6,7 +6,7 @@ approves the preceding publication question: merge
 origin under Accepted ADR-0008. Preserve unrelated remote work and review branches.
 
 [Permanent context](../items/IOP-251-locator-component-categories.md),
-[category evidence](../active/IOP-251-locator-component-categories-plan.md) and
+[category evidence](IOP-251-locator-component-categories-plan.md) and
 [foldable-tool evidence](../completed/IOP-251-foldable-tools-plan.md).
 Start from clean story head `dbdea49`; its develop base is `dff5a63`.
 Continue this story branch for authorization and publication documentation.

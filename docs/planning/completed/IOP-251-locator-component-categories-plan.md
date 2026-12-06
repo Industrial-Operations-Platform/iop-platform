@@ -1,9 +1,10 @@
 # IOP-251 — Component category organization
 
-In progress; presentation, persistent catalog and multi-belt geometry are published
-to origin/develop. The owner resolved the management preference and authorized
-publication on 2026-12-06. Installed migration/source import and full container
-validation remain pending.
+Completed; presentation, persistent catalog and multi-belt geometry are published
+through origin/develop and deployed to Railway development. The owner resolved
+the management preference and authorized publication on 2026-12-06. Full CI,
+installed migration and the 124-type import are verified in the
+[delivery record](IOP-251-railway-delivery-plan.md).
 [Authorized scope](../items/IOP-251-locator-component-categories.md).
 Branch: `feature/IOP-251-locator-component-categories`, created from clean integrated
 develop `dff5a63` after the approved IOP-250 publication. No unmerged dependency.
@@ -37,7 +38,7 @@ Initial typecheck found an existing IOP-250 browser assertion reading offsetWidt
 from an HTMLElement-or-SVGElement locator. Narrow that node before checking its
 scrollbar; this test-only correction is necessary for the current web typecheck.
 
-## Baseline evidence and remaining decision
+## Baseline evidence and follow-up delivery
 
 - Locator web suite passed: 114 tests in seven suites, including complete/localized
   metadata coverage, additional nested categories, shape-preserving family changes,
@@ -59,7 +60,7 @@ scrollbar; this test-only correction is necessary for the current web typecheck.
 - Operator guide and item/backlog synchronized; links/statuses, whitespace and
   staged secret checks verified before the coherent local baseline commit.
 
-Keep this parent plan and item In progress until catalog activation is verified.
+This parent plan and item are completed after verified catalog activation.
 The owner's 2026-12-06 request explicitly authorizes the persistent type catalog;
 see its [implementation evidence](../completed/IOP-251-component-type-catalog-plan.md).
 The explicitly requested configurable MB geometry is recorded in the
