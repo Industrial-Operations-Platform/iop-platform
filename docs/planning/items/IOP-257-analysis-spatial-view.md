@@ -1,8 +1,8 @@
 # IOP-257 — Physical equipment context inside Data Analysis
 
-Status: Completed locally, including equipment actions, general-return navigation
+Status: Completed, including equipment actions, general-return navigation
 and chart-order refinement on 2026-12-05. The owner authorized remote publication
-on 2026-12-06; integration and remote verification are in progress.
+on 2026-12-06; the story and its develop integration are published to origin.
 Requested by the owner on 2026-12-05.
 
 ## Scope and acceptance
@@ -48,7 +48,7 @@ remain owner inputs; software delivery does not depend on their completion.
 [Execution evidence](../completed/IOP-257-analysis-spatial-view-plan.md).
 [Presentation refinement](../completed/IOP-257-analysis-presentation-plan.md).
 [Equipment actions](../completed/IOP-257-equipment-actions-plan.md).
-[Publication](../active/IOP-257-publication-plan.md).
+[Publication evidence and CI status](../completed/IOP-257-publication-plan.md).
 The initial API baseline passed 615 tests. The presentation refinement passed the
 full web suite (520 tests), followed by focused layout/selection checks including
 four final presentation tests. Browser coverage passed for view modes, family
@@ -57,6 +57,8 @@ Build, architecture/design/localization and generated-contract checks passed.
 The equipment-action increment passed 524 web tests, followed by focused disclosure
 checks and 12 desktop/mobile browser scenarios covering choices, exact return
 context, chart order, manual expansion and saved 53-equipment sets.
-The new PostgreSQL integration scenario remains unexecuted because this machine
-has no Docker/PostgreSQL runtime. No actual sensor registration or private plant
-data was changed; physical placement still depends on the owner's explicit links.
+The new PostgreSQL integration scenario could not run locally because this machine
+has no Docker/PostgreSQL runtime. Remote platform validation was still running at
+publication closure; its result is available from the linked publication evidence.
+No actual sensor registration or private plant data was changed; physical placement
+still depends on the owner's explicit links.
