@@ -1,6 +1,6 @@
 # IOP-260 — Sensor metric highlights execution
 
-Status: Completed locally on 2026-12-07. Owner authorization: 2026-12-07.
+Status: Completed; published through develop on 2026-12-07. Owner authorization: 2026-12-07.
 Branch: `feature/IOP-260-sensor-metric-highlights`, created from clean `develop`.
 [Permanent scope](../items/IOP-260-sensor-metric-highlights.md).
 
@@ -62,5 +62,6 @@ Verified on 2026-12-07:
 
 Acceptance is complete; item/backlog are synchronized and the plan is archived.
 Documentation links/statuses, diff whitespace and secret hygiene are checked before
-the local commit. Publication requires explicit owner approval to merge
-`feature/IOP-260-sensor-metric-highlights` into `develop` and push both to `origin`.
+the local commit. The owner subsequently authorized merging
+`feature/IOP-260-sensor-metric-highlights` into `develop` and pushing both to `origin`;
+publication is verified in the [publication evidence](IOP-260-publication-plan.md).
