@@ -134,7 +134,9 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     void load();
     return () => { mounted.current = false; requestNumber.current++; };
   }, [application, homeVisit]);
-  const open = async (id: string, componentId = '', editing = false, focus = false) => {
+  const open = async (id: string, { componentId = '', editing = false, focus = false, preserveEditor = false }: {
+    componentId?: string; editing?: boolean; focus?: boolean; preserveEditor?: boolean;
+  } = {}) => {
     const token = ++requestNumber.current;
     setLoading(true);
     setError('');
@@ -147,10 +149,15 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       setResolvedAssets([]);
       setReferenceChange(undefined);
       setDraft({ ...result.scene.content, components: result.scene.content.components.map(c => ({ ...c })) });
-      setSelected(componentId);
-      setVisibleKinds([...componentKinds]);
-      setEditingModel(editing); setShowGuide(true);
-      setFocusRequest(focus && componentId ? { componentId, visit: ++focusVisit.current } : undefined);
+      if (preserveEditor) {
+        setSelectedIds(ids => ids.filter(id => result.scene.content.components.some(component => component.id === id)));
+      } else {
+        setSelected(componentId);
+        setVisibleKinds([...componentKinds]);
+        setShowGuide(true);
+        setFocusRequest(focus && componentId ? { componentId, visit: ++focusVisit.current } : undefined);
+      }
+      setEditingModel(editing);
       setDirty(false);
       setNote('');
       setPlacing('');
@@ -179,7 +186,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       if (!mounted.current || token !== requestNumber.current) return;
       setResults(result);
       const placements = result.results[0]?.placements ?? [];
-      if (placements.length === 1) void open(placements[0].sceneId, placements[0].componentId, false, true);
+      if (placements.length === 1) void open(placements[0].sceneId, { componentId: placements[0].componentId, focus: true });
     }).catch(e => { if (mounted.current && token === requestNumber.current) setError(errorMessage(e)); })
       .finally(() => { if (mounted.current && token === requestNumber.current) setLoading(false); });
     return () => { requestNumber.current++; };
@@ -325,7 +332,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     if (!canEdit || !detail || !draft) return;
     void act(async () => {
       const saved = await application.save({ id: detail.scene.revision === 0 ? '' : detail.scene.id, expectedRevision: detail.scene.revision, note, content: draft, ...(referenceChange ? { referenceChange } : {}) });
-      await open(saved.id, selected, true);
+      await open(saved.id, { editing: true, preserveEditor: true });
       const page = await application.query(); setScenes(page.scenes); setMessage(t('Scene revision saved.'));
     });
   };
@@ -384,7 +391,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
           {t('All scenes')}{discardLabel}
         </Button>
       </>}
-      <RefreshButton busy={loading || pending} onClick={() => detail ? void open(detail.scene.id, selected, editingModel) : void load()}/>
+      <RefreshButton busy={loading || pending} onClick={() => detail ? void open(detail.scene.id, { componentId: selected, editing: editingModel }) : void load()}/>
       {detail && canManage && <Button variant="secondary" aria-pressed={editingModel} disabled={pending || dirty}
         onClick={() => { setEditingModel(value => !value); setPlacing(''); setTrace(false); setTraceStart(undefined); }}>
         {t(editingModel ? 'Finish editing' : 'Edit model')}
@@ -402,7 +409,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   {canManage && <ComponentTypeCatalog application={application} types={types} changed={changeTypes} disabled={pending || loading}/>}
   {canManage && <Disclosure summary={`${t('Private source catalog')} (${context?.references.length ?? 0})`}><p className="locator-muted">{t("Original external filenames and hashes preserve provenance. Reference colors remain historical.")}</p><ul>{context?.references.map(r => <li key={r.id}>{r.group}{t(" / ")}{r.name}{t(" \u2014 ")}{r.width}{t(" \u00D7 ")}{r.height}{t(";")}{t(r.kind)}</li>)}</ul></Disclosure>}
    </>}
-   {tab === 'search' && <Panel><div className="locator-toolbar"><Field>{t("Registered asset code or name")}<Input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} maxLength={160}/></Field><label><input type="checkbox" checked={unplaced} onChange={e => setUnplaced(e.target.checked)}/>{t("Unplaced assets only")}</label></div><p className="locator-muted">{t("Up to 200 matches. Refine the search to find other assets. An unlinked source symbol is not a registered asset.")}</p><ul className="locator-list">{results?.results.map(r => <li key={r.asset.id}><strong>{r.asset.code}</strong>{t(" \u2014 ")}{r.asset.name}{canManage && onAsset && <Button variant="text" onClick={() => onAsset(r.asset.id)}>{t("Asset record")}</Button>}{!r.placements.length ? <Badge>{t("Placement pending")}</Badge> : r.placements.map(p => <Button key={p.sceneId + ':' + p.componentId} variant="secondary" onClick={() => void open(p.sceneId, p.componentId, false, true)}>{p.sceneName}{t(" / ")}{p.label}{t(" \u2014 ")}{t(p.verification)}</Button>)}</li>)}</ul>{results && !results.results.length && !loading && <p>{t("No registered assets match this selection.")}</p>}</Panel>}
+   {tab === 'search' && <Panel><div className="locator-toolbar"><Field>{t("Registered asset code or name")}<Input value={assetSearch} onChange={e => setAssetSearch(e.target.value)} maxLength={160}/></Field><label><input type="checkbox" checked={unplaced} onChange={e => setUnplaced(e.target.checked)}/>{t("Unplaced assets only")}</label></div><p className="locator-muted">{t("Up to 200 matches. Refine the search to find other assets. An unlinked source symbol is not a registered asset.")}</p><ul className="locator-list">{results?.results.map(r => <li key={r.asset.id}><strong>{r.asset.code}</strong>{t(" \u2014 ")}{r.asset.name}{canManage && onAsset && <Button variant="text" onClick={() => onAsset(r.asset.id)}>{t("Asset record")}</Button>}{!r.placements.length ? <Badge>{t("Placement pending")}</Badge> : r.placements.map(p => <Button key={p.sceneId + ':' + p.componentId} variant="secondary" onClick={() => void open(p.sceneId, { componentId: p.componentId, focus: true })}>{p.sceneName}{t(" / ")}{p.label}{t(" \u2014 ")}{t(p.verification)}</Button>)}</li>)}</ul>{results && !results.results.length && !loading && <p>{t("No registered assets match this selection.")}</p>}</Panel>}
   </>}
   {detail && draft && preview && context && <>
    <div ref={editorPane} className="locator-layout" data-editing={canEdit}><Panel className="locator-model-pane">

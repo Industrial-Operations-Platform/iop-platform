@@ -13,6 +13,7 @@ See the [workflow](workflow.md).
 | [IOP-256 — Reliable large equipment sets and saved searches](items/IOP-256-saved-equipment-searches.md) | Completed; full develop CI and Railway revision verified, remote data preserved |
 | [IOP-257 — Physical equipment context inside Data Analysis](items/IOP-257-analysis-spatial-view.md) | Completed; story and develop published to origin; remote validation in progress at publication closure |
 | [IOP-258 — Stable workspace while opening equipment actions](items/IOP-258-equipment-dialog-position.md) | Completed; published to origin/develop, remote validation in progress at publication closure |
+| [IOP-259 — Visible 3D analysis and stable grouped Locator filters](items/IOP-259-spatial-layout-filters.md) | Completed; publication to develop and origin authorized |
 
 ## Owner-requested same-date import replacement
 

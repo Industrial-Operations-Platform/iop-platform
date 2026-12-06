@@ -70,6 +70,21 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await action.getByRole('button', { name: t('Locate in 3D model'), exact: true }).click();
     await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     const model = spatial.locator('.locator-analysis-panel');
+    const modelCanvas = model.locator('.locator-canvas');
+    const headingBox = await model.getByRole('heading', { name: t('3D analysis model'), exact: true }).boundingBox();
+    await expect(modelCanvas.locator('canvas')).toBeVisible();
+    const canvasBox = (await modelCanvas.boundingBox())!;
+    expect(canvasBox.y - headingBox!.y).toBeLessThan(100);
+    if (scenario.width < 1100) expect(canvasBox.y).toBeLessThan((await data.boundingBox())!.y);
+    for (const group of ['Move view', 'Orbit view', 'Zoom view', 'View presets']) {
+      await expect(model.getByRole('group', { name: t(group), exact: true })).toHaveText('');
+    }
+    const canvas = modelCanvas.locator('canvas'), initialModel = await canvas.screenshot();
+    await model.getByRole('button', { name: t('Pan right'), exact: true }).click();
+    expect((await canvas.screenshot()).equals(initialModel)).toBe(false);
+    await model.getByRole('button', { name: t('Rotate up'), exact: true }).click();
+    await modelCanvas.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 160));
+    await page.screenshot({ path: info.outputPath('model-first-controls.png') });
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     const table = model.getByRole('table', { name: t('Selected equipment · physical coverage and measures'), exact: true });
     await expect(table.locator('tbody tr')).toHaveCount(3);

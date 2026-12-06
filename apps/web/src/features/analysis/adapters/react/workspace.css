@@ -391,11 +391,17 @@
 .analysis-spatial { display: grid; gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--iop-sectionGap); align-items: start; }
 .analysis-spatial-layout[data-view="combined"] { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.analysis-spatial-layout[data-view="combined"] .analysis-spatial-data { grid-column: 1; grid-row: 1; }
+.analysis-spatial-layout[data-view="combined"] .analysis-spatial-model { grid-column: 2; grid-row: 1; }
 .analysis-spatial-data { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--iop-sectionGap); min-width: 0; }
 .analysis-spatial-layout[data-view="combined"] :is(.analysis-spatial-comparison, .analysis-equipment-insights) { grid-template-columns: minmax(0, 1fr); }
 .analysis-spatial-model { min-width: 0; }
-@media (max-width: 1100px) { .analysis-spatial-layout[data-view="combined"] { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) {
+  .analysis-spatial-layout[data-view="combined"] { grid-template-columns: minmax(0, 1fr); }
+  .analysis-spatial-layout[data-view="combined"] .analysis-spatial-model { grid-column: 1; grid-row: 1; }
+  .analysis-spatial-layout[data-view="combined"] .analysis-spatial-data { grid-row: 2; }
+}
 @media (max-width: 760px) { .analysis-spatial-comparison { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 1600px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (max-width: 620px) { .iop-ui .analysis-dimension-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

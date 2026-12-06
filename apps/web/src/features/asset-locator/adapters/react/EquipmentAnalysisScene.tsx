@@ -80,26 +80,17 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const selectedComponent = scene?.content.components.find(value => value.id === componentId);
   const mapped = result?.equipment.filter(item => item.placements.length).length ?? 0;
   return <Panel className="locator-analysis-panel">
-    <div className="locator-toolbar"><h2>{t('3D analysis model')}</h2>
+    <div className="locator-toolbar"><div className="locator-analysis-heading"><h2>{t('3D analysis model')}</h2>
+      <p className="locator-muted">{sector} · {area}</p></div>
       <RefreshButton label="Refresh equipment locations" busy={busy} onClick={() => setRefresh(value => value + 1)} />
     </div>
-    <p>{sector} · {area}</p>
     {busy && <p role="status">{t('Loading equipment locations…')}</p>}
     {failure && <Alert>{t(failure)} <Button variant="secondary" onClick={() => setRefresh(value => value + 1)}>{t('Retry')}</Button></Alert>}
     {result && <>
-      <p role="status">{t('{0} of {1} selected equipment items have a saved placement.', [mapped, codes.length])}</p>
-      {focused && <div className="locator-analysis-selection" aria-live="polite">
-        <h3>{focused.code}</h3><p>{stateLabel(focused)}</p>
-        <DetailFacts items={[
-          { label: t('Frequency'), value: focusedMeasure ? number(focusedMeasure.frequency) : t('Unavailable') },
-          { label: t('Accumulated alarm minutes'), value: focusedMeasure ? number(focusedMeasure.seconds / 60) : t('Unavailable') },
-        ]} />
-        {focused.placements.length > 1 && <CompactSelect caption="Placement" label="Equipment placement" value={placement}
-          choices={[{ id: '', label: t('Choose an explicit placement') }, ...focused.placements.map(value => ({
-            id: placementKey(value.sceneId, value.componentId), label: `${value.sceneName} · ${value.label} (${t(value.verification === 'surveyed' ? 'Surveyed' : 'Provisional')})`,
-          }))]} onChange={choosePlacement} />}
-      </div>}
       {!!result.scenes.length && scene && <>
+        <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
+          selectedId={componentId} problemAssetIds={noProblems} heat={heat} compact onSelect={selectComponent}
+          focusRequest={componentId ? { componentId, visit } : undefined} />
         <Actions>
           <CompactSelect caption="3D" label="Analysis scene" value={scene.id}
             choices={result.scenes.map(value => ({ id: value.id, label: value.content.name }))}
@@ -115,9 +106,20 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           {t(metric === 'seconds' ? 'alarm minutes' : 'occurrences')}
           <span>{t('Gray: no selected analytical data. Gold: selected component.')}</span>
         </div>}
-        <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
-          selectedId={componentId} problemAssetIds={noProblems} heat={heat} compact onSelect={selectComponent}
-          focusRequest={componentId ? { componentId, visit } : undefined} />
+      </>}
+      {focused && <div className="locator-analysis-selection" aria-live="polite">
+        <div className="locator-analysis-selection-heading"><h3>{focused.code}</h3><span className="locator-muted">{stateLabel(focused)}</span></div>
+        <DetailFacts items={[
+          { label: t('Frequency'), value: focusedMeasure ? number(focusedMeasure.frequency) : t('Unavailable') },
+          { label: t('Accumulated alarm minutes'), value: focusedMeasure ? number(focusedMeasure.seconds / 60) : t('Unavailable') },
+        ]} />
+        {focused.placements.length > 1 && <CompactSelect caption="Placement" label="Equipment placement" value={placement}
+          choices={[{ id: '', label: t('Choose an explicit placement') }, ...focused.placements.map(value => ({
+            id: placementKey(value.sceneId, value.componentId), label: `${value.sceneName} · ${value.label} (${t(value.verification === 'surveyed' ? 'Surveyed' : 'Provisional')})`,
+          }))]} onChange={choosePlacement} />}
+      </div>}
+      <p role="status" className="locator-muted">{t('{0} of {1} selected equipment items have a saved placement.', [mapped, codes.length])}</p>
+      {scene && <>
         <Disclosure summary={t('Browse model components')}>
           <CompactSelect caption="Model component" value={componentId}
             choices={[{ id: '', label: t('Select a component') }, ...scene.content.components.map(value => ({ id: value.id, label: value.label }))]}
