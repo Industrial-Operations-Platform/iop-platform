@@ -1,8 +1,7 @@
 # IOP-251 — Locator component categories and variants
 
-Status: In progress; presentation, persistent catalog and multi-belt geometry
-published to origin/develop; full container and installed migration/import
-verification remain pending.
+Status: Completed; published through origin/develop, validated in full CI and
+deployed to Railway development with the 124-type catalog and MB activated.
 Authorized by the owner's 2026-12-03 request to organize
 components into categories/subcategories, such as motorized rollers and belts,
 with room for future additions.
@@ -26,10 +25,10 @@ renderers or silently change saved scene classifications.
 
 The presentation baseline did not imply mutable catalog management. The owner's
 2026-12-06 request below resolves that pending preference with an extensible
-component-type table. Keep the item open until installed activation and source
-import are verified.
+component-type table. Installed activation and source import are verified in the
+[delivery record](../completed/IOP-251-railway-delivery-plan.md).
 
-[Execution](../active/IOP-251-locator-component-categories-plan.md).
+[Execution](../completed/IOP-251-locator-component-categories-plan.md).
 
 ## Foldable workflow tools
 
@@ -70,13 +69,15 @@ arbitrary taxonomy/renderer editing is outside this increment.
   desktop/mobile workflows.
 - [x] Publish the reviewed implementation and its story branch through develop
   to origin under the owner's explicit 2026-12-06 authorization.
-- [ ] Verify the full container integration suite, apply the installed migration
+- [x] Verify the full container integration suite, apply the installed migration
   and import/verify all 123 source definitions plus the owner-supplied MB entry in
-  the intended installation. No installed dataset has been changed yet.
+  the intended installation. All 124 types are available in the refreshed
+  authorized picker context; existing scenes remain unchanged.
 
 [Catalog evidence](../completed/IOP-251-component-type-catalog-plan.md). API and
 browser tests pass; PostgreSQL/WASM verified the migration, source import and RLS.
-The full container suite cannot start without a working container runtime.
+Full container and installed verification subsequently passed in the linked
+[delivery record](../completed/IOP-251-railway-delivery-plan.md).
 
 ## Configurable multi-belt geometry
 
@@ -95,14 +96,16 @@ representation, using the attached parallel-belt equipment image as a reference.
 
 [Multi-belt evidence](../completed/IOP-251-multi-belt-component-plan.md).
 This geometry increment is published through develop with the persistent catalog.
-Installed activation remains pending with the catalog parent.
+Installed activation is verified with the catalog parent.
 [Catalog/MB publication evidence](../completed/IOP-251-catalog-publication-plan.md).
 
 ## Hosted delivery correction
 
-The owner reports MB missing on Railway after publication. Runtime CI failed in
-database provisioning, so the application deployment was skipped. Complete the
-existing privilege allowlist for the component-type migration, pass full delivery
-validation, preserve installed data and activate the prepared scoped catalog.
-Verify the hosted selector and belt controls before claiming the feature live.
-[Delivery execution](../active/IOP-251-railway-delivery-plan.md).
+The missing MB was caused by failed runtime validation and a skipped deployment.
+Narrow provisioning, migration-list/import-order and responsive UI corrections
+passed full CI and Railway delivery. The exact served build includes the belt
+controls/renderer, and its authorized refreshed context exposes all 124 types,
+including MB and MB BJ as multi-belt geometry. Existing scenes and imported months
+are preserved. Hosted browser control was unavailable; the record distinguishes
+live build/context checks from synthetic rendered-browser evidence.
+[Delivery execution](../completed/IOP-251-railway-delivery-plan.md).

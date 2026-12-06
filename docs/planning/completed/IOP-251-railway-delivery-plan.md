@@ -1,6 +1,6 @@
 # IOP-251 — Railway delivery and MB activation
 
-In progress. The owner reports that MB is missing from the hosted component list
+Completed on 2026-12-06. The owner reports that MB is missing from the hosted component list
 after the approved story/develop publication, and requests the working Railway
 result. This continues the authorized delivery and necessary corrective
 publication under [ADR-0008](../../architecture/adr/ADR-0008-story-branches.md).
@@ -31,6 +31,13 @@ documentation-only green check did not validate or deploy the runtime increment.
    application with current management authorization, retaining existing records
    and rejecting conflicts. Verify MB is selectable and its belt controls appear
    in the actual hosted browser, without saving a plant-scene draft.
+
+The native browser-control surface timed out without returning an application
+snapshot; authenticated hosted UI inspection is unavailable in this session.
+Use the exact HTTPS revision/assets, the deployed application's authorized fresh
+picker context and the existing synthetic browser journeys to verify delivery.
+Record that limitation explicitly; do not claim an observed hosted UI interaction
+or modify a real scene to manufacture visual evidence.
 
 Expected edits: provisioning and relevant database regression, this plan and
 IOP-251 item/backlog/parent evidence. Operational scripts, backup and catalog data
@@ -97,4 +104,38 @@ stage/master promotion, history rewrite, database reset or broad re-import.
   browser specifications, including 320px header/account/search containment and
   keyboard navigation. Screenshots of the numeric filters, Workforce toolbar and
   shell were inspected. The web build/design guard and all 534 web unit tests pass;
-  existing assertions remain unchanged. Full Linux/container CI is still required.
+  existing assertions remain unchanged. Final full CI evidence follows below.
+- Responsive correction `8553b15` is published on the fix branch and merged as
+  develop `3c3a374`, retaining the concurrently published IOP-259 changes. Both
+  remote refs and clean worktrees are verified. Full runtime
+  [delivery validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47688581910)
+  passes 632 API, 540 web, 78 database configuration, 348 real PostgreSQL and 184
+  browser tests, plus 114 secret-check tests. All four container builds and the
+  synthetic Railway image exercise pass, including migrations, secure login,
+  required password changes and non-root runtime. The Railway deployment job also
+  succeeds for that exact revision.
+
+## Installed outcome
+
+- HTTPS serves exact runtime revision `3c3a37453375576818ee2e076a39caffa54767be`.
+  The deployed assets include the component catalog, belt count/individual width
+  controls and parallel-belt renderer. Anonymous catalog/business access remains
+  denied. This is runtime delivery evidence, rather than a documentation-only CI
+  success. The full workflow linked above is green, including Railway publication.
+- The installed migration adds the catalog table. Through the deployed Locator
+  use case, existing management authorization admits the 123 source definitions
+  plus the owner-supplied MB entry. A refreshed real picker context contains all
+  124 types; MB and MB BJ use `multi-belt`. Repeating the same import retains the
+  same IDs/count and creates no additional audit events.
+- All 64 pre-existing table counts match the baseline except the expected single
+  migration-history row and 124 catalog audit events. The new table contains 124
+  rows; every imported month remains unchanged. Scene snapshot hashes are equal
+  before/after activation. No operational reset, restore or scene save occurred.
+- Authenticated hosted browser interaction could not be inspected because the
+  native control surface timed out. Live revision/assets and the deployed
+  authorized picker context are verified separately from the 184 passing
+  synthetic browser journeys and inspected local screenshots. No claim of a
+  hosted visual interaction is made. Private backup/import evidence stays ignored.
+- Item/backlog and parent plan are complete. Finished plans move to `completed/`;
+  incoming links are synchronized. The separate IOP-259 work and all review
+  branches are preserved. No stage/master promotion or history rewrite occurred.
