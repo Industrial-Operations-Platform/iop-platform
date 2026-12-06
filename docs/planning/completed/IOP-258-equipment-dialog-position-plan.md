@@ -53,5 +53,6 @@ Inspect screenshots. No backend implementation changes require API behavior test
 - Shared styles remain independent of feature policy; Dialog's lifecycle and
   analytical actions are unchanged. No story translations were needed. Item
   and backlog now mirror completion; documentation links, IDs and Git whitespace
-  are checked before the local commit. Publication remains pending owner approval
-  to merge this story into `develop` and push both refs to `origin`.
+  were checked before the local commit. The owner subsequently approved merging
+  this story into `develop` and pushing both refs to `origin`; see
+  [publication evidence](IOP-258-publication-plan.md).
