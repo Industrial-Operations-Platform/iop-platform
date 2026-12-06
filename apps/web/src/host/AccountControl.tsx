@@ -32,6 +32,7 @@ export function AccountControl({
     <Popover
       label={t("User menu")}
       className="iop-account-menu"
+      placement="viewport"
       triggerClassName="iop-account-toggle"
       trigger={
         <>

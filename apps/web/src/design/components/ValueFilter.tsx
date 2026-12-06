@@ -21,7 +21,7 @@ export function ValueFilter({
   const id = useId();
   return (
     <Field className="iop-value-filter">
-      {t(label)}
+      <span>{t(label)}</span>
       <Input
         aria-label={label + t(" filter")}
         aria-describedby={id + "-hint"}
