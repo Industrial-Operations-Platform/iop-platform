@@ -1115,7 +1115,14 @@ for (const viewport of viewports) {
     await page.screenshot({ path: info.outputPath("locator-administrator-editor.png"), fullPage: true });
     await canvas.evaluate(element => element.dispatchEvent(new Event("webglcontextlost", { cancelable: true })));
     await expect(main.getByRole("alert")).toContainText("3D rendering is unavailable");
-    await expect(main.getByAltText("Private source schematic — historical reference only", { exact: true })).toBeVisible();
+    const canvasHost = main.locator('.locator-scene-canvas');
+    await expect(canvasHost).toBeHidden();
+    expect(await canvasHost.evaluate(element => element.getBoundingClientRect().height)).toBe(0);
+    const fallback = main.getByAltText("Private source schematic — historical reference only", { exact: true });
+    await expect(fallback).toBeVisible();
+    await expect.poll(() => fallback.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    expect((await fallback.boundingBox())!.height).toBeGreaterThan(0);
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('locator-reference-fallback.png') });
     await main.getByRole("button", { name: "Finish editing", exact: true }).click();
     await expect(main.getByRole("button", { name: "Edit model", exact: true })).toBeVisible();
     await expect(main.getByLabel("Revision note", { exact: true })).toHaveCount(0);

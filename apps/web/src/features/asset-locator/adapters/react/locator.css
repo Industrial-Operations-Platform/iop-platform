@@ -97,7 +97,7 @@
 .locator-layout[data-editing="true"] .locator-camera-toolbar { flex-wrap: nowrap; flex-shrink: 0; overflow-x: auto; padding-bottom: 2px; }
 .locator-layout[data-editing="true"] .locator-viewer > .iop-actions > *,
 .locator-layout[data-editing="true"] .locator-inspector-nav > * { flex-shrink: 0; white-space: nowrap; }
-.locator-layout[data-editing="true"] .locator-scene-canvas { display: flex; flex: 1; min-height: 7rem; }
+.locator-layout[data-editing="true"] .locator-scene-canvas:not([hidden]) { display: flex; flex: 1; min-height: 7rem; }
 .locator-layout[data-editing="true"] .locator-canvas { height: auto; min-height: 7rem; flex: 1; }
 .locator-layout[data-editing="true"] .locator-reference { min-height: 0; max-height: 50%; object-fit: contain; }
 .locator-layout[data-editing="true"] .locator-inspector-body {
