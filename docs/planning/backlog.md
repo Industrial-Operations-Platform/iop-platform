@@ -14,6 +14,7 @@ See the [workflow](workflow.md).
 | [IOP-257 — Physical equipment context inside Data Analysis](items/IOP-257-analysis-spatial-view.md) | Completed; story and develop published to origin; remote validation in progress at publication closure |
 | [IOP-258 — Stable workspace while opening equipment actions](items/IOP-258-equipment-dialog-position.md) | Completed; published to origin/develop, remote validation in progress at publication closure |
 | [IOP-259 — Visible 3D analysis and stable grouped Locator filters](items/IOP-259-spatial-layout-filters.md) | Completed; story and develop published to origin |
+| [IOP-260 — Sensor metrics and synchronized 3D highlights](items/IOP-260-sensor-metric-highlights.md) | Completed locally; owner-approved publication in progress |
 
 ## Owner-requested same-date import replacement
 

@@ -1,23 +1,25 @@
-import { t } from '../../../../localization/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { locale, t } from '../../../../localization/i18n';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Disclosure } from '../../../../design/components';
 import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
-import type { CameraControls, CameraState } from '../three/renderer';
+import type { CameraControls, CameraState, HoverTarget } from '../three/renderer';
+import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 import { CameraToolbar } from './CameraToolbar';
 
-export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
+export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
   compact?: boolean;
   scene: Scene;
   reference?: ReferenceDimensions;
   selectedId: string;
   selectedIds?: readonly string[];
   problemAssetIds: Set<string>;
-  heat?: { values: ReadonlyMap<string, number>; maximum: number };
+  heat?: EquipmentHeat & { metric: HeatMeasure };
+  componentCodes?: ReadonlyMap<string, readonly string[]>;
   onSelect: (id: string, additive?: boolean) => void;
   onPlace?: (point: { x: number; y: number }) => void;
   showGuide?: boolean;
@@ -31,6 +33,17 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   select.current = onSelect; place.current = onPlace; cameraChanged.current = onCameraChange; selection.current = selectedIds ?? selectedId; focus.current = focusRequest;
   const [unavailable, setUnavailable] = useState(false), [imageError, setImageError] = useState(false);
   const [showBase, setShowBase] = useState(true);
+  const [hovered, setHovered] = useState<HoverTarget | null>(null);
+  const tooltip = useRef<HTMLDivElement>(null);
+  const hoveredComponent = scene.content.components.find(component => component.id === hovered?.id);
+  const activity = hoveredComponent && heat?.values.get(hoveredComponent.id);
+  const codes = hoveredComponent && (componentCodes?.get(hoveredComponent.id) ?? activity?.codes);
+  useLayoutEffect(() => {
+    if (!hovered || !tooltip.current || !element.current) return;
+    const label = tooltip.current, host = element.current;
+    label.style.left = `${Math.max(8, Math.min(hovered.x + 12, host.clientWidth - label.offsetWidth - 8))}px`;
+    label.style.top = `${Math.max(8, Math.min(hovered.y + 12, host.clientHeight - label.offsetHeight - 8))}px`;
+  }, [hovered, codes, activity]);
   const { resolved } = useAppearance();
   const scale = metricScale(scene.content.widthMeters, reference ? reference.width / reference.height : sceneUnits.defaultAspect);
   const applyFocus = (view: CameraControls) => {
@@ -39,7 +52,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   };
   useEffect(() => {
     if (!element.current) return;
-    setUnavailable(false); setImageError(false);
+    setUnavailable(false); setImageError(false); setHovered(null);
     let view: CameraControls | null = null, active = true;
     const host = element.current;
     void import('../three/renderer').then(({ createSceneRenderer }) => {
@@ -49,20 +62,22 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
         scene, aspect: reference ? reference.width / reference.height : 1.65,
         referenceUrl: showGuide && reference ? referenceUrl(reference.id) : undefined,
         palette: resolved === 'dark' ? darkIdentity : identity, selectedId: typeof selection.current === 'string' ? selection.current : '', selectedIds: typeof selection.current === 'string' ? undefined : selection.current, showBase, problemAssetIds, heat, cameraState: camera.current,
-        onCameraChange: value => { if (active) { camera.current = value; cameraChanged.current?.(value); } },
+        onCameraChange: value => { if (active) { setHovered(null); camera.current = value; cameraChanged.current?.(value); } },
         onSelect: (id, additive) => select.current(id, additive), onPlace: point => place.current?.(point),
+        onHover: target => { if (active) setHovered(target); },
         onReferenceError: () => { if (active) setImageError(true); },
         onContextLost: () => {
           if (!active) return;
           if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); view = null; }
           renderer.current = null;
+          setHovered(null);
           setUnavailable(true);
         },
       });
       renderer.current = view;
       view.select(selection.current);
       applyFocus(view);
-    }).catch(() => { if (active) { setUnavailable(true); host.replaceChildren(); } });
+    }).catch(() => { if (active) { setUnavailable(true); setHovered(null); host.replaceChildren(); } });
     return () => {
       active = false;
       if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); }
@@ -85,7 +100,17 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
     if (actions[event.key]) { event.preventDefault(); actions[event.key](); }
   };
   return <div className="locator-viewer">
+    <div className="locator-scene-canvas" hidden={unavailable} onKeyDown={event => { if (event.key === 'Escape') setHovered(null); }} onBlur={() => setHovered(null)}>
     <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys move; Shift and arrows orbit; plus and minus zoom; Home resets.')} onKeyDown={key}/>
+    {hoveredComponent && <div ref={tooltip} className="locator-area-tooltip locator-component-tooltip" role="tooltip">
+      <strong>{codes?.length ? codes.join(', ') : hoveredComponent.label}</strong>
+      {!!codes?.length && hoveredComponent.label !== codes.join(', ') && <span>{hoveredComponent.label}</span>}
+      {heat && <span>{activity ? t('Frequency: {0} · Alarm minutes: {1}', [
+        new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(activity.frequency),
+        new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(activity.seconds / 60),
+      ]) : t('No selected analytical data')}</span>}
+    </div>}
+    </div>
     <CameraToolbar controls={() => renderer.current} unavailable={unavailable} bottom={bottom} selection={selectedIds ?? selectedId}/>
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <Disclosure summary={t('Scale and navigation help')} open={!compact}>

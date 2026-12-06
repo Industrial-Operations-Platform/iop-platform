@@ -70,6 +70,33 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setAppearance('light'); });
 
+test('component hover exposes exact source codes and both measures, and clears on navigation, Escape, context loss and scene changes', async () => {
+  const heat = { metric: 'both' as const, values: new Map([[component.id, { frequency: 8, seconds: 90, codes: ['=EXACT-S1'] }]]),
+    maximum: { frequency: 8, seconds: 90 } };
+  const props = { scene, selectedId: '', problemAssetIds: problems, onSelect: jest.fn() };
+  const view = render(<SceneViewport {...props} heat={heat}/>);
+  const first = await rendererReady(scene.id);
+  act(() => first.input.onHover?.({ id: component.id, x: 20, y: 30 }));
+  expect(screen.getByRole('tooltip')).toHaveTextContent('=EXACT-S1');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Frequency: 8 · Alarm minutes: 1.5');
+  act(() => first.move(camera));
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  act(() => first.input.onHover?.({ id: component.id, x: 20, y: 30 }));
+  fireEvent.keyDown(screen.getByRole('region'), { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  act(() => first.input.onHover?.({ id: component.id, x: 20, y: 30 }));
+  view.rerender(<SceneViewport {...props} scene={second} componentCodes={new Map([[component.id, ['REGISTERED-S1']]])}/>);
+  const next = await rendererReady(second.id);
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  act(() => first.input.onHover?.({ id: component.id, x: 20, y: 30 }));
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  act(() => next.input.onHover?.({ id: component.id, x: 20, y: 30 }));
+  expect(screen.getByRole('tooltip')).toHaveTextContent('REGISTERED-S1');
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Sensor A');
+  act(() => next.input.onContextLost?.());
+  expect(screen.queryByRole('tooltip')).toBeNull();
+});
+
 test('multiple highlights and additive picks preserve the camera; bottom view hides the base and survives redraws', async () => {
   const onSelect = jest.fn(), props = { scene, selectedId: '', problemAssetIds: problems, onSelect };
   const view = render(<SceneViewport {...props} selectedIds={['sensor-a']}/>), first = await rendererReady(scene.id);

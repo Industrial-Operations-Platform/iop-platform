@@ -5,6 +5,7 @@ import { equipmentLocations } from '../test/fixtures/equipment-location';
 import { german } from '../src/localization/de';
 import { identity, darkIdentity } from '../src/design/identity';
 import type { ReportRequest } from '../src/features/analysis/domain/models';
+import { hoverTopView } from './locator-pointer';
 
 for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { width: 390, language: 'de', appearance: 'dark' }]) {
   test(`integrated charts and real 3D analysis at ${scenario.width}px`, async ({ page }, info) => {
@@ -80,6 +81,26 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       await expect(model.getByRole('group', { name: t(group), exact: true })).toHaveText('');
     }
     const canvas = modelCanvas.locator('canvas'), initialModel = await canvas.screenshot();
+    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('both');
+    await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Frequency'));
+    await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Alarm minutes'));
+    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await hoverTopView(page, canvas, [-20, 3.4, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
+    await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
+    await hoverTopView(page, canvas, [-18.4, 8, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
+    await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-metric-hover.png') });
+    await hoverTopView(page, canvas, [20, 3.4, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-M1');
+    await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '4').replace('{1}', '20'));
+    await page.mouse.down(); await page.mouse.up();
+    await expect(model.getByRole('heading', { name: '=ZONE-M1', exact: true })).toBeVisible();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+    await expect(model.getByRole('tooltip')).toHaveCount(0);
+    await model.locator('.locator-scene-canvas').scrollIntoViewIfNeeded();
+    await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-metric-selection.png') });
     await model.getByRole('button', { name: t('Pan right'), exact: true }).click();
     expect((await canvas.screenshot()).equals(initialModel)).toBe(false);
     await model.getByRole('button', { name: t('Rotate up'), exact: true }).click();
@@ -110,6 +131,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
     await plot.scrollIntoViewIfNeeded();
     await plot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().click({ force: true });
+    await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeAttached();
     await action.getByRole('button', { name: t('Locate in 3D model'), exact: true }).click();
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
     await expect(page.locator('.analysis-family-detail')).toBeVisible();

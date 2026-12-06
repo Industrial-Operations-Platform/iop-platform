@@ -7,6 +7,8 @@ import { addRollerConveyor } from './roller-conveyor';
 import { addMultiBeltConveyor } from './multi-belt';
 import { beltLayoutFor } from '../../domain/multi-belt';
 import { panCamera, tiltCamera } from './camera-motion';
+import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
+import { addEquipmentMetrics, addSelectionOutline, selectComponentObject } from './equipment-metrics';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -33,31 +35,6 @@ const SCALE = sceneUnits.width;
 /** Component identity accents are independent of reported evidence and selection. */
 export function componentColor(kind: Component['kind'], palette: Identity, attention = false, selected = false): string {
   return selected ? palette.focus : attention ? palette.errorInk : kind === 'photoelectric-sensor' ? palette.chartTeal : kind === 'sensor' || kind === 'scanner' ? palette.primary : palette.chartDuration;
-}
-export function heatColor(value: number, maximum: number, palette: Identity): string {
-  const ratio = maximum > 0 ? Math.max(0, Math.min(1, value / maximum)) : 0;
-  return '#' + new THREE.Color(palette.heatmapLow).lerp(new THREE.Color(palette.heatmapHigh), ratio).getHexString();
-}
-/** Presentation overlay only; never changes saved geometry or physical identity. */
-export function applyEquipmentHeat(object: THREE.Group, value: number | undefined, maximum: number, palette: Identity) {
-  const color = value === undefined ? palette.muted : heatColor(value, maximum, palette);
-  object.traverse(child => {
-    const mesh = child as THREE.Mesh;
-    if (mesh.material) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
-      if (typeof material.userData.selectionBaseColor === 'string') {
-        material.userData.selectionBaseColor = color;
-        (material as THREE.MeshStandardMaterial).color.set(color);
-      }
-    }
-  });
-  if (value !== undefined && value > 0) {
-    const marker = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 32), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .65, depthWrite: false }));
-    marker.name = 'analytical-heat-marker';
-    marker.rotation.x = -Math.PI / 2;
-    marker.userData.componentId = object.userData.componentId;
-    marker.position.y = .3;
-    object.add(marker);
-  }
 }
 /** Rotate in source coordinates before stretching the complete shape into its tile. */
 export function thumbnailMatrix(component: Component, tileWidth: number, tileDepth: number, sourceAspect: number, metric = false): THREE.Matrix4 {
@@ -198,6 +175,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
       box(w * 0.8, 0.8, d * 0.8, 0, -h * 0.32, 0, frame);
     }
   }
+  addSelectionOutline(group, palette, selected);
   group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + h / 2 + (metric ? 0 : 1), (component.y - 0.5) * depthScale);
   group.rotation.y = -component.rotation * Math.PI / 180;
   group.traverse(object => { object.userData.componentId = component.id; });
@@ -230,7 +208,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   selectedIds?: readonly string[];
   showBase?: boolean;
   problemAssetIds: Set<string>;
-  heat?: { values: ReadonlyMap<string, number>; maximum: number };
+  heat?: EquipmentHeat & { metric: HeatMeasure };
   onSelect: (id: string, additive?: boolean) => void;
   onHover?: (target: HoverTarget | null) => void;
   onPlace?: (point: {
@@ -291,7 +269,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     const tile = input.tiles?.[index];
     if (!tile) {
       const object = componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
-      if (input.heat) applyEquipmentHeat(object, input.heat.values.get(c.id), input.heat.maximum, input.palette);
+      if (input.heat) addEquipmentMetrics(object, input.heat.values.get(c.id), input.heat.maximum, input.heat.metric, input.palette);
       return object;
     }
     const group = new THREE.Group();
@@ -397,14 +375,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     controls.target.copy(center); camera.position.copy(center).add(offset); controls.update(); render();
   }, select(ids) {
     const selected = new Set(typeof ids === 'string' ? [ids] : ids);
-    objects.forEach(object => object.traverse(child => {
-      const mesh = child as THREE.Mesh;
-      if (!mesh.material) return;
-      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(material => {
-        const base = material.userData.selectionBaseColor;
-        if (typeof base === 'string') (material as THREE.MeshStandardMaterial).color.set(selected.has(object.userData.componentId as string) ? input.palette.focus : base);
-      });
-    }));
+    objects.forEach(object => selectComponentObject(object, selected.has(object.userData.componentId as string), input.palette));
     render();
   }, dispose() { if (disposed) return; disposed = true; clearHover(); renderer.domElement.removeEventListener('webglcontextlost', contextLost); observer?.disconnect(); window.removeEventListener('resize', resize); controls.removeEventListener('change', render); renderer.domElement.removeEventListener('pointerdown', press); renderer.domElement.removeEventListener('pointerup', select); renderer.domElement.removeEventListener('pointermove', hover); renderer.domElement.removeEventListener('pointerleave', clearHover); renderer.domElement.removeEventListener('pointercancel', clearHover); controls.dispose(); const materials = new Set<THREE.Material>(), geometries = new Set<THREE.BufferGeometry>(); scene.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.geometry)
       geometries.add(mesh.geometry); if (mesh.material)

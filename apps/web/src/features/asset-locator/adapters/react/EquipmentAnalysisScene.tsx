@@ -3,7 +3,7 @@ import { Actions, Alert, Button, CompactSelect, DetailFacts, Disclosure, Panel, 
   Table, TableText, TableViewport } from '../../../../design/components';
 import { locale, t } from '../../../../localization/i18n';
 import type { LocatorApplication } from '../../application/locator';
-import { equipmentHeat } from '../../application/equipment-heat';
+import { equipmentHeat, type HeatMeasure } from '../../application/equipment-heat';
 import type { EquipmentLocations, EquipmentMeasure } from '../../domain/models';
 import { SceneViewport } from './SceneViewport';
 import './locator.css';
@@ -27,7 +27,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const [refresh, setRefresh] = useState(0), [busy, setBusy] = useState(false);
   const [sceneId, setSceneId] = useState(''), [componentId, setComponentId] = useState('');
   const [placement, setPlacement] = useState(''), [visit, setVisit] = useState(0);
-  const [metric, setMetric] = useState<'frequency' | 'seconds'>('frequency');
+  const [metric, setMetric] = useState<HeatMeasure>('both');
   const modelSelection = useRef<{ code: string; sceneId: string; componentId: string } | undefined>(undefined);
   const result = loaded?.key === key ? loaded.value : undefined;
   const failure = failed?.key === key ? failed.message : undefined;
@@ -36,12 +36,16 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const measureKey = JSON.stringify(measures);
   const heat = useMemo(() => {
     if (!result || !scene) return undefined;
-    const all = equipmentHeat(result, measures, metric);
-    return { maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
+    const all = equipmentHeat(result, measures);
+    return { metric, maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
       const value = all.values.get(placementKey(scene.id, component.id));
       return value === undefined ? [] : [[component.id, value] as const];
     })) };
   }, [result, scene, measureKey, metric]);
+  const componentCodes = useMemo(() => new Map(scene?.content.components.map(component => [component.id,
+    result?.equipment.filter(item => item.state === 'mapped' && item.placements.some(value =>
+      value.sceneId === scene.id && value.componentId === component.id)).map(item => item.code) ?? [],
+  ])), [result, scene]);
   useEffect(() => {
     let live = true;
     setBusy(true); setLoaded(undefined); setFailed(undefined); setPlacement(''); setComponentId('');
@@ -89,22 +93,22 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
     {result && <>
       {!!result.scenes.length && scene && <>
         <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
-          selectedId={componentId} problemAssetIds={noProblems} heat={heat} compact onSelect={selectComponent}
+          selectedId={componentId} problemAssetIds={noProblems} heat={heat} componentCodes={componentCodes} compact onSelect={selectComponent}
           focusRequest={componentId ? { componentId, visit } : undefined} />
         <Actions>
           <CompactSelect caption="3D" label="Analysis scene" value={scene.id}
             choices={result.scenes.map(value => ({ id: value.id, label: value.content.name }))}
             onChange={id => { setSceneId(id); setComponentId(''); setPlacement(''); }} />
           <CompactSelect caption="Heat measure" value={metric}
-            choices={[{ id: 'frequency', label: t('Frequency') }, { id: 'seconds', label: t('Accumulated alarm minutes') }]}
+            choices={[{ id: 'both', label: t('Frequency and alarm time') }, { id: 'frequency', label: t('Frequency') }, { id: 'seconds', label: t('Accumulated alarm minutes') }]}
             onChange={value => setMetric(value as typeof metric)} />
         </Actions>
         {!measures.length && <p>{t('Complete equipment totals are unavailable for this period. The model has no analytical colors.')}</p>}
         {heat && measures.length > 0 && <div className="locator-heat-legend" role="note" aria-label={t('Analytical heat scale')}>
-          <span className="locator-heat-low" aria-hidden="true" />0
-          <span className="locator-heat-high" aria-hidden="true" />{number(metric === 'seconds' ? heat.maximum / 60 : heat.maximum)}{' '}
-          {t(metric === 'seconds' ? 'alarm minutes' : 'occurrences')}
-          <span>{t('Gray: no selected analytical data. Gold: selected component.')}</span>
+          {metric !== 'seconds' && <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>}
+          {metric !== 'frequency' && <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>}
+          <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
+          <span>{t('Bar heights and ring segments use a separate scale for each measure. No marker: no selected analytical data. Gold outline: selected component.')}</span>
         </div>}
       </>}
       {focused && <div className="locator-analysis-selection" aria-live="polite">

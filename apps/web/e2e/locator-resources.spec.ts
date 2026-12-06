@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import { componentKinds, type Asset, type Reference, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
 import type { ComponentType } from '../src/features/asset-locator/domain/models';
+import { hoverTopView } from './locator-pointer';
 
 // Verify the native scrollbar requested for the editor, including in screenshots.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
@@ -92,6 +93,29 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
 }
 
 for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: 'en' as const, appearance: 'light' as const }, { name: 'mobile', width: 390, height: 844, language: 'de' as const, appearance: 'dark' as const }]) {
+  test(`Locator component hover shows registered codes and selected components on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const fixture = await installLocatorFixture(page, false, variant.appearance, variant.language);
+    fixture.scenes[0].content.components[0].assetId = 'registered-sensor';
+    fixture.registeredAssets.push({ id: 'registered-sensor', code: '=REGISTERED-S1', name: 'Guard sensor', locationId: 'assembly', status: 'unverified' });
+    const main = page.getByRole('main');
+    await main.locator('.locator-scene-card').first().click();
+    const canvas = main.locator('.locator-canvas canvas');
+    await expect(canvas).toBeVisible();
+    await main.getByRole('button', { name: variant.language === 'de' ? 'Draufsicht' : 'Top view', exact: true }).click();
+    await hoverTopView(page, canvas, [-10, 2.2, -5]);
+    await expect(main.getByRole('tooltip')).toContainText('=REGISTERED-S1');
+    await expect(main.getByRole('tooltip')).toContainText('Guard sensor');
+    const tooltip = (await main.getByRole('tooltip').boundingBox())!, host = (await canvas.boundingBox())!;
+    expect(tooltip.x).toBeGreaterThanOrEqual(host.x); expect(tooltip.x + tooltip.width).toBeLessThanOrEqual(host.x + host.width);
+    await main.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('locator-component-hover.png') });
+    await page.mouse.down(); await page.mouse.up();
+    await expect(main.getByRole('button', { name: variant.language === 'de' ? 'Ausgewählte Komponente fokussieren' : 'Focus selected component', exact: true })).toBeEnabled();
+    await expect(main.getByRole('tooltip')).toHaveCount(0);
+    await main.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('locator-selected-sensor.png') });
+    expect(fixture.saves).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
   test(`Persistent component catalog supports import, create, edit and scene selection on ${variant.name}`, async ({ page }, info) => {
     await page.setViewportSize(variant);
     const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language), de = variant.language === 'de';

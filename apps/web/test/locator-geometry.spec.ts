@@ -1,4 +1,5 @@
-import { applyEquipmentHeat, heatColor, boundReferenceTexture, componentColor, componentGeometry, thumbnailMatrix } from '../src/features/asset-locator/adapters/three/renderer';
+import { boundReferenceTexture, componentColor, componentGeometry, thumbnailMatrix } from '../src/features/asset-locator/adapters/three/renderer';
+import { addEquipmentMetrics, selectComponentObject } from '../src/features/asset-locator/adapters/three/equipment-metrics';
 import { darkIdentity, identity } from '../src/design/identity';
 import { componentKinds, type Component } from '../src/features/asset-locator/domain/models';
 import * as THREE from 'three';
@@ -9,19 +10,37 @@ jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: clas
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
 
-test('analytical colors use the shared heat scale, distinguish missing data and retain selection base colors', () => {
+test('paired 3D measures retain independent scales and colors through selection, distinguishing zero and missing values', () => {
   for (const palette of [identity, darkIdentity]) {
-    expect(heatColor(0, 10, palette)).toBe(palette.heatmapLow);
-    expect(heatColor(10, 10, palette)).toBe(palette.heatmapHigh);
     const object = componentGeometry(base, palette, false, false);
-    applyEquipmentHeat(object, 10, 10, palette);
+    addEquipmentMetrics(object, { frequency: 5, seconds: 120, codes: ['A'] }, { frequency: 10, seconds: 120 }, 'both', palette);
     const material = (object.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
-    expect(material.userData.selectionBaseColor).toBe(palette.heatmapHigh);
+    expect(material.userData.selectionBaseColor).toBe(palette.chartDuration);
+    const frequency = object.getObjectByName('analytical-frequency-bar') as THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+    const seconds = object.getObjectByName('analytical-seconds-bar') as THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
+    expect(frequency.geometry.parameters.height).toBe(2.5);
+    expect(seconds.geometry.parameters.height).toBe(5);
+    selectComponentObject(object, true, palette);
+    expect(material.color.getHexString()).toBe(new THREE.Color(palette.focus).getHexString());
+    expect(object.getObjectByName('selected-component-outline')?.visible).toBe(true);
+    expect(frequency.material.color.getHexString()).toBe(new THREE.Color(palette.locatorFrequency).getHexString());
+    expect(seconds.material.color.getHexString()).toBe(new THREE.Color(palette.locatorDuration).getHexString());
+    selectComponentObject(object, false, palette);
+    expect(material.color.getHexString()).toBe(new THREE.Color(palette.chartDuration).getHexString());
+    expect(object.getObjectByName('selected-component-outline')?.visible).toBe(false);
     expect(object.getObjectByName('analytical-heat-marker')?.userData.componentId).toBe(base.id);
     const unknown = componentGeometry(base, palette, false, false);
-    applyEquipmentHeat(unknown, undefined, 10, palette);
-    expect(((unknown.children[0] as THREE.Mesh).material as THREE.Material).userData.selectionBaseColor).toBe(palette.muted);
-    expect(unknown.getObjectByName('analytical-heat-marker')).toBeUndefined();
+    addEquipmentMetrics(unknown, undefined, { frequency: 10, seconds: 120 }, 'both', palette);
+    expect(unknown.getObjectByName('analytical-metrics')).toBeUndefined();
+    const zero = componentGeometry(base, palette, false, false);
+    addEquipmentMetrics(zero, { frequency: 0, seconds: 0, codes: ['Z'] }, { frequency: 0, seconds: 0 }, 'both', palette);
+    expect(zero.getObjectByName('analytical-heat-marker')).toBeDefined();
+    expect(zero.getObjectByName('analytical-frequency-bar')).toBeUndefined();
+    expect(zero.getObjectByName('analytical-seconds-bar')).toBeUndefined();
+    const single = componentGeometry(base, palette, false, false);
+    addEquipmentMetrics(single, { frequency: 5, seconds: 120, codes: ['A'] }, { frequency: 10, seconds: 120 }, 'seconds', palette);
+    expect(single.getObjectByName('analytical-frequency-bar')).toBeUndefined();
+    expect(single.getObjectByName('analytical-seconds-bar')).toBeDefined();
   }
 });
 

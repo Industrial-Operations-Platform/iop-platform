@@ -25,7 +25,10 @@ export function SpatialEquipmentAnalysis({ report, renderLocation, mode = 'data'
   const selectionKey = JSON.stringify(snapshot && [snapshot.input.sector, snapshot.input.area, snapshot.input.codes]);
   const [focused, setFocused] = useState({ selectionKey: '', code: '', visit: 0 });
   const focusEquipment = (code: string) => setFocused(current => ({ selectionKey, code, visit: current.visit + 1 }));
-  const select = (code: string) => { if (onEquipment) onEquipment(code); else focusEquipment(code); };
+  const select = (code: string) => {
+    if (view !== 'data' || !onEquipment) focusEquipment(code);
+    if (onEquipment) onEquipment(code);
+  };
   useEffect(() => {
     if (locateRequest && snapshot?.input.codes.includes(locateRequest.code)) focusEquipment(locateRequest.code);
   }, [locateRequest?.visit]);
