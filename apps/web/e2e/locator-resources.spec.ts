@@ -133,6 +133,47 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('component-type-reloaded.png'), fullPage: true });
   });
+  test(`Multi-belt equipment configures independent belt widths and counts on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const defaults: TemplateDefaults = { conveyorLengthMeters: 1, conveyorWidthMeters: .52, conveyorBodyHeightMeters: .1, conveyorSurfaceHeightMeters: .65, rollerDiameterMeters: .05, rollerLengthMeters: .45 };
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language, undefined, defaults), de = variant.language === 'de';
+    fixture.scenes[0].content.widthMeters = 20;
+    const label = (en: string, german: string) => de ? german : en, main = page.getByRole('main');
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    const focus = main.getByRole('combobox', { name: label('Tool focus', 'Werkzeugauswahl'), exact: true });
+    await focus.selectOption('add');
+    await main.locator('[data-tool="add"]').getByRole('combobox', { name: label('Component template', 'Komponentenvorlage'), exact: true }).selectOption('multi-belt');
+    await main.getByRole('button', { name: label('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen'), exact: true }).click();
+    await focus.selectOption('modify');
+    const count = main.getByRole('spinbutton', { name: label('Belt count', 'Anzahl der Gurte'), exact: true });
+    const width = main.getByRole('spinbutton', { name: label('Individual belt width', 'Breite je Gurt'), exact: true });
+    const save = main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true });
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Configure seven individually sized parallel belts');
+    await count.fill('32'); await expect(save).toBeDisabled();
+    await count.fill('7');
+    await main.getByRole('combobox', { name: label('Individual belt width Unit', 'Breite je Gurt Einheit'), exact: true }).selectOption('cm');
+    await width.fill('4');
+    await main.getByRole('spinbutton', { name: label('Length', 'Länge'), exact: true }).fill('3');
+    await expect(save).toBeEnabled();
+    await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
+    await main.getByRole('button', { name: label('Zoom in', 'Vergrößern'), exact: true }).click();
+    await main.getByRole('button', { name: label('Zoom in', 'Vergrößern'), exact: true }).click();
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('multi-belt-3d.png') });
+    await main.locator('[data-tool="modify"]').screenshot({ path: info.outputPath('multi-belt-editor.png') });
+    await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
+    const component = fixture.saves[0].content.components.at(-1)!;
+    expect(component).toMatchObject({ kind: 'multi-belt', beltLayout: { count: 7, width: .004 }, assetId: '', verification: 'provisional' });
+    expect(component.depth).toBeCloseTo(.052); expect(component.width).toBeCloseTo(.15);
+    await page.reload();
+    await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('button', { name: label('Multi-belt conveyor — Multi-belt conveyor', 'Multi-belt conveyor — Mehrgurtförderer'), exact: true }).click();
+    await expect(main.getByRole('spinbutton', { name: label('Belt count', 'Anzahl der Gurte'), exact: true })).toHaveValue('7');
+    await expect(main.getByRole('spinbutton', { name: label('Individual belt width', 'Breite je Gurt'), exact: true })).toHaveValue('4');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
 }
 
 test('Locator reserves preview space while a replacement image loads', async ({ page }) => {

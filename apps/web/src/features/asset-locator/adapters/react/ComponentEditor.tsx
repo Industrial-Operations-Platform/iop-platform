@@ -8,6 +8,7 @@ import { MetricLengthField } from './MetricLengthField';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
 import { RollerDimensionsEditor } from './RollerDimensionsEditor';
+import { MultiBeltEditor } from './MultiBeltEditor';
 export function ComponentEditor({ component, assetLinkControl, pending, change, scale, onValidityChange, positionControls, componentTypeControl }: {
   component: Component;
   assetLinkControl: ReactNode;
@@ -41,6 +42,7 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
       </FieldRow>
       <p className="locator-muted">{t('Dimensions describe the component body and footprint. Template details remain schematic.')}</p>
     </fieldset>
+    {component.kind === 'multi-belt' && <MultiBeltEditor component={component} scale={scale} change={change} onValidityChange={valid => validity('belts', valid)}/>}
     <fieldset className="locator-fields locator-form-section"><legend>{t('Position and movement')}</legend>
       <FieldRow className="locator-form-grid">
         {(['x', 'y'] as const).map(key => scale ?

@@ -13,7 +13,15 @@ export class LocatorRollerDimensionsDto {
   @ApiProperty({ minimum: .000001, maximum: 1, description: 'Roller axial length in normalized scene-depth units. It is editable per section.' })
   length!: number;
 }
+export class LocatorBeltLayoutDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 32 })
+  count!: number;
+  @ApiProperty({ minimum: .000001, maximum: 1, description: 'Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth.' })
+  width!: number;
+}
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: LocatorBeltLayoutDto, description: 'Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions.' })
+  beltLayout?: LocatorBeltLayoutDto;
   @ApiPropertyOptional({ description: 'Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it.' })
   componentTypeId?: string;
   @ApiPropertyOptional({ type: LocatorRollerDimensionsDto, description: 'Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry.' })

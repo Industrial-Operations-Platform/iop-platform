@@ -4,6 +4,8 @@ import { isRollerKind, type Component, type Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
+import { addMultiBeltConveyor } from './multi-belt';
+import { beltLayoutFor } from '../../domain/multi-belt';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -77,6 +79,11 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
   if (isRollerKind(component.kind)) {
     addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined);
+  }
+  else if (component.kind === 'multi-belt') {
+    const layout = beltLayoutFor(component);
+    addMultiBeltConveyor(group, w, d, h, layout.count, layout.width * depthScale, material, frame,
+      metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
   }
   else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii

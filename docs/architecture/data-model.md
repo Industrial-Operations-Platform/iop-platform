@@ -96,6 +96,15 @@ it. Optional scoped metric template defaults affect newly created transport only
 remain separate from scene calibration and introduce no plant-wide dimensions.
 Transport surface height is body-base elevation plus body height.
 
+IOP-251's multi-belt geometry optionally stores `beltLayout` in the same component
+snapshot: integer `count` (1-32) and individual `width` in normalized scene-depth
+units. The sum of belt widths must fit component `depth`. The browser permits
+temporary incompatible draft values while blocking save; the API validates all
+new and legacy-preserved layouts before persistence. Omission preserves the same
+multi-belt identity's settings; conversion to another kind removes them. No new
+table or migration is needed. Scope, asset identity and survey evidence retain
+their existing meanings.
+
 IOP-254 adds Administrator-owned PNG ingestion to the same scoped private reference
 catalog. Original content-addressed images remain immutable; bounded structural/
 checksum admission precedes file publication. The existing Locator management

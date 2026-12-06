@@ -5,9 +5,10 @@ import { automaticLengthUnit, lengthMeters, lengthValue, type LengthUnit } from 
 
 const measurementEntry = (meters: number, unit: LengthUnit) => String(Number(lengthValue(meters, unit).toFixed(6)));
 
-export function MetricLengthField({ label, value, min, max, change, nullable = false, onValidityChange }: {
+export function MetricLengthField({ label, value, min, max, change, nullable = false, onValidityChange, disabled = false }: {
   label: string; value: number | null; min: number; max: number; change: (meters: number | null) => void;
   nullable?: boolean; onValidityChange?: (valid: boolean) => void;
+  disabled?: boolean;
 }) {
   const [unit, setUnit] = useState<LengthUnit>(value === null ? 'm' : automaticLengthUnit(value));
   const [entry, setEntry] = useState(value === null ? '' : measurementEntry(value, automaticLengthUnit(value)));
@@ -26,14 +27,14 @@ export function MetricLengthField({ label, value, min, max, change, nullable = f
       active.current = false;
       if (valid) synchronize(meters);
     }}>
-    <Input aria-label={label} type="number" step="any" min={lengthValue(min, unit)} max={lengthValue(max, unit)} value={entry} aria-invalid={!valid && entry !== ''}
+    <Input disabled={disabled} aria-label={label} type="number" step="any" min={lengthValue(min, unit)} max={lengthValue(max, unit)} value={entry} aria-invalid={!valid && entry !== ''}
       onChange={event => {
         const raw = event.target.value;
         setEntry(raw);
         const next = raw === '' ? null : lengthMeters(Number(raw), unit);
         if (next === null ? nullable : Number.isFinite(next) && next >= min && next <= max) change(next);
       }}/>
-    <Select aria-label={`${label} ${t('Unit')}`} value={unit} onChange={event => {
+    <Select disabled={disabled} aria-label={`${label} ${t('Unit')}`} value={unit} onChange={event => {
       const next = event.target.value as LengthUnit;
       setUnit(next); if (meters !== null && Number.isFinite(meters)) setEntry(measurementEntry(meters, next));
     }}><option value="m">m</option><option value="cm">cm</option></Select>

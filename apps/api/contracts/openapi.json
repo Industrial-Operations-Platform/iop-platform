@@ -6478,6 +6478,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "multi-belt",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6559,6 +6560,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "multi-belt",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6625,6 +6627,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "multi-belt",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6811,6 +6814,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "multi-belt",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6955,6 +6959,26 @@
           "referenceComponentId"
         ]
       },
+      "LocatorBeltLayoutDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
+          },
+          "width": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 1,
+            "description": "Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth."
+          }
+        },
+        "required": [
+          "count",
+          "width"
+        ]
+      },
       "LocatorRollerDimensionsDto": {
         "type": "object",
         "properties": {
@@ -7000,6 +7024,14 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "beltLayout": {
+            "description": "Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorBeltLayoutDto"
+              }
+            ]
+          },
           "componentTypeId": {
             "type": "string",
             "description": "Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it."
@@ -7027,6 +7059,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "multi-belt",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",

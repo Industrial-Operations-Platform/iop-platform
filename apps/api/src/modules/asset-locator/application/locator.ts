@@ -132,8 +132,13 @@ export class Locator {
         content.calibration = 'pending'; content.surveyNote = '';
         content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
       }
-      // A legacy client cannot silently discard an existing drive-group configuration.
+      // Preserve optional template configuration omitted by an older client.
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
+      content.components = content.components.map(component => {
+        const before = previousComponents.get(component.id);
+        return component.kind === 'multi-belt' && before?.kind === 'multi-belt' && component.beltLayout === undefined && before.beltLayout !== undefined
+          ? { ...component, beltLayout: { ...before.beltLayout } } : component;
+      });
       const types = await tx.componentTypes?.() ?? [];
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);

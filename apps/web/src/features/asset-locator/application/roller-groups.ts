@@ -1,8 +1,10 @@
 import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
+import { defaultBeltLayout } from '../domain/multi-belt';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { rollerGroups, rollerDimensions, ...rest } = component;
-  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}), verification: 'provisional' };
+  const { rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
+  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
+    ...(kind === 'multi-belt' ? { beltLayout: beltLayout ?? defaultBeltLayout(component.depth) } : {}), verification: 'provisional' };
 }
 
 function withGroups(component: Component, groups: RollerGroup[]): Component {

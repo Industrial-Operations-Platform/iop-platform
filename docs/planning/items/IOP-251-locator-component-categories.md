@@ -74,3 +74,22 @@ arbitrary taxonomy/renderer editing is outside this increment.
 [Catalog evidence](../completed/IOP-251-component-type-catalog-plan.md). API and
 browser tests pass; PostgreSQL/WASM verified the migration, source import and RLS.
 The full container suite cannot start without a working container runtime.
+
+## Configurable multi-belt geometry
+
+The owner's 2026-12-06 follow-up explicitly adds an MB / Multibelt Junction (DOTM)
+representation, using the attached parallel-belt equipment image as a reference.
+
+- [x] Offer a reusable multi-belt template and allow the scoped MB definition to
+  use it. Vendor terminology remains catalog data.
+- [x] Edit the integer belt count and width of each belt, alongside total module
+  width/length/height. Show metric units when calibrated and schematic units
+  otherwise; reject a layout whose belts cannot fit the configured footprint.
+- [x] Render separate parallel belts on a shared frame, preserving dimensions,
+  identity, asset links, provisional evidence and normal selection/duplication.
+- [x] Retain belt settings through scene save/reload and old-client omission;
+  verify admission, solid geometry and English/German desktop/mobile workflows.
+
+[Multi-belt evidence](../completed/IOP-251-multi-belt-component-plan.md).
+This geometry increment is validated locally on the existing story branch.
+Publication and installed activation remain pending with the catalog parent.

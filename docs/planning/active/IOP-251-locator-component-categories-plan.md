@@ -1,7 +1,7 @@
 # IOP-251 — Component category organization
 
 In progress; presentation baseline published to origin/develop. The owner resolved
-the management preference on 2026-12-06; catalog implementation is validated locally,
+the management preference on 2026-12-06; catalog and multi-belt implementation are validated locally,
 while publication, installed migration/source import and full container validation
 remain pending.
 [Authorized scope](../items/IOP-251-locator-component-categories.md).
@@ -62,6 +62,8 @@ scrollbar; this test-only correction is necessary for the current web typecheck.
 Keep this parent plan and item In progress until catalog activation is verified.
 The owner's 2026-12-06 request explicitly authorizes the persistent type catalog;
 see its [implementation evidence](../completed/IOP-251-component-type-catalog-plan.md).
+The explicitly requested configurable MB geometry is recorded in the
+[multi-belt slice](../completed/IOP-251-multi-belt-component-plan.md).
 The presentation baseline remains published to origin/develop. The follow-up branch
 is `feature/IOP-251-component-type-catalog`; publication requires separate approval.
 

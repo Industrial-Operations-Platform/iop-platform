@@ -2385,7 +2385,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
             id: string;
@@ -2403,7 +2403,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
             id: string;
@@ -2418,7 +2418,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
         };
@@ -2464,7 +2464,7 @@ export interface components {
         };
         LocatorTemplateDto: {
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             width: number;
             depth: number;
             height: number;
@@ -2496,6 +2496,11 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorBeltLayoutDto: {
+            count: number;
+            /** @description Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth. */
+            width: number;
+        };
         LocatorRollerDimensionsDto: {
             /** @description Roller diameter in normalized vertical units, at most the component body height. */
             diameter: number;
@@ -2508,6 +2513,8 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions. */
+            beltLayout?: components["schemas"]["LocatorBeltLayoutDto"];
             /** @description Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it. */
             componentTypeId?: string;
             /** @description Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry. */
@@ -2516,7 +2523,7 @@ export interface components {
             rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             label: string;
             x: number;
             y: number;

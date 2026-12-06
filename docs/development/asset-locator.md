@@ -98,6 +98,29 @@ revisions; Audit retains safe identity/revision metadata without source labels.
 Apply the component-type migration before starting a compatible API; opening the
 catalog does not perform schema migration or import vendor data automatically.
 
+### Multi-belt equipment
+
+Choose **Belt conveyors / Multiple belts** to add parallel belts on one shared
+frame. A scoped equipment definition can use the same **Multi-belt conveyor**
+geometry. Select **Modify components** to set **Belt count** (1-32) and **Individual
+belt width**. The normal body **Width** controls the full module footprint;
+**Length**, **Height**, elevation and rotation remain independently editable.
+
+With a scene scale, individual width uses the same m/cm controls and transverse
+conversion as module width. Without one, the input uses schematic units. The
+unconfigured template starts with six schematic belts; this is an editable drawing
+default, not a claim about installed equipment. All belts share the chosen width,
+with remaining transverse space distributed evenly. Geometry uses separate
+continuous loops, a common frame and schematic supports.
+
+Count and width can be edited in either order. A temporary oversized combination
+remains visible in the draft but blocks saving until `count × individual width`
+fits the full module width. Shrinking the module does not silently change a chosen
+belt width. Invalid count input disables width entry until the count is corrected.
+Normal revision saves retain the layout; duplicating retains it while clearing
+the asset link and survey evidence. Switching to another geometry removes belt
+metadata. Older clients omitting it preserve the same multi-belt identity's layout.
+
 ## Editing and evidence
 
 Viewer context exposes only reference dimensions for model proportions, without

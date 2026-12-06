@@ -1,4 +1,10 @@
 export const componentTypesGerman: Readonly<Record<string, string>> = {
+  'Multi-belt conveyor': 'Mehrgurtförderer',
+  'Multiple belts': 'Mehrere Gurte',
+  'Belt count': 'Anzahl der Gurte',
+  'Individual belt width': 'Breite je Gurt',
+  'Belt width applies to each parallel belt. Total module width stays editable above; remaining space is distributed evenly.': 'Die Gurtbreite gilt für jeden parallelen Gurt. Die gesamte Modulbreite bleibt oben editierbar; der verbleibende Platz wird gleichmäßig verteilt.',
+  'The belt count and individual widths must fit the total module width.': 'Die Anzahl und die einzelnen Gurtbreiten müssen in die gesamte Modulbreite passen.',
   'Check the component abbreviation, names, geometry and source page.': 'Abkürzung, Bezeichnungen, Geometrie und Quellseite der Komponente prüfen.',
   'This component code already exists or its definition changed. Reload the catalog before editing.': 'Dieser Komponentencode ist bereits vorhanden oder der Eintrag wurde geändert. Den Katalog vor dem Bearbeiten neu laden.',
   'The component catalog is limited to 500 types.': 'Der Komponentenkatalog ist auf 500 Typen begrenzt.',
