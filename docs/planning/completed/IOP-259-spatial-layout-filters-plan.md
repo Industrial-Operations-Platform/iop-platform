@@ -54,5 +54,6 @@ Verified on 2026-12-06:
 ## Closure
 
 Acceptance is complete, item/backlog are synchronized, and this execution record
-is archived. Documentation links and `git diff --check` pass. Commit locally on the
-story branch; merge/publication to develop and origin remain subject to owner approval.
+is archived. Documentation links and `git diff --check` pass. Implementation commit
+`86a0b4f` is published through develop under the owner's subsequent explicit approval;
+see [publication evidence](IOP-259-publication-plan.md).
