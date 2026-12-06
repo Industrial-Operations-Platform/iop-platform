@@ -1,6 +1,6 @@
 # IOP-259 — Visible 3D analysis and stable grouped Locator filters
 
-Status: Completed; validated locally, publication approval pending.
+Status: Completed; publication to develop and origin authorized on 2026-12-06.
 Authorized by the owner's 2026-12-06 screenshot and request.
 
 ## Scope and acceptance
@@ -24,3 +24,4 @@ and [ADR-0037](../../architecture/adr/ADR-0037-operational-completion.md).
 No API, schema, identity, permissions or installed dataset changes.
 
 [Execution and validation](../completed/IOP-259-spatial-layout-filters-plan.md).
+[Publication](../active/IOP-259-publication-plan.md).
