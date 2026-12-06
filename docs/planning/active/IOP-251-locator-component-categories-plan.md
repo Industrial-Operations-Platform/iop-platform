@@ -1,9 +1,9 @@
 # IOP-251 — Component category organization
 
-In progress; presentation baseline published to origin/develop. The owner resolved
-the management preference on 2026-12-06; catalog and multi-belt implementation are validated locally,
-while publication, installed migration/source import and full container validation
-remain pending.
+In progress; presentation, persistent catalog and multi-belt geometry are published
+to origin/develop. The owner resolved the management preference and authorized
+publication on 2026-12-06. Installed migration/source import and full container
+validation remain pending.
 [Authorized scope](../items/IOP-251-locator-component-categories.md).
 Branch: `feature/IOP-251-locator-component-categories`, created from clean integrated
 develop `dff5a63` after the approved IOP-250 publication. No unmerged dependency.
@@ -65,7 +65,9 @@ see its [implementation evidence](../completed/IOP-251-component-type-catalog-pl
 The explicitly requested configurable MB geometry is recorded in the
 [multi-belt slice](../completed/IOP-251-multi-belt-component-plan.md).
 The presentation baseline remains published to origin/develop. The follow-up branch
-is `feature/IOP-251-component-type-catalog`; publication requires separate approval.
+is `feature/IOP-251-component-type-catalog`; its owner-approved integration and
+remote publication are verified in the
+[catalog publication record](../completed/IOP-251-catalog-publication-plan.md).
 
 The owner's additional foldable-tool request is completed separately on this same
 branch; see its [execution evidence](../completed/IOP-251-foldable-tools-plan.md).

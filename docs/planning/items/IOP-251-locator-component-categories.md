@@ -1,7 +1,8 @@
 # IOP-251 — Locator component categories and variants
 
-Status: In progress; presentation published to origin/develop, persistent catalog
-implemented locally; publication, installed migration and source import pending.
+Status: In progress; presentation, persistent catalog and multi-belt geometry
+published to origin/develop; full container and installed migration/import
+verification remain pending.
 Authorized by the owner's 2026-12-03 request to organize
 components into categories/subcategories, such as motorized rollers and belts,
 with room for future additions.
@@ -67,8 +68,10 @@ arbitrary taxonomy/renderer editing is outside this increment.
   scoped data; distinguish catalog definitions from verified installed assets.
 - [x] Validate permissions, scope, duplicates/conflicts, persistence and rendered
   desktop/mobile workflows.
-- [ ] Publish the reviewed implementation, verify the full container integration
-  suite, apply the installed migration and import/verify all 123 definitions in
+- [x] Publish the reviewed implementation and its story branch through develop
+  to origin under the owner's explicit 2026-12-06 authorization.
+- [ ] Verify the full container integration suite, apply the installed migration
+  and import/verify all 123 source definitions plus the owner-supplied MB entry in
   the intended installation. No installed dataset has been changed yet.
 
 [Catalog evidence](../completed/IOP-251-component-type-catalog-plan.md). API and
@@ -91,5 +94,6 @@ representation, using the attached parallel-belt equipment image as a reference.
   verify admission, solid geometry and English/German desktop/mobile workflows.
 
 [Multi-belt evidence](../completed/IOP-251-multi-belt-component-plan.md).
-This geometry increment is validated locally on the existing story branch.
-Publication and installed activation remain pending with the catalog parent.
+This geometry increment is published through develop with the persistent catalog.
+Installed activation remains pending with the catalog parent.
+[Catalog/MB publication evidence](../completed/IOP-251-catalog-publication-plan.md).
