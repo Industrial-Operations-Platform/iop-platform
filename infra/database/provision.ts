@@ -335,6 +335,15 @@ async function verifyRuntimeAccess(client: Client): Promise<void> {
     inserts.push(...columns);
     updates.push('oip.saved_equipment_searches.removed_at');
   }
+  const componentTypesInstalled = installed && (await client.query(
+    "SELECT 1 FROM iop_migrations.history WHERE name='20261206000000-locator-component-types'",
+  )).rowCount;
+  if (componentTypesInstalled) {
+    const columns = ['organization_id', 'site_id', 'id', 'revision', 'code', 'snapshot']
+      .map(name => `asset_locator.component_types.${name}`);
+    allowedColumns.push(...columns); inserts.push(...columns);
+    updates.push(...['revision', 'code', 'snapshot'].map(name => `asset_locator.component_types.${name}`));
+  }
   const result = await client.query(`SELECT
     has_database_privilege($1, current_database(), 'CREATE,TEMPORARY') OR
     EXISTS (SELECT 1 FROM pg_namespace n WHERE nspname NOT LIKE 'pg_%'
