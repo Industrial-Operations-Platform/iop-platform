@@ -128,6 +128,8 @@
 .iop-ui .locator-asset-options > button { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .locator-asset-current { overflow-wrap: anywhere; }
 .locator-tool-section { min-width: 0; border-bottom: 1px solid var(--iop-line); }
+.locator-catalog-table { max-height: 320px; }
+.locator-catalog-table table { min-width: 760px; }
 .locator-tool-section > summary { min-height: 44px; box-sizing: border-box; padding: 12px 4px; font-weight: var(--iop-labelWeight); cursor: pointer; }
 .locator-tool-section > summary:focus-visible { outline: 2px solid var(--iop-focus); outline-offset: -2px; }
 .locator-tool-content { padding: 8px 0 16px; }

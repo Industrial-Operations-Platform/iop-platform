@@ -3,8 +3,12 @@ import type { ClassificationEvidenceSource } from './classification-evidence';
 import { equipmentLocationRequest, type EquipmentLink, type EquipmentLocationRequest } from './equipment-location';
 import { isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
+import { importTypes, saveType, type ComponentTypeStore } from './component-types';
+import type { ComponentType } from '../domain/component-types';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
+  componentTypes?(): Promise<ComponentType[]>;
+  saveComponentType?(value: ComponentType, beforeRevision: number, at: string): Promise<void>;
   recordReference?(id: string, at: string): Promise<void>;
   canManage: boolean;
   scenes(): Promise<Scene[]>;
@@ -33,6 +37,26 @@ export class Locator {
     label: string;
     parentId: string;
   }[], private readonly ids: () => string, private readonly now: () => string, private readonly models?: ModelSource, private readonly classificationEvidence?: ClassificationEvidenceSource) { }
+  private typeStore(tx: Transaction): ComponentTypeStore {
+    if (!tx.componentTypes || !tx.saveComponentType) throw new LocatorError('locator_reference_unavailable');
+    return { componentTypes: () => tx.componentTypes!(), saveComponentType: (value, before, at) => tx.saveComponentType!(value, before, at) };
+  }
+  componentTypes(actor: string) {
+    return this.store.run(actor, 'locator.read', async tx => ({ types: await tx.componentTypes?.() ?? [] }));
+  }
+  saveComponentType(actor: string, input: unknown) {
+    return this.store.run(actor, 'locator.manage', async tx => {
+      if (!tx.canManage) throw new LocatorError('locator_denied');
+      return saveType(this.typeStore(tx), input, this.ids, this.now());
+    });
+  }
+  importComponentTypes(actor: string, input: unknown) {
+    exact(input, ['types']);
+    return this.store.run(actor, 'locator.manage', async tx => {
+      if (!tx.canManage) throw new LocatorError('locator_denied');
+      return { types: await importTypes(this.typeStore(tx), input.types, this.ids, this.now()) };
+    });
+  }
   uploadReference(actor: string, input: { name: string; group: string; bytes: Uint8Array }) {
     return this.store.run(actor, 'locator.manage', async tx => {
       if (!tx.canManage) throw new LocatorError('locator_denied');
@@ -58,6 +82,7 @@ export class Locator {
         referenceDimensions: references.filter(reference => reference.kind === 'schematic').map(({ id, width, height }) => ({ id, width, height })),
         locations: this.locations,
         componentCatalog,
+        componentTypes: await tx.componentTypes?.() ?? [],
         coordinateSystem: 'image-local normalized: origin top-left; x right; y down; elevation unknown until surveyed',
         globalCalibration: 'pending' as const,
       };
@@ -107,8 +132,20 @@ export class Locator {
         content.calibration = 'pending'; content.surveyNote = '';
         content.components = content.components.map(component => ({ ...component, verification: 'provisional' }));
       }
-      // A legacy client cannot silently discard an existing drive-group configuration.
+      // Preserve optional template configuration omitted by an older client.
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
+      content.components = content.components.map(component => {
+        const before = previousComponents.get(component.id);
+        return component.kind === 'multi-belt' && before?.kind === 'multi-belt' && component.beltLayout === undefined && before.beltLayout !== undefined
+          ? { ...component, beltLayout: { ...before.beltLayout } } : component;
+      });
+      const types = await tx.componentTypes?.() ?? [];
+      content.components = content.components.map(component => {
+        const before = previousComponents.get(component.id);
+        if (component.componentTypeId === undefined && before?.componentTypeId !== undefined) component.componentTypeId = before.componentTypeId;
+        if (component.componentTypeId && !types.some(type => type.id === component.componentTypeId)) throw new LocatorError('invalid_locator');
+        return component;
+      });
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
         if (!isRollerKind(component.kind) || !before || !isRollerKind(before.kind)) return component;

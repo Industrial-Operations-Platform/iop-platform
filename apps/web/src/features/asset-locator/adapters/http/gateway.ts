@@ -2,11 +2,20 @@ import type { components } from "../../../../contracts/schema";
 import { LocatorApplication, type Gateway } from '../../application/locator';
 import type { Save } from '../../domain/models';
 import type { EquipmentLocationRequest } from '../../domain/models';
+import type { SaveComponentType, ComponentTypeDefinition } from '../../domain/models';
 type Schema = components["schemas"];
 const messages: Record<string, string> = { invalid_locator: 'Check the scene fields, normalized coordinates and explicit asset links.', locator_denied: 'Your current profile or grants do not allow Asset Locator access.', locator_missing: 'This scene or private reference is unavailable.', locator_conflict: 'This scene changed. Reload it before saving your changes.', locator_capacity: 'The bounded scene capacity has been reached.', locator_reference_unavailable: 'The private reference files are unavailable or failed integrity validation.' };
-async function request<T>(path: string, body: unknown): Promise<T> { const response = await fetch('/api/v1/locator/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-IOP-Demo': '1' }, body: JSON.stringify(body) }); const data = await response.json(); if (!response.ok)
-  throw new Error(messages[data.code] ?? 'Asset Locator is unavailable. Sign in again or retry.'); return data; }
+const catalogMessages: Record<string, string> = { ...messages,
+  invalid_locator: 'Check the component abbreviation, names, geometry and source page.',
+  locator_conflict: 'This component code already exists or its definition changed. Reload the catalog before editing.',
+  locator_capacity: 'The component catalog is limited to 500 types.',
+};
+async function request<T>(path: string, body: unknown, errors = messages): Promise<T> { const response = await fetch('/api/v1/locator/' + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-IOP-Demo': '1' }, body: JSON.stringify(body) }); const data = await response.json(); if (!response.ok)
+  throw new Error(errors[data.code] ?? 'Asset Locator is unavailable. Sign in again or retry.'); return data; }
 export class HttpLocatorGateway implements Gateway {
+  componentTypes() { return request<Schema['LocatorComponentTypesDto']>('component-types', {}); }
+  saveComponentType(input: SaveComponentType) { return request<Schema['LocatorComponentTypeDto']>('save-component-type', input, catalogMessages); }
+  importComponentTypes(types: ComponentTypeDefinition[]) { return request<Schema['LocatorComponentTypesDto']>('import-component-types', { types }, catalogMessages); }
   locateEquipment(input: EquipmentLocationRequest) { return request<Schema['LocatorEquipmentResultDto']>('locate-equipment', input); }
   async uploadReference(input: { name: string; group: string; bytes: Uint8Array }) {
     const response = await fetch('/api/v1/locator/upload-reference', { method: 'POST', credentials: 'same-origin',

@@ -96,6 +96,15 @@ it. Optional scoped metric template defaults affect newly created transport only
 remain separate from scene calibration and introduce no plant-wide dimensions.
 Transport surface height is body-base elevation plus body height.
 
+IOP-251's multi-belt geometry optionally stores `beltLayout` in the same component
+snapshot: integer `count` (1-32) and individual `width` in normalized scene-depth
+units. The sum of belt widths must fit component `depth`. The browser permits
+temporary incompatible draft values while blocking save; the API validates all
+new and legacy-preserved layouts before persistence. Omission preserves the same
+multi-belt identity's settings; conversion to another kind removes them. No new
+table or migration is needed. Scope, asset identity and survey evidence retain
+their existing meanings.
+
 IOP-254 adds Administrator-owned PNG ingestion to the same scoped private reference
 catalog. Original content-addressed images remain immutable; bounded structural/
 checksum admission precedes file publication. The existing Locator management
@@ -116,6 +125,16 @@ an approximate belt width for previewing otherwise unscaled, unsurveyed scenes;
 no plant width is a generic default. Saving uses the existing immutable scene
 revision; estimated calibration and placements remain provisional. Explicit scales,
 explicit clearing and surveyed geometry are preserved by automatic estimation.
+
+IOP-251 stores extensible Locator type definitions in the site-scoped
+`asset_locator.component_types` table, with stable ID, optimistic revision, exact
+case-sensitive code and bounded definition snapshot. Names, optional German name,
+default schematic kind and source/page are scoped catalog data. Types do not
+duplicate canonical asset identities. Existing scene snapshots optionally retain
+`componentTypeId`; their saved label/geometry remain immutable when a catalog
+default changes. Legacy omission preserves an assigned type and explicit empty
+string clears it. Current management authorization, the Locator lock, pinned
+transactions, forced RLS and safe material Audit cover writes and atomic imports.
 
 ## Event normalization and analytical integrity
 

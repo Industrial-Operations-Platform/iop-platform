@@ -1,7 +1,8 @@
 # IOP-251 — Locator component categories and variants
 
-Status: In progress; category and foldable-tool presentation published to origin/develop,
-category-management preference pending. Authorized by the owner's 2026-12-03 request to organize
+Status: In progress; presentation published to origin/develop, persistent catalog
+implemented locally; publication, installed migration and source import pending.
+Authorized by the owner's 2026-12-03 request to organize
 components into categories/subcategories, such as motorized rollers and belts,
 with room for future additions.
 
@@ -22,11 +23,10 @@ Reuse [IOP-250](IOP-250-locator-rollers-photoeyes.md) and Accepted ADR-0032/0037
 This first slice organizes existing geometry kinds; it does not invent new
 renderers or silently change saved scene classifications.
 
-The owner has been asked whether categories must also be creatable/renameable
-from the UI. That preference is pending; shared mutable catalog management is
-not implied by the presentation-only baseline and will be scoped explicitly if
-requested. Baseline organization is validated and committed independently of that
-answer. Keep the item and plan open until the owner resolves that scope choice.
+The presentation baseline did not imply mutable catalog management. The owner's
+2026-12-06 request below resolves that pending preference with an extensible
+component-type table. Keep the item open until installed activation and source
+import are verified.
 
 [Execution](../active/IOP-251-locator-component-categories-plan.md).
 
@@ -46,7 +46,50 @@ do not obstruct filtering, browsing components, adding or modifying equipment.
   fields and English desktop/German dark mobile rendering.
 
 [Tool-layout evidence](../completed/IOP-251-foldable-tools-plan.md). This authorized
-follow-up continues the existing review branch; category-management scope remains
-independently pending. Owner-approved integration into develop and publication
+follow-up continues the existing review branch. Owner-approved integration into develop and publication
 of both refs to origin are verified; see the
 [publication evidence](../completed/IOP-251-publication-plan.md).
+
+## Persistent component type catalog
+
+On 2026-12-06 the owner explicitly requests a stored, extensible table of all
+component types and abbreviations, available when adding a Locator component.
+This resolves the pending management preference for a component-type catalog;
+arbitrary taxonomy/renderer editing is outside this increment.
+
+- [x] Persist site-scoped types with stable IDs, exact abbreviation, English and
+  optional German names, chosen schematic geometry and source provenance.
+- [x] Allow Administrator catalog maintenance and make additions immediately
+  selectable in the Locator. Display/search abbreviations and full names.
+- [x] Retain the selected type on saved components and old scene revisions;
+  preserve legacy untyped components, canonical links and current permissions.
+- [x] Prepare all 123 mark-code rows from the supplied Abkürzungen 1.0 PDF as
+  scoped data; distinguish catalog definitions from verified installed assets.
+- [x] Validate permissions, scope, duplicates/conflicts, persistence and rendered
+  desktop/mobile workflows.
+- [ ] Publish the reviewed implementation, verify the full container integration
+  suite, apply the installed migration and import/verify all 123 definitions in
+  the intended installation. No installed dataset has been changed yet.
+
+[Catalog evidence](../completed/IOP-251-component-type-catalog-plan.md). API and
+browser tests pass; PostgreSQL/WASM verified the migration, source import and RLS.
+The full container suite cannot start without a working container runtime.
+
+## Configurable multi-belt geometry
+
+The owner's 2026-12-06 follow-up explicitly adds an MB / Multibelt Junction (DOTM)
+representation, using the attached parallel-belt equipment image as a reference.
+
+- [x] Offer a reusable multi-belt template and allow the scoped MB definition to
+  use it. Vendor terminology remains catalog data.
+- [x] Edit the integer belt count and width of each belt, alongside total module
+  width/length/height. Show metric units when calibrated and schematic units
+  otherwise; reject a layout whose belts cannot fit the configured footprint.
+- [x] Render separate parallel belts on a shared frame, preserving dimensions,
+  identity, asset links, provisional evidence and normal selection/duplication.
+- [x] Retain belt settings through scene save/reload and old-client omission;
+  verify admission, solid geometry and English/German desktop/mobile workflows.
+
+[Multi-belt evidence](../completed/IOP-251-multi-belt-component-plan.md).
+This geometry increment is validated locally on the existing story branch.
+Publication and installed activation remain pending with the catalog parent.

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import { componentKinds, type Asset, type Reference, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
+import type { ComponentType } from '../src/features/asset-locator/domain/models';
 
 // Verify the native scrollbar requested for the editor, including in screenshots.
 test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
@@ -11,6 +12,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
   const base = await installDesktopConsistencyFixture(page);
   const referenceRequests: string[] = [], searches: unknown[] = [];
   const saves: Save[] = [];
+  const componentTypes: ComponentType[] = [];
   const registeredAssets: Asset[] = [];
   const uploadedReferences: Reference[] = [], referenceUploads: { name: string; group: string; bytes: number }[] = [];
   const uploadedImages = new Map<string, Buffer>();
@@ -41,7 +43,19 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       uploadedReferences.push(reference); return route.fulfill({ json: reference });
     }
     const input = route.request().postDataJSON();
-    if (path.endsWith("/context")) return route.fulfill({ json: { canManage, canUploadReference: canManage, ...(templateDefaults ? { templateDefaults } : {}), ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: [...scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), ...uploadedReferences.map(({ id, width, height }) => ({ id, width, height }))], references: canManage ? [...scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })), ...uploadedReferences] : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: componentKinds.map(kind => ({ kind, width: .2, depth: .04, height: .025 })), coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
+    if (path.endsWith('/component-types')) return route.fulfill({ json: { types: componentTypes } });
+    if (path.endsWith('/save-component-type')) {
+      const { expectedRevision, ...definition } = input;
+      const saved = { ...definition, id: input.id || `type-${componentTypes.length + 1}`, revision: expectedRevision + 1 };
+      const prior = componentTypes.findIndex(type => type.id === saved.id);
+      if (prior < 0) componentTypes.push(saved); else componentTypes[prior] = saved;
+      return route.fulfill({ json: saved });
+    }
+    if (path.endsWith('/import-component-types')) {
+      for (const definition of input.types) if (!componentTypes.some(type => type.code === definition.code)) componentTypes.push({ ...definition, id: `type-${componentTypes.length + 1}`, revision: 1 });
+      return route.fulfill({ json: { types: componentTypes } });
+    }
+    if (path.endsWith("/context")) return route.fulfill({ json: { componentTypes, canManage, canUploadReference: canManage, ...(templateDefaults ? { templateDefaults } : {}), ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: [...scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), ...uploadedReferences.map(({ id, width, height }) => ({ id, width, height }))], references: canManage ? [...scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })), ...uploadedReferences] : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: componentKinds.map(kind => ({ kind, width: .2, depth: .04, height: .025 })), coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) {
       const scene = scenes.find(scene => scene.id === input.id);
@@ -75,6 +89,91 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
     await main.getByRole('spinbutton', { name: de ? 'Rollenzahl für neue Gruppe' : 'Additional group size', exact: true }).fill(String(count));
     await main.getByRole('button', { name: de ? 'Rollenantriebsgruppe hinzufügen' : 'Add roller drive group', exact: true }).click();
   }
+}
+
+for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: 'en' as const, appearance: 'light' as const }, { name: 'mobile', width: 390, height: 844, language: 'de' as const, appearance: 'dark' as const }]) {
+  test(`Persistent component catalog supports import, create, edit and scene selection on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language), de = variant.language === 'de';
+    const label = (en: string, german: string) => de ? german : en;
+    const main = page.getByRole('main');
+    const catalog = main.locator('details').filter({ has: page.locator(':scope > summary', { hasText: label('Component type catalog', 'Komponententypenkatalog') }) });
+    await catalog.locator(':scope > summary').click();
+    await catalog.getByText(label('Import component catalog', 'Komponentenkatalog importieren'), { exact: true }).click();
+    const definition = { code: 'FX', name: 'Synthetic machine', nameDe: 'Testmaschine', kind: 'equipment', source: 'Synthetic catalog', sourcePage: 3 };
+    await catalog.getByLabel(label('Component catalog JSON', 'Komponentenkatalog als JSON'), { exact: true }).setInputFiles({ name: 'fixture-catalog.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ types: [definition, { ...definition, code: 'fx' }] })) });
+    await catalog.getByRole('button', { name: label('Import component types', 'Komponententypen importieren'), exact: true }).click();
+    await expect(catalog.getByRole('row')).toHaveCount(3);
+    await catalog.getByLabel(label('Abbreviation', 'Abkürzung'), { exact: true }).fill('NEW');
+    await catalog.getByLabel(label('English name', 'Englische Bezeichnung'), { exact: true }).fill('New synthetic equipment');
+    await catalog.getByLabel(label('German name', 'Deutsche Bezeichnung'), { exact: true }).fill('Neues Testgerät');
+    await catalog.getByRole('button', { name: label('Save component type', 'Komponententyp speichern'), exact: true }).click();
+    await expect(catalog.getByRole('row')).toHaveCount(4);
+    await catalog.getByRole('button', { name: label('Edit component type', 'Komponententyp bearbeiten') + ': NEW', exact: true }).click();
+    await catalog.getByLabel(label('English name', 'Englische Bezeichnung'), { exact: true }).fill('Revised synthetic equipment');
+    await catalog.getByRole('button', { name: label('Save component type', 'Komponententyp speichern'), exact: true }).click();
+    await expect(catalog.getByRole('cell', { name: 'Revised synthetic equipment', exact: true })).toBeVisible();
+    await catalog.locator('.locator-catalog-table').evaluate(element => { element.scrollLeft = 0; });
+    await catalog.screenshot({ path: info.outputPath('component-type-catalog.png') });
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('combobox', { name: label('Tool focus', 'Werkzeugauswahl'), exact: true }).selectOption('add');
+    const add = main.locator('[data-tool="add"]');
+    await add.getByLabel(label('Find component type', 'Komponententyp suchen'), { exact: true }).fill('NEW');
+    await add.getByRole('combobox', { name: label('Catalog component type', 'Komponententyp aus Katalog'), exact: true }).selectOption({ label: label('NEW — Revised synthetic equipment', 'NEW — Neues Testgerät') });
+    await add.getByRole('button', { name: label('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen'), exact: true }).click();
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Add explicitly classified synthetic equipment');
+    await main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true }).click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components.at(-1)).toMatchObject({ componentTypeId: 'type-3', kind: 'equipment', label: 'NEW — Revised synthetic equipment', assetId: '', verification: 'provisional' });
+    await page.reload();
+    await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await expect(main.getByRole('button', { name: /NEW — Revised synthetic equipment/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath('component-type-reloaded.png'), fullPage: true });
+  });
+  test(`Multi-belt equipment configures independent belt widths and counts on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const defaults: TemplateDefaults = { conveyorLengthMeters: 1, conveyorWidthMeters: .52, conveyorBodyHeightMeters: .1, conveyorSurfaceHeightMeters: .65, rollerDiameterMeters: .05, rollerLengthMeters: .45 };
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language, undefined, defaults), de = variant.language === 'de';
+    fixture.scenes[0].content.widthMeters = 20;
+    const label = (en: string, german: string) => de ? german : en, main = page.getByRole('main');
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    const focus = main.getByRole('combobox', { name: label('Tool focus', 'Werkzeugauswahl'), exact: true });
+    await focus.selectOption('add');
+    await main.locator('[data-tool="add"]').getByRole('combobox', { name: label('Component template', 'Komponentenvorlage'), exact: true }).selectOption('multi-belt');
+    await main.getByRole('button', { name: label('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen'), exact: true }).click();
+    await focus.selectOption('modify');
+    const count = main.getByRole('spinbutton', { name: label('Belt count', 'Anzahl der Gurte'), exact: true });
+    const width = main.getByRole('spinbutton', { name: label('Individual belt width', 'Breite je Gurt'), exact: true });
+    const save = main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true });
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Configure seven individually sized parallel belts');
+    await count.fill('32'); await expect(save).toBeDisabled();
+    await count.fill('7');
+    await main.getByRole('combobox', { name: label('Individual belt width Unit', 'Breite je Gurt Einheit'), exact: true }).selectOption('cm');
+    await width.fill('4');
+    await main.getByRole('spinbutton', { name: label('Length', 'Länge'), exact: true }).fill('3');
+    await expect(save).toBeEnabled();
+    await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
+    await main.getByRole('button', { name: label('Zoom in', 'Vergrößern'), exact: true }).click();
+    await main.getByRole('button', { name: label('Zoom in', 'Vergrößern'), exact: true }).click();
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('multi-belt-3d.png') });
+    await main.locator('[data-tool="modify"]').screenshot({ path: info.outputPath('multi-belt-editor.png') });
+    await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
+    const component = fixture.saves[0].content.components.at(-1)!;
+    expect(component).toMatchObject({ kind: 'multi-belt', beltLayout: { count: 7, width: .004 }, assetId: '', verification: 'provisional' });
+    expect(component.depth).toBeCloseTo(.052); expect(component.width).toBeCloseTo(.15);
+    await page.reload();
+    await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('button', { name: label('Multi-belt conveyor — Multi-belt conveyor', 'Multi-belt conveyor — Mehrgurtförderer'), exact: true }).click();
+    await expect(main.getByRole('spinbutton', { name: label('Belt count', 'Anzahl der Gurte'), exact: true })).toHaveValue('7');
+    await expect(main.getByRole('spinbutton', { name: label('Individual belt width', 'Breite je Gurt'), exact: true })).toHaveValue('4');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
 }
 
 test('Locator reserves preview space while a replacement image loads', async ({ page }) => {

@@ -4,7 +4,12 @@ import { withTemplateDimensions } from './template-dimensions';
 import type { MetricScale } from '../domain/measurements';
 import type { TemplateDefaults } from '../domain/models';
 import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
+import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '../domain/models';
+import { defaultBeltLayout } from '../domain/multi-belt';
 export interface Gateway {
+  componentTypes?(): Promise<{ types: ComponentType[] }>;
+  saveComponentType?(input: SaveComponentType): Promise<ComponentType>;
+  importComponentTypes?(types: ComponentTypeDefinition[]): Promise<{ types: ComponentType[] }>;
   locateEquipment?(input: EquipmentLocationRequest): Promise<EquipmentLocations>;
   uploadReference?(input: { name: string; group: string; bytes: Uint8Array }): Promise<Reference>;
   context(): Promise<Context>;
@@ -34,6 +39,9 @@ export interface Gateway {
 export class LocatorApplication {
   constructor(private readonly gateway: Gateway, private readonly ids: () => string) { }
   context() { return this.gateway.context(); }
+  componentTypes() { return this.gateway.componentTypes?.() ?? Promise.reject(new Error('Component catalog is unavailable.')); }
+  saveComponentType(input: SaveComponentType) { return this.gateway.saveComponentType?.(input) ?? Promise.reject(new Error('Component catalog is unavailable.')); }
+  importComponentTypes(types: ComponentTypeDefinition[]) { return this.gateway.importComponentTypes?.(types) ?? Promise.reject(new Error('Component catalog is unavailable.')); }
   uploadReference(input: { name: string; group: string; bytes: Uint8Array }) {
     if (!this.gateway.uploadReference) throw new Error('Reference image upload is unavailable.');
     return this.gateway.uploadReference(input);
@@ -56,6 +64,9 @@ export class LocatorApplication {
     x: number;
     y: number;
   }, physical?: { defaults?: TemplateDefaults; scale?: MetricScale }): Component { const template = catalog.find(c => c.kind === kind); if (!template)
-    throw new Error('Unknown reusable component.'); return withTemplateDimensions({ id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), label: kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional', note: '' }, physical?.defaults, physical?.scale); }
+    throw new Error('Unknown reusable component.');
+    const component = withTemplateDimensions({ id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), label: kind === 'multi-belt' ? 'Multi-belt conveyor' : kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional' as const, note: '' }, physical?.defaults, physical?.scale);
+    return kind === 'multi-belt' ? { ...component, beltLayout: defaultBeltLayout(component.depth) } : component;
+  }
   newId() { return this.ids(); }
 }

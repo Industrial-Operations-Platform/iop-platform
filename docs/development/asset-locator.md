@@ -59,6 +59,68 @@ representing one square corner with two straight pieces. [IOP-211 model preparat
 advances the safely interpretable area views while preserving that original baseline.
 Source-specific trace data is private and not reproducible from repository fixtures.
 
+## Component type catalog
+
+Administrator can open **Component type catalog** from the overview or the Add
+tools. The table stores up to 500 site-scoped type definitions, independently of
+installed asset identities: exact abbreviation, English/optional German name,
+default schematic geometry and source/page. Codes are case-sensitive; source
+spelling remains data. Create/edit saves immediately make a type selectable.
+Reload before editing a definition changed by another Administrator.
+
+**Find component type** searches the abbreviation and both names. Select a type
+before adding at the center or placing it on the reference. Existing components
+can receive a type in Modify tools. A type sets an initial label and geometry;
+dimensions and asset links remain separately editable. Unsupported physical shapes
+use **Other equipment / Schematic block** until a suitable representation is chosen.
+Changing a catalog default does not rewrite existing scene geometry or labels.
+**Geometry template only** leaves classification unset. Type changes are scene
+draft changes until the normal revision save; catalog edits are separate saves.
+
+**Import component catalog** accepts private JSON up to 500 kB:
+
+```json
+{"types":[{"code":"FX","name":"Example equipment","nameDe":"","kind":"equipment","source":"Example catalog","sourcePage":3}]}
+```
+
+Review the count and choose **Import component types**. One authorized transaction
+adds all definitions, reuses identical entries and rejects conflicting definitions
+without partially importing. Source catalogs stay in ignored private storage, not
+generic code, migrations, public assets or fixtures. A catalog is a vocabulary of
+possible equipment; it does not establish which units are installed or surveyed.
+
+Persistence uses `asset_locator.component_types` with the existing management lock,
+current profile/grants, explicit site predicates and forced RLS. The optional
+`componentTypeId` belongs to scene snapshots. Legacy omission preserves an existing
+link; an explicit empty string clears it. Unknown/foreign type IDs are rejected.
+Existing untyped scenes remain valid. Catalog records have stable IDs and optimistic
+revisions; Audit retains safe identity/revision metadata without source labels.
+Apply the component-type migration before starting a compatible API; opening the
+catalog does not perform schema migration or import vendor data automatically.
+
+### Multi-belt equipment
+
+Choose **Belt conveyors / Multiple belts** to add parallel belts on one shared
+frame. A scoped equipment definition can use the same **Multi-belt conveyor**
+geometry. Select **Modify components** to set **Belt count** (1-32) and **Individual
+belt width**. The normal body **Width** controls the full module footprint;
+**Length**, **Height**, elevation and rotation remain independently editable.
+
+With a scene scale, individual width uses the same m/cm controls and transverse
+conversion as module width. Without one, the input uses schematic units. The
+unconfigured template starts with six schematic belts; this is an editable drawing
+default, not a claim about installed equipment. All belts share the chosen width,
+with remaining transverse space distributed evenly. Geometry uses separate
+continuous loops, a common frame and schematic supports.
+
+Count and width can be edited in either order. A temporary oversized combination
+remains visible in the draft but blocks saving until `count × individual width`
+fits the full module width. Shrinking the module does not silently change a chosen
+belt width. Invalid count input disables width entry until the count is corrected.
+Normal revision saves retain the layout; duplicating retains it while clearing
+the asset link and survey evidence. Switching to another geometry removes belt
+metadata. Older clients omitting it preserve the same multi-belt identity's layout.
+
 ## Editing and evidence
 
 Viewer context exposes only reference dimensions for model proportions, without

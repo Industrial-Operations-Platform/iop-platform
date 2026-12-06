@@ -360,6 +360,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locator/component-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LocatorController_componentTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locator/save-component-type": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LocatorController_saveComponentType"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/locator/import-component-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LocatorController_importComponentTypes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locator/context": {
         parameters: {
             query?: never;
@@ -2328,6 +2376,55 @@ export interface components {
             nextCursor: string;
         };
         LocatorEmptyDto: Record<string, never>;
+        LocatorComponentTypeDto: {
+            /** @description Exact case-sensitive equipment abbreviation. */
+            code: string;
+            name: string;
+            nameDe: string;
+            /**
+             * @description Default schematic representation for future additions; never a surveyed shape.
+             * @enum {string}
+             */
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            source: string;
+            sourcePage: number | null;
+            id: string;
+            revision: number;
+        };
+        LocatorComponentTypesDto: {
+            types: components["schemas"]["LocatorComponentTypeDto"][];
+        };
+        LocatorSaveComponentTypeDto: {
+            /** @description Exact case-sensitive equipment abbreviation. */
+            code: string;
+            name: string;
+            nameDe: string;
+            /**
+             * @description Default schematic representation for future additions; never a surveyed shape.
+             * @enum {string}
+             */
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            source: string;
+            sourcePage: number | null;
+            id: string;
+            expectedRevision: number;
+        };
+        LocatorComponentTypeDefinitionDto: {
+            /** @description Exact case-sensitive equipment abbreviation. */
+            code: string;
+            name: string;
+            nameDe: string;
+            /**
+             * @description Default schematic representation for future additions; never a surveyed shape.
+             * @enum {string}
+             */
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            source: string;
+            sourcePage: number | null;
+        };
+        LocatorImportComponentTypesDto: {
+            types: components["schemas"]["LocatorComponentTypeDefinitionDto"][];
+        };
         LocatorTemplateDefaultsDto: {
             /** @description Provisional scoped template reference in metres; editable after insertion. */
             conveyorLengthMeters: number;
@@ -2367,12 +2464,13 @@ export interface components {
         };
         LocatorTemplateDto: {
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             width: number;
             depth: number;
             height: number;
         };
         LocatorContextDto: {
+            componentTypes: components["schemas"]["LocatorComponentTypeDto"][];
             /** @description Current Administrator can add bounded private PNG references. */
             canUploadReference: boolean;
             /** @description Installation-owned initial transport dimensions. Only applied to newly added components when a scene scale is available. */
@@ -2398,6 +2496,11 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorBeltLayoutDto: {
+            count: number;
+            /** @description Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth. */
+            width: number;
+        };
         LocatorRollerDimensionsDto: {
             /** @description Roller diameter in normalized vertical units, at most the component body height. */
             diameter: number;
@@ -2410,13 +2513,17 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions. */
+            beltLayout?: components["schemas"]["LocatorBeltLayoutDto"];
+            /** @description Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it. */
+            componentTypeId?: string;
             /** @description Explicit roller dimensions. Omission preserves an existing profile for the same roller identity; absent legacy profiles retain schematic geometry. */
             rollerDimensions?: components["schemas"]["LocatorRollerDimensionsDto"];
             /** @description Ordered independent drive groups for straight, quarter-turn or S-curve rollers. At most 256 rollers total. Empty clears assignments; omission preserves existing configuration for the same roller component. */
             rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;
             /** @enum {string} */
-            kind: "conveyor" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet";
+            kind: "conveyor" | "multi-belt" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             label: string;
             x: number;
             y: number;
@@ -4702,6 +4809,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImprovementComparisonPageDto"];
+                };
+            };
+        };
+    };
+    LocatorController_componentTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocatorEmptyDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocatorComponentTypesDto"];
+                };
+            };
+        };
+    };
+    LocatorController_saveComponentType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocatorSaveComponentTypeDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocatorComponentTypeDto"];
+                };
+            };
+        };
+    };
+    LocatorController_importComponentTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocatorImportComponentTypesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocatorComponentTypesDto"];
                 };
             };
         };

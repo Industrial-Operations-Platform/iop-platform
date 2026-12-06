@@ -1,5 +1,30 @@
 import { Locator, type Store, type Transaction, type References } from '../src/modules/asset-locator/application/locator';
 import { demonstration, LocatorError, validContent, type Scene, type Revision, type Asset, type Reference } from '../src/modules/asset-locator/domain/locator';
+
+test('multi-belt layouts persist in immutable revisions and survive legacy omission', async () => {
+  const h = harness(), content = demonstration();
+  content.components = [{ ...content.components[0], kind: 'multi-belt', depth: .06, beltLayout: { count: 5, width: .008 } }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Create multi-belt section', content });
+  const legacy = structuredClone(first.content); delete legacy.components[0].beltLayout;
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Legacy label edit', content: legacy });
+  expect((await h.app.detail('manager', second.id)).scene.content.components[0].beltLayout).toEqual({ count: 5, width: .008 });
+  expect(h.revisions[0].scene.content.components[0].beltLayout).toEqual({ count: 5, width: .008 });
+  const tooNarrow = structuredClone(second.content); delete tooNarrow.components[0].beltLayout; tooNarrow.components[0].depth = .02;
+  await expect(h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Invalid retained belt fit', content: tooNarrow })).rejects.toMatchObject({ code: 'invalid_locator' });
+  const converted = structuredClone(second.content); converted.components[0].kind = 'conveyor'; delete converted.components[0].beltLayout;
+  expect((await h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Convert to a single belt', content: converted })).content.components[0]).not.toHaveProperty('beltLayout');
+});
+test('multi-belt admission checks count, finite width, available footprint and geometry ownership', () => {
+  const component = { ...demonstration().components[0], kind: 'multi-belt', depth: .08 };
+  const validate = (beltLayout: unknown, kind = 'multi-belt') => validContent({ ...demonstration(), components: [{ ...component, kind, beltLayout }] });
+  for (const count of [0, 33, 1.5, NaN, Infinity]) expect(() => validate({ count, width: .001 })).toThrow(LocatorError);
+  for (const width of [0, -.01, NaN, Infinity, .03]) expect(() => validate({ count: 3, width })).toThrow(LocatorError);
+  expect(() => validate({ count: 4, width: .01, extra: true })).toThrow(LocatorError);
+  expect(() => validate({ count: 4, width: .01 }, 'conveyor')).toThrow(LocatorError);
+  expect(validate({ count: 1, width: .08 }).components[0].beltLayout).toEqual({ count: 1, width: .08 });
+  expect(validate({ count: 32, width: .0025 }).components[0].beltLayout?.count).toBe(32);
+  expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('beltLayout');
+});
 const reference: Reference = { id: 'a'.repeat(64), name: 'Area drawing', group: 'Area group', sourcePath: 'External/Area.png', sha256: 'a'.repeat(64), width: 1600, height: 900, bytes: 24, importedAt: '2026-10-14T12:00:00.000Z', kind: 'schematic' };
 function harness() { let actor = 'manager', manage = true, at = 0, sequence = 0; const scenes = new Map<string, Scene>(), revisions: Revision[] = []; const assets: Asset[] = [{ id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }, { id: 'asset-b', code: 'B', name: 'Sensor B', locationId: 'area', status: 'validated' }]; const tx: Transaction = { get: async (id) => scenes.get(id) ?? null, canManage: true, scenes: async () => [...scenes.values()], save: async (s, r) => { scenes.set(s.id, structuredClone(s)); revisions.push(structuredClone(r)); }, history: async (id, before) => revisions.filter(r => r.scene.id === id && r.scene.revision < before).reverse().slice(0, 31), asset: async (id) => assets.find(a => a.id === id) ?? null, assets: async (needle) => assets.filter(a => a.code.includes(needle) || a.name.includes(needle)), problems: async (ids) => ({ items: ids.includes('asset-a') ? [{ assetId: 'asset-a', kind: 'handover', id: 'problem-a', title: 'Reported blockage', status: 'open', recordedAt: '2026-10-14T10:00:00.000Z' }] : [], coverage: [{ kind: 'handover', status: 'available' }, { kind: 'maintenance', status: 'not-authorized' }] }) }; const store: Store = { run: async (_actor, permission, work) => { if (_actor !== actor || permission === 'locator.manage' && !manage)
     throw new LocatorError('locator_denied'); tx.canManage = manage; return work(tx); } }; const references: References = { list: async () => [reference], bytes: async () => new Uint8Array([1]), components: async () => [{ ...demonstration().components[0], id: 'private-trace', note: 'Traced from a private schematic.' }] }; const app = new Locator(store, references, [{ id: 'area', label: 'Area', parentId: '' }], () => `scene-${++sequence}`, () => new Date(Date.UTC(2026, 9, 14, 12, 0, at++)).toISOString()); return { app, scenes, revisions, assets, deny: () => { manage = false; }, references, store, tx }; }

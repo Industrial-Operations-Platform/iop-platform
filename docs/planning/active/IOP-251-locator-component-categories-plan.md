@@ -1,7 +1,9 @@
 # IOP-251 — Component category organization
 
-In progress; presentation baseline published to origin/develop, category-management
-preference pending.
+In progress; presentation baseline published to origin/develop. The owner resolved
+the management preference on 2026-12-06; catalog and multi-belt implementation are validated locally,
+while publication, installed migration/source import and full container validation
+remain pending.
 [Authorized scope](../items/IOP-251-locator-component-categories.md).
 Branch: `feature/IOP-251-locator-component-categories`, created from clean integrated
 develop `dff5a63` after the approved IOP-250 publication. No unmerged dependency.
@@ -57,14 +59,16 @@ scrollbar; this test-only correction is necessary for the current web typecheck.
 - Operator guide and item/backlog synchronized; links/statuses, whitespace and
   staged secret checks verified before the coherent local baseline commit.
 
-Keep this plan active and the item In progress: the owner has not yet answered
-whether shared categories must be creatable/renameable from the interface. Scope
-that dependent management/storage increment only after the answer. The completed
-baseline remains reviewable on its story branch and is now published to
-origin/develop under separate owner authorization.
+Keep this parent plan and item In progress until catalog activation is verified.
+The owner's 2026-12-06 request explicitly authorizes the persistent type catalog;
+see its [implementation evidence](../completed/IOP-251-component-type-catalog-plan.md).
+The explicitly requested configurable MB geometry is recorded in the
+[multi-belt slice](../completed/IOP-251-multi-belt-component-plan.md).
+The presentation baseline remains published to origin/develop. The follow-up branch
+is `feature/IOP-251-component-type-catalog`; publication requires separate approval.
 
 The owner's additional foldable-tool request is completed separately on this same
 branch; see its [execution evidence](../completed/IOP-251-foldable-tools-plan.md).
-It does not resolve the pending catalog-management preference. Both completed
+The later catalog request resolves the former management preference. Both completed
 presentation increments have verified
 [publication evidence](../completed/IOP-251-publication-plan.md).

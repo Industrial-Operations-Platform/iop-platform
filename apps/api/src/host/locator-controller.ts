@@ -34,6 +34,24 @@ export class LocatorController {
       throw error;
     }
   }
+  @Post('component-types')
+  @ApiBody({ type: C.LocatorEmptyDto })
+  @ApiCreatedResponse({ type: C.LocatorComponentTypesDto })
+  componentTypes(@Req() req: IncomingMessage, @Body() body: C.LocatorEmptyDto) {
+    return this.operation(req, (locator, actor) => { exact(body, []); return locator.componentTypes(actor); });
+  }
+  @Post('save-component-type')
+  @ApiBody({ type: C.LocatorSaveComponentTypeDto })
+  @ApiCreatedResponse({ type: C.LocatorComponentTypeDto })
+  saveComponentType(@Req() req: IncomingMessage, @Body() body: C.LocatorSaveComponentTypeDto) {
+    return this.operation(req, (locator, actor) => locator.saveComponentType(actor, body));
+  }
+  @Post('import-component-types')
+  @ApiBody({ type: C.LocatorImportComponentTypesDto })
+  @ApiCreatedResponse({ type: C.LocatorComponentTypesDto })
+  importComponentTypes(@Req() req: IncomingMessage, @Body() body: C.LocatorImportComponentTypesDto) {
+    return this.operation(req, (locator, actor) => locator.importComponentTypes(actor, body));
+  }
   @Post('context')
   @ApiBody({ type: C.LocatorEmptyDto })
   @ApiCreatedResponse({ type: C.LocatorContextDto })
