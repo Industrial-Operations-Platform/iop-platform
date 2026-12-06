@@ -586,6 +586,9 @@ for (const scenario of [
     await main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true }).fill('Added roller section');
     await button('Show only family: Motorized rollers', 'Nur Familie anzeigen: Motorrollen').click();
     await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    const rollerFilters = main.locator('.locator-family-filter').filter({ has: page.getByRole('checkbox', { name: de ? 'Motorrollen (2)' : 'Motorized rollers (2)', exact: true }) });
+    await expect(checkbox('Motorized roller S-curve (1)', 'Motorrollen-S-Kurve (1)')).not.toBeVisible();
+    await rollerFilters.locator('summary').click();
     await checkbox('Motorized roller S-curve (1)', 'Motorrollen-S-Kurve (1)').uncheck();
     await expect(checkbox('Motorized rollers (2)', 'Motorrollen (2)')).toHaveJSProperty('indeterminate', true);
     await checkbox('Motorized rollers (2)', 'Motorrollen (2)').check();
@@ -599,6 +602,10 @@ for (const scenario of [
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Organize component families and preserve grouped curve identity');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    await expect(checkbox('Belt conveyors (2)', 'Bandförderer (2)')).toBeChecked();
+    await expect(checkbox('Motorized rollers (2)', 'Motorrollen (2)')).not.toBeChecked();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-family-filters-after-save.png') });
     const saved = fixture.saves[0].content.components;
     expect(saved).toHaveLength(8);
     expect(saved.find(component => component.id === 'curve-a')).toMatchObject({ kind: 'roller-s-curve', width: .2, depth: .4, label: 'Quarter-turn conveyor', rollerGroups: [{ rollerCount: 6, motorRoller: 3 }] });
@@ -724,7 +731,7 @@ for (const scenario of [
     await main.getByRole('combobox', { name: de ? 'Vorlagenfamilie' : 'Template family', exact: true }).selectOption('rollers');
     await main.getByRole('combobox', { name: de ? 'Komponentenvorlage' : 'Component template', exact: true }).selectOption('roller-conveyor');
     await button('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen').click();
-    await button('Show only: Motorized roller conveyor', 'Nur anzeigen: Motorrollenförderer').click();
+    await button('Show only family: Motorized rollers', 'Nur Familie anzeigen: Motorrollen').click();
     await expect(main.locator('.locator-component-row')).toHaveCount(2);
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Review motor rollers and paired optical paths');
     await button('Save scene revision', 'Szenenversion speichern').click();
@@ -833,12 +840,12 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Edit model', 'Modell bearbeiten').click();
     await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
-    await button('Show only: motor', 'Nur anzeigen: Motor').click();
+    await button('Show only family: Motors', 'Nur Familie anzeigen: Motoren').click();
     await expect(main.locator('.locator-component-row')).toHaveCount(2);
     // Combine independent kinds without losing the motor-only starting point.
-    await main.getByRole('checkbox', { name: de ? 'Förderband (1)' : 'conveyor (1)', exact: true }).check();
-    await expect(main.locator('.locator-component-row')).toHaveCount(3);
-    await button('Show only: motor', 'Nur anzeigen: Motor').click();
+    await main.getByRole('checkbox', { name: de ? 'Bandförderer (3)' : 'Belt conveyors (3)', exact: true }).check();
+    await expect(main.locator('.locator-component-row')).toHaveCount(5);
+    await button('Show only family: Motors', 'Nur Familie anzeigen: Motoren').click();
     await button('Select all visible', 'Alle sichtbaren auswählen').click();
     await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
     await button('Move lower', 'Tiefer verschieben').click();
@@ -862,6 +869,9 @@ for (const scenario of [
     await expect.poll(() => fixture.saves.length).toBe(1);
     expect(fixture.saves[0].content.components).toHaveLength(7);
     expect(fixture.saves[0].content.components.filter(component => component.kind === 'motor').map(component => component.elevation)).toEqual([-.25, -.25]);
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
+    await expect(main.getByRole('checkbox', { name: de ? 'Basisebene anzeigen' : 'Show base plane', exact: true })).not.toBeChecked();
     await button('Finish editing', 'Bearbeitung beenden').click();
     await expect(main.locator('.locator-component-row')).toHaveCount(7);
     await expect(button('Select all visible', 'Alle sichtbaren auswählen')).toHaveCount(0);

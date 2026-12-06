@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { IdentityRoot } from '../src/design/components';
 import { german } from '../src/localization/de';
 import { setLanguage } from '../src/localization/i18n';
@@ -78,6 +78,8 @@ test('family filters expose partial checkboxes and can isolate all roller varian
     return <ComponentFilters components={components} kinds={kinds} change={setKinds} visibleCount={components.filter(component => kinds.includes(component.kind)).length} selectedCount={0} selectAll={() => {}} clear={() => {}} pending={false}/>;
   }
   render(<IdentityRoot><Filters/></IdentityRoot>);
+  expect(screen.getByRole('checkbox', { name: 'Motorized roller curve (1)' })).not.toBeVisible();
+  fireEvent.click(within(screen.getByRole('group', { name: 'Transport equipment / Motorized rollers' })).getByText('Variants'));
   fireEvent.click(screen.getByRole('checkbox', { name: 'Motorized roller curve (1)' }));
   expect(screen.getByRole('checkbox', { name: 'Motorized rollers (2)' })).toBePartiallyChecked();
   fireEvent.click(screen.getByRole('button', { name: 'Show only family: Motorized rollers' }));

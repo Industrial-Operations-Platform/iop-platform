@@ -1,6 +1,6 @@
 import { t } from '../../../../localization/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { Actions, Alert, Button, Disclosure } from '../../../../design/components';
+import { Alert, Disclosure } from '../../../../design/components';
 import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
@@ -8,6 +8,7 @@ import type { CameraControls, CameraState } from '../three/renderer';
 import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
+import { CameraToolbar } from './CameraToolbar';
 
 export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
   compact?: boolean;
@@ -73,19 +74,20 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   const bottom = () => { renderer.current?.bottom(); setShowBase(false); };
   const key = (event: React.KeyboardEvent) => {
     if (!renderer.current) return;
-    const actions: Record<string, () => void> = { ArrowLeft: () => renderer.current?.rotate(-0.15), ArrowRight: () => renderer.current?.rotate(0.15), '+': () => renderer.current?.zoom(0.85), '=': () => renderer.current?.zoom(0.85), '-': () => renderer.current?.zoom(1.15), Home: () => renderer.current?.reset(), t: () => renderer.current?.top(), b: bottom };
+    const actions: Record<string, () => void> = {
+      ArrowLeft: () => event.shiftKey ? renderer.current?.rotate(-.15) : renderer.current?.pan(-1, 0),
+      ArrowRight: () => event.shiftKey ? renderer.current?.rotate(.15) : renderer.current?.pan(1, 0),
+      ArrowUp: () => event.shiftKey ? renderer.current?.tilt(.15) : renderer.current?.pan(0, 1),
+      ArrowDown: () => event.shiftKey ? renderer.current?.tilt(-.15) : renderer.current?.pan(0, -1),
+      '+': () => renderer.current?.zoom(.85), '=': () => renderer.current?.zoom(.85), '-': () => renderer.current?.zoom(1.15),
+      Home: () => renderer.current?.reset(), t: () => renderer.current?.top(), b: bottom,
+    };
     if (actions[event.key]) { event.preventDefault(); actions[event.key](); }
   };
-  return <div className="locator-viewer"><Actions>
-    <Button variant="secondary" onClick={() => renderer.current?.reset()} disabled={unavailable}>{t('Reset view')}</Button>
-    <Button variant="secondary" onClick={() => renderer.current?.top()} disabled={unavailable}>{t('Top view')}</Button>
-    <Button variant="secondary" onClick={bottom} disabled={unavailable}>{t('Bottom view')}</Button>
-    <Button variant="secondary" aria-label={t('Zoom in')} onClick={() => renderer.current?.zoom(0.85)} disabled={unavailable}>{t('+')}</Button>
-    <Button variant="secondary" aria-label={t('Zoom out')} onClick={() => renderer.current?.zoom(1.15)} disabled={unavailable}>{t('−')}</Button>
-    <Button variant="secondary" onClick={() => renderer.current?.focus(selectedIds ?? selectedId)} disabled={unavailable || (!selectedId && !selectedIds?.length)}>{selectedIds && selectedIds.length > 1 ? t('Focus selected components') : t('Focus selected component')}</Button>
-  </Actions>
+  return <div className="locator-viewer">
+    <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys move; Shift and arrows orbit; plus and minus zoom; Home resets.')} onKeyDown={key}/>
+    <CameraToolbar controls={() => renderer.current} unavailable={unavailable} bottom={bottom} selection={selectedIds ?? selectedId}/>
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
-    <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys rotate; plus and minus zoom; Home resets; T shows top view; B shows bottom view.')} onKeyDown={key}/>
     <Disclosure summary={t('Scale and navigation help')} open={!compact}>
     {scene.content.scaleEstimate && <p className="locator-muted">{t('Estimated dimensions — assumed belt width:')} {formatLength(scene.content.scaleEstimate.referenceWidthMeters)}. {t('Lengths and other sizes follow the model proportions; physical measurements remain pending.')}</p>}
     {scale ? <p className="locator-muted locator-measurement-reference"><span className="locator-metric-swatch" aria-hidden="true"/>{t('Scale bar:')} {formatLength(scale.width / 10)} · {t('Grid spacing:')} {formatLength(scale.width / sceneUnits.gridDivisions)} · {t('Scene size:')} {formatLength(scale.width)} × {formatLength(scale.depth)}</p>

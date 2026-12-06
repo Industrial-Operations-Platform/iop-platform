@@ -6,6 +6,7 @@ import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
 import { addMultiBeltConveyor } from './multi-belt';
 import { beltLayoutFor } from '../../domain/multi-belt';
+import { panCamera, tiltCamera } from './camera-motion';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -22,6 +23,8 @@ export interface CameraControls {
   bottom(): void;
   zoom(factor: number): void;
   rotate(delta: number): void;
+  tilt(delta: number): void;
+  pan(horizontal: number, vertical: number): void;
   focus(ids: string | readonly string[]): void;
   select(ids: string | readonly string[]): void;
   dispose(): void;
@@ -382,7 +385,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   renderer.domElement.addEventListener('pointerleave', clearHover);
   renderer.domElement.addEventListener('pointercancel', clearHover);
   resize();
-  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { camera.position.set(0, 140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, bottom() { camera.position.set(0, -140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, focus(ids) {
+  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { camera.position.set(0, 140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, bottom() { camera.position.set(0, -140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, pan(horizontal, vertical) { panCamera(camera, controls.target, horizontal, vertical); controls.update(); render(); }, tilt(delta) { tiltCamera(camera, controls.target, delta); controls.update(); render(); }, focus(ids) {
     const selected = new Set(typeof ids === 'string' ? [ids] : ids), targets = objects.filter(object => selected.has(object.userData.componentId as string));
     if (!targets.length) return;
     const bounds = new THREE.Box3();

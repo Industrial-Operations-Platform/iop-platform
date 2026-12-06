@@ -36,6 +36,9 @@ export function SpatialEquipmentAnalysis({ report, renderLocation, mode = 'data'
     : single ? snapshot.input.codes[0] : '';
   return <section className="analysis-spatial" aria-label={t('Equipment analysis views')}>
     <div className="analysis-spatial-layout" data-view={view}>
+      {view !== 'data' && renderLocation && <div className="analysis-spatial-model">
+        {renderLocation({ ...snapshot.input, focusedCode: focus, focusVisit: focused.visit, onFocus: focusEquipment })}
+      </div>}
       {view !== 'model' && <section className="analysis-spatial-data" aria-label={t('Analysis data')}>
         {summary}
         {!single && (snapshot.input.measures.length ? <div className="analysis-spatial-comparison">
@@ -44,9 +47,6 @@ export function SpatialEquipmentAnalysis({ report, renderLocation, mode = 'data'
         </div> : <Panel><p>{t('Complete equipment totals are unavailable for this period.')}</p></Panel>)}
         {children}
       </section>}
-      {view !== 'data' && renderLocation && <div className="analysis-spatial-model">
-        {renderLocation({ ...snapshot.input, focusedCode: focus, focusVisit: focused.visit, onFocus: focusEquipment })}
-      </div>}
     </div>
   </section>;
 }

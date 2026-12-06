@@ -44,6 +44,7 @@ function fakeRenderer(_container: HTMLElement, input: RendererInput): CameraCont
       const distance = offset(state), cosine = Math.cos(delta), sine = Math.sin(delta);
       move({ position: [state.target[0] + distance[0] * cosine + distance[2] * sine, state.position[1], state.target[2] - distance[0] * sine + distance[2] * cosine], target: state.target });
     }),
+    pan: jest.fn(), tilt: jest.fn(),
     focus: jest.fn(id => {
       if (!input.scene.content.components.some(value => typeof id === 'string' ? value.id === id : id.includes(value.id))) return;
       move({ position: [30, 45, 60], target: [10, 0, 20] });
@@ -93,6 +94,24 @@ test('multiple highlights and additive picks preserve the camera; bottom view hi
   await rendererReady(scene.id, beforeFocus);
   fireEvent.click(screen.getByRole('button', { name: 'Focus selected components' }));
   expect(latest().controls.focus).toHaveBeenLastCalledWith(['sensor-a', 'sensor-b']);
+});
+
+test('camera icons and keyboard arrows pan and orbit without changing component geometry', async () => {
+  render(<IdentityRoot><SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/></IdentityRoot>);
+  const view = await rendererReady(scene.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Pan left' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Pan up' }));
+  expect(view.controls.pan).toHaveBeenNthCalledWith(1, -1, 0);
+  expect(view.controls.pan).toHaveBeenNthCalledWith(2, 0, 1);
+  const canvas = screen.getByRole('region', { name: /3D schematic scene/ });
+  fireEvent.keyDown(canvas, { key: 'ArrowRight' });
+  fireEvent.keyDown(canvas, { key: 'ArrowDown', shiftKey: true });
+  expect(view.controls.pan).toHaveBeenLastCalledWith(1, 0);
+  expect(view.controls.tilt).toHaveBeenLastCalledWith(-.15);
+  fireEvent.click(screen.getByRole('button', { name: 'Rotate left' }));
+  expect(view.controls.rotate).toHaveBeenLastCalledWith(-.15);
+  for (const group of ['Move view', 'Orbit view', 'Zoom view', 'View presets']) expect(screen.getByRole('group', { name: group })).toHaveTextContent('');
+  expect(view.input.scene.content.components).toEqual(scene.content.components);
 });
 
 test('ordinary selection and same-scene revision redraw preserve the entire off-center camera without implicit focus', async () => {
@@ -282,6 +301,52 @@ function application() {
   };
   return { gateway, app: new LocatorApplication(gateway, () => 'synthetic-component') };
 }
+
+test('saving while editing preserves hidden families, multi-selection, guide, open tools and camera, including hide-all', async () => {
+  const fixture = application(), context = await fixture.gateway.context();
+  jest.mocked(fixture.gateway.context).mockResolvedValue({ ...context, canManage: true,
+    componentCatalog: (['sensor', 'motor'] as const).map(kind => ({ kind, width: .02, depth: .02, height: .04 })) });
+  let current: Scene = { ...scene, content: { ...scene.content, components: [...scene.content.components, { ...component, id: 'motor', kind: 'motor', label: 'Motor' }] } };
+  jest.mocked(fixture.gateway.detail).mockImplementation(async id => ({ scene: id === second.id ? second : current, assets: [], problems: { items: [], coverage: [] } }));
+  jest.mocked(fixture.gateway.save).mockImplementation(async input => { current = { ...current, revision: current.revision + 1, content: input.content }; return current; });
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={fixture.app} initialSceneId={scene.id}/></IdentityRoot>);
+  await rendererReady(scene.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Show only family: Sensors' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Select all visible' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Move lower' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Show guide image' }));
+  await waitFor(() => expect(latest().input.showBase).toBe(true));
+  act(() => latest().move(camera));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Retain filtered editing context' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(latest().input.scene.revision).toBe(2));
+  expect(screen.getByRole('checkbox', { name: 'Motors (1)' })).not.toBeChecked();
+  expect(screen.getByText(/Visible components: 2 \/ 3/)).toHaveTextContent('Selected components: 2');
+  expect(latest().input.selectedIds).toEqual(['sensor-a', 'sensor-b']);
+  expect(screen.getByRole('checkbox', { name: 'Show guide image' })).not.toBeChecked();
+  expect(screen.getByRole('combobox', { name: 'Tool focus' })).toHaveValue('all');
+  expect(latest().controls.snapshot()).toEqual(camera);
+  fireEvent.click(screen.getByRole('button', { name: 'Move lower' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Hide all types' }));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Retain an empty filter selection' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(latest().input.scene.revision).toBe(3));
+  expect(latest().input.scene.content.components).toHaveLength(0);
+  expect(latest().input.selectedIds).toEqual([]);
+  expect(latest().controls.snapshot()).toEqual(camera);
+  expect(fixture.gateway.save).toHaveBeenCalledTimes(2);
+  fireEvent.click(screen.getByRole('button', { name: 'Finish editing' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Back to overview' }));
+  await rendererReady('uncalibrated-area-overview');
+  act(() => latest().input.onSelect(second.id));
+  await rendererReady(second.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Edit model' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'filters' } });
+  expect(screen.getByRole('checkbox', { name: 'Sensors (2)' })).toBeChecked();
+  expect(latest().input.scene.content.components).toHaveLength(2);
+});
 test('actual workspace carries top/zoom and latest orbit offset across overview and area contexts without restoring an older area pose', async () => {
   const fixture = application();
   render(<IdentityRoot><LocatorWorkspace application={fixture.app} readOnly/></IdentityRoot>);

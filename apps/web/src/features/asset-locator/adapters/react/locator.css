@@ -5,6 +5,8 @@
 .locator-overview-canvas { position: relative; min-width: 0; }
 .locator-area-tooltip { position: absolute; pointer-events: none; max-width: min(18rem, calc(100% - 16px)); max-height: calc(100% - 16px); box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; padding: 6px 10px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); background: var(--iop-surface); color: var(--iop-ink); font-size: var(--iop-captionSize); }
 .locator-viewer { min-width: 0; display: grid; gap: 10px; }
+.locator-camera-toolbar { gap: 8px 16px; }
+.locator-camera-group { display: flex; gap: 4px; }
 .locator-fields { display: grid; gap: 12px; min-width: 0; border: 0; padding: 0; margin: 0; }
 .locator-fields legend { font-weight: var(--iop-headingWeight); margin-bottom: 12px; }
 .locator-component-editor { width: 100%; max-width: 100%; min-inline-size: 0; box-sizing: border-box; }
@@ -31,6 +33,9 @@
 .locator-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
 .locator-analysis-panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .locator-analysis-panel .locator-toolbar { justify-content: space-between; }
+.locator-analysis-heading { display: grid; gap: 4px; min-width: 0; }
+.locator-analysis-heading h2, .locator-analysis-selection h3 { margin: 0; }
+.locator-analysis-selection-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .locator-analysis-panel .locator-canvas { height: clamp(20rem, 32vw, 32rem); }
 .locator-analysis-panel .iop-table-viewport { max-height: 24rem; overflow: auto; }
 .locator-analysis-panel tr[data-selected="true"] { background: var(--iop-activeSurface); }
@@ -56,7 +61,7 @@
 .locator-photoelectric-swatch { background: var(--iop-chartTeal); }
 .locator-equipment-swatch { background: var(--iop-chartDuration); }
 .locator-component-filters { min-inline-size: 0; margin-bottom: var(--iop-sectionGap); }
-.locator-type-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.locator-type-filters { display: grid; gap: 6px; padding-top: 8px; }
 .locator-type-filter { display: flex; align-items: center; gap: 4px; padding-left: 8px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); max-width: 100%; }
 .locator-type-filter label { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; overflow-wrap: anywhere; }
 .locator-family-filters { display: grid; gap: 10px; }
@@ -85,8 +90,8 @@
   display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; box-sizing: border-box;
 }
 .locator-layout[data-editing="true"] .locator-viewer { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.locator-layout[data-editing="true"] .locator-viewer > .iop-actions,
 .locator-layout[data-editing="true"] .locator-inspector-nav { flex-wrap: nowrap; flex-shrink: 0; overflow-x: auto; }
+.locator-layout[data-editing="true"] .locator-camera-toolbar { flex-wrap: nowrap; flex-shrink: 0; overflow-x: auto; padding-bottom: 2px; }
 .locator-layout[data-editing="true"] .locator-viewer > .iop-actions > *,
 .locator-layout[data-editing="true"] .locator-inspector-nav > * { flex-shrink: 0; white-space: nowrap; }
 .locator-layout[data-editing="true"] .locator-canvas { height: auto; min-height: 7rem; flex: 1; }
