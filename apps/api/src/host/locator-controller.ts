@@ -109,6 +109,12 @@ export class LocatorController {
   locate(@Req() req: IncomingMessage, @Body() body: C.LocatorLocateDto) {
     return this.operation(req, (locator, actor) => { exact(body, ['assetId']); return locator.locate(actor, body.assetId); });
   }
+  @Post('locate-equipment')
+  @ApiBody({ type: C.LocatorEquipmentRequestDto })
+  @ApiCreatedResponse({ type: C.LocatorEquipmentResultDto })
+  locateEquipment(@Req() req: IncomingMessage, @Body() body: C.LocatorEquipmentRequestDto) {
+    return this.operation(req, (locator, actor) => locator.locateEquipment(actor, body));
+  }
   @Post('model-preview')
   @ApiBody({ type: C.LocatorEmptyDto })
   @ApiCreatedResponse({ type: C.LocatorModelsDto })

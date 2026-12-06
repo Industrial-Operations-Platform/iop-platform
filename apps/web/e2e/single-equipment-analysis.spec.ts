@@ -72,7 +72,7 @@ for (const scenario of [
     await expect(metric("Days with activity").locator("strong")).toHaveText("2 / 5");
     await expect(detail).toContainText("2026-11-06");
     await expect(detail).toContainText("Guard blocked");
-    await expect(detail.locator(".analysis-plot svg")).toBeVisible();
+    await expect(detail.locator(".analysis-equipment-insights .analysis-plot svg")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: info.outputPath("equipment-detail.png"), fullPage: true });
     await detail.locator(".analysis-data summary").click();

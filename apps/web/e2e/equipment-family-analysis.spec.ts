@@ -48,10 +48,12 @@ for (const scenario of [
   await expect(metric("Equipment with activity")).toHaveText("2 / 3");
   await expect(metric("Days with activity")).toHaveText("2 / 3");
   const table = detail.getByRole("table", { name: translate("All selected equipment · current period"), exact: true });
+  await expect(table).toHaveCount(0);
+  await detail.getByText(translate('Individual equipment contributions'), { exact: true }).click();
   await expect(table.locator("tbody tr")).toHaveCount(3);
   await expect(table.getByRole("row", { name: /=ZONE-M1/ }).locator("td")).toHaveText(["4", "20", "40%", "100%", "5"]);
   await expect(table.getByRole("row", { name: /=ZONE-IDLE/ }).locator("td").first()).toHaveText("0");
-  await expect(detail.locator(".analysis-plot svg")).toBeVisible();
+  await expect(detail.locator(".analysis-equipment-insights .analysis-plot svg")).toBeVisible();
   if (scenario.width <= 375) {
     expect(await table.evaluate(element => element.parentElement!.scrollWidth > element.parentElement!.clientWidth)).toBe(true);
     expect((await table.getByRole("columnheader", { name: translate("Equipment code"), exact: true }).boundingBox())!.width).toBeGreaterThan(85);
@@ -80,8 +82,17 @@ for (const scenario of [
   await expect(metric("Total frequency")).toHaveText("8");
   await page.screenshot({ path: info.outputPath("family-specific-day.png"), fullPage: true });
   await table.getByRole("button", { name: "=ZONE-M1", exact: true }).click();
+  const action = page.getByRole('dialog', { name: translate('Equipment action'), exact: true });
+  await expect(action).toContainText('=ZONE-M1');
+  await action.getByRole('button', { name: translate('Analyze this equipment'), exact: true }).click();
   await expect(detail).toHaveCount(0);
   await expect(page.getByRole("heading", { name: translate("Equipment detail") + " · =ZONE-M1", exact: true })).toBeVisible();
   expect(requests.at(-1)).toMatchObject({ from: "2026-11-02", toExclusive: "2026-11-03", filters: { equipment: ["=ZONE-M1"] } });
+  await page.getByRole('button', { name: translate('Back to general analysis'), exact: true }).click();
+  await expect(detail).toBeVisible();
+  await expect(detail.getByLabel(translate('Family reporting day'), { exact: true })).toHaveValue('2026-11-02');
+  await expect(metric('Total frequency')).toHaveText('8');
+  await detail.getByText(translate('Individual equipment contributions'), { exact: true }).click();
+  await expect(table.locator('tbody tr')).toHaveCount(3);
   expect(errors).toEqual([]);
 });

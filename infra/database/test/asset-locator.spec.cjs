@@ -77,6 +77,30 @@ test('permission migration preserves compact readers and unrelated grants; profi
  expect((await service().context(created.user.id)).canManage).toBe(false);
 });
 
+test('analytical location resolves exact source aliases and reviewed decisions with current grants and forced RLS',async()=>{
+ if(!referenceRoot)referenceRoot=mkdtempSync(join(tmpdir(),'iop-analysis-locator-'));
+ const source={...scope,sourceId:'analytical-source'},app=composePlatformLocator(pool,source,locations,referenceRoot);
+ const aliases=[{namespace:'analytics',sourceId:source.sourceId,sector:'Exact hall',area:'Exact area',code:'Exact sensor',departmentId:'',areaId:''}];
+ await admin(c=>c.query("UPDATE assets.records SET snapshot=jsonb_set(snapshot,'{content,aliases}',$4::jsonb) WHERE organization_id=$1 AND site_id=$2 AND id=$3",[scope.organizationId,scope.siteId,asset.id,JSON.stringify(aliases)]));
+ const input={sector:'Exact hall',area:'Exact area',codes:['Exact sensor','Unregistered']};
+ const read=await app.locateEquipment('locator-admin',input);
+ expect(read.equipment[0]).toMatchObject({state:'mapped',assetId:asset.id});expect(read.equipment[0].placements.length).toBeGreaterThan(0);
+ expect(read.equipment[1]).toMatchObject({state:'unmapped',assetId:'',placements:[]});
+ expect((await app.locateEquipment('locator-admin',{...input,sector:'Other hall'})).equipment[0].state).toBe('unmapped');
+ expect((await composePlatformLocator(pool,{...scope,sourceId:'other-source'},locations,referenceRoot).locateEquipment('locator-admin',input)).equipment[0].state).toBe('unmapped');
+ const mapping={id:'analysis-review',revision:1,data:{source:{sourceId:source.sourceId,namespace:'source-equipment',area:input.area,code:input.codes[0]},status:'rejected',candidateIds:[asset.id],note:'Explicit review fixture'}};
+ await admin(c=>c.query('INSERT INTO assets.source_mappings(organization_id,site_id,id,revision,source_key,snapshot) VALUES($1,$2,$3,1,$4,$5::jsonb)',[scope.organizationId,scope.siteId,mapping.id,createHash('sha256').update(JSON.stringify(mapping.data.source)).digest('hex'),JSON.stringify(mapping)]));
+ expect((await app.locateEquipment('locator-admin',input)).equipment[0]).toMatchObject({state:'rejected',assetId:'',placements:[]});
+ expect((await pool.query('SELECT id FROM assets.source_mappings')).rows).toEqual([]);
+ for(const role of ['analytics-reader','assets-reader','locator-reader']){
+  const changed=await admin(c=>c.query('UPDATE users_rbac.site_role_assignments SET is_active=false WHERE organization_id=$1 AND site_id=$2 AND user_id=$3 AND role_id=$4 AND is_active RETURNING role_id',[scope.organizationId,scope.siteId,'locator-admin',role]));
+  expect(changed.rowCount).toBe(1);
+  try{await expect(app.locateEquipment('locator-admin',input)).rejects.toBeInstanceOf(Error);}
+  finally{await admin(c=>c.query('UPDATE users_rbac.site_role_assignments SET is_active=true WHERE organization_id=$1 AND site_id=$2 AND user_id=$3 AND role_id=$4',[scope.organizationId,scope.siteId,'locator-admin',role]));}
+ }
+ await expect(composePlatformLocator(pool,{organizationId:'locator-other',siteId:'locator-foreign',sourceId:source.sourceId},locations,referenceRoot).locateEquipment('locator-admin',input)).rejects.toBeInstanceOf(Error);
+});
+
 test('projected site byte capacity rejects creates and replacements before scene/history/placement/Audit writes',async()=>{
  if(!referenceRoot)referenceRoot=mkdtempSync(join(tmpdir(),'iop-211-locator-capacity-'));
  const app=composePlatformLocator(pool,scope,locations,referenceRoot),bytes=scene=>Buffer.byteLength(JSON.stringify(scene));

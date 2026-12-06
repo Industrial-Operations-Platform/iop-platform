@@ -504,6 +504,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/locator/locate-equipment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LocatorController_locateEquipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/locator/model-preview": {
         parameters: {
             query?: never;
@@ -2532,6 +2548,23 @@ export interface components {
         };
         LocatorLocateDto: {
             assetId: string;
+        };
+        LocatorEquipmentRequestDto: {
+            sector: string;
+            area: string;
+            codes: string[];
+        };
+        LocatorEquipmentLinkDto: {
+            code: string;
+            /** @enum {string} */
+            state: "mapped" | "unmapped" | "ambiguous" | "pending" | "rejected";
+            assetId: string;
+            placements: components["schemas"]["LocatorPlacementDto"][];
+        };
+        LocatorEquipmentResultDto: {
+            equipment: components["schemas"]["LocatorEquipmentLinkDto"][];
+            scenes: components["schemas"]["LocatorSceneDto"][];
+            referenceDimensions: components["schemas"]["LocatorReferenceDimensionsDto"][];
         };
         LocatorModelPreviewDto: {
             referenceId: string;
@@ -4881,6 +4914,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocatorSearchResultsDto"];
+                };
+            };
+        };
+    };
+    LocatorController_locateEquipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocatorEquipmentRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocatorEquipmentResultDto"];
                 };
             };
         };

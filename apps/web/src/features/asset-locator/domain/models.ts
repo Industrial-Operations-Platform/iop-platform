@@ -127,6 +127,18 @@ export interface Placement {
   label: string;
   verification: 'provisional' | 'surveyed';
 }
+export interface EquipmentLocationRequest { sector: string; area: string; codes: string[] }
+export interface EquipmentLocations {
+  equipment: {
+    code: string;
+    state: 'mapped' | 'unmapped' | 'ambiguous' | 'pending' | 'rejected';
+    assetId: string;
+    placements: Placement[];
+  }[];
+  scenes: Scene[];
+  referenceDimensions: ReferenceDimensions[];
+}
+export interface EquipmentMeasure { code: string; frequency: number; seconds: number }
 export interface SearchResults {
   results: {
     asset: Asset;

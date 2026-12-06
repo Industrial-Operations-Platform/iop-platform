@@ -392,6 +392,63 @@ the accessible list; the private-image fallback is available only while editing.
 Original private files retain their
 integrity, dimensions and authorized delivery rules.
 
+## Embedded physical context in Data Analysis
+
+[IOP-257](../planning/items/IOP-257-analysis-spatial-view.md) reuses the read-only
+Locator inside Data Analysis. In **Find equipment**, select up to 100 equipment
+codes in one exact Halle/Bereich and choose **Open analysis**. The default
+**Data only** view shows metrics, per-equipment frequency/alarm-time charts and
+supporting statistics without loading Locator. Selecting equipment in a chart or
+the contribution table opens **Equipment action**: choose **Analyze this equipment**
+or **Locate in 3D model**. Cancel keeps the current selection unchanged. Individual
+analysis offers **Back to general analysis**, restoring the original equipment set,
+filters, months, view mode and inspected family day/month within this workspace.
+Location keeps those general filters and opens/focuses the optional model.
+A single equipment item
+keeps its focused metrics and activity trend and supplies the initial model target.
+
+The **Analysis view** selector offers **Data only**, **Data and model** and
+**Model only**. The combined view gives the data pane priority beside the optional
+model; model-only hides the statistical dashboard. Reporting filters and family
+month/day controls remain available in each mode. Switching between combined and
+model-only retains the camera, selected equipment and heat measure. Secondary
+mapping coverage and its equipment table live under **Equipment location details**.
+Family month/day inspection updates the heat measures without showing old colors
+while the next period loads.
+
+After choosing location, the model focuses the equipment's one registered
+placement. Location-details rows and model components remain direct selections.
+Multiple placements require an explicit choice. Model selection shows matching
+equipment measures; orbit/pan/zoom and component browsing remain available.
+The selected component uses the existing gold focus accent. The blue heat scale
+switches between frequency and accumulated alarm minutes and uses one maximum
+across the selected equipment's available scenes. Multiple exact source codes
+linked to one component contribute additively. Gray means no selected analytical
+data; zero values require an eligible imported reporting date. Missing imports,
+identity links and placements are never evidence of zero activity or good health.
+Accumulated alarm time may overlap and is not plant downtime.
+
+The combined family activity trend follows the Pareto charts. **Place and component
+summaries** and **Individual equipment contributions** start collapsed below the
+graphs. Expand them when needed; an opened section remains open across period
+inspection. Individual detail returns to the general analysis with the supporting
+sections collapsed again.
+
+`POST /api/v1/locator/locate-equipment` accepts one exact source sector/area and
+1–100 distinct codes. The host supplies the configured source and independently
+requires current `locator.read`, `assets.read`, `analytics.read` and an authorized
+current profile. Assets resolves reviewed mappings first, including pending,
+ambiguous and rejected states; otherwise it uses exact analytical aliases with
+the source/sector/area/code tuple. Normalized display labels that do not match a
+registered tuple remain unresolved. Locator returns explicit current placements,
+their scenes and reference dimensions, without private image provenance or
+editor controls. Statistics still come from complete OIP report totals.
+
+An Administrator must register the actual identities, analytical aliases/reviewed
+mappings and scene component links. **Refresh equipment locations** discovers
+these links while retaining the analysis. No inferred association, physical survey
+or plant data mutation is performed by opening this view.
+
 ## Verification
 
 Focused API tests cover admission, bootstrap preservation, asset/reference validation,

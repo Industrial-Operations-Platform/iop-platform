@@ -69,6 +69,7 @@ import {
 import { ProfileViewControl } from "./ProfileViewControl";
 import { AccountControl } from "./AccountControl";
 import { AnalysisLoadBoundary } from "./AnalysisLoadBoundary";
+import { analysisLocationRenderer } from './AnalysisLocationPanel';
 
 const ReportWorkspace = lazy(() =>
   import("../features/analysis/adapters/react/Workspace").then((module) => ({
@@ -292,6 +293,7 @@ export function WorkspaceApp({
     );
   const canManageAssets = !!signedIn && context?.user?.profile === "administrator" && effectiveProfile === "administrator";
   const canOpenAsset = canManageAssets ? !!assets : canUseOperations && !!locator;
+  const renderAnalysisLocation = useMemo(() => locator && canUseOperations ? analysisLocationRenderer(locator) : undefined, [locator, canUseOperations]);
   const openAsset = (id: string) => {
     window.scrollTo(0, 0);
     if (canManageAssets && assets) {
@@ -912,6 +914,7 @@ export function WorkspaceApp({
               key={`${context.user.id}:${JSON.stringify(context.scope)}:${effectiveProfile}:${page}:${administrationTool}`}
               application={analysis}
               context={context}
+              renderLocation={renderAnalysisLocation}
               administration={
                 page === "administration" && administration && context.canImport
               }

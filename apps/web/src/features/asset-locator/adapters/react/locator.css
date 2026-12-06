@@ -29,6 +29,18 @@
 .locator-scene-card img { width: 100%; aspect-ratio: 1.8; object-fit: contain; }
 .locator-scene-name { color: var(--iop-link); font-weight: var(--iop-labelWeight); }
 .locator-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.locator-analysis-panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.locator-analysis-panel .locator-toolbar { justify-content: space-between; }
+.locator-analysis-panel .locator-canvas { height: clamp(20rem, 32vw, 32rem); }
+.locator-analysis-panel .iop-table-viewport { max-height: 24rem; overflow: auto; }
+.locator-analysis-panel tr[data-selected="true"] { background: var(--iop-activeSurface); }
+.locator-analysis-equipment { min-width: 34rem; }
+.locator-analysis-selection { border-left: 3px solid var(--iop-focus); padding-left: 12px; overflow-wrap: anywhere; }
+.locator-heat-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: var(--iop-captionSize); }
+.locator-heat-legend > span:last-child { flex-basis: 100%; color: var(--iop-muted); }
+.locator-heat-low, .locator-heat-high { width: 18px; height: 14px; border: 1px solid var(--iop-line); }
+.locator-heat-low { background: var(--iop-heatmapLow); }
+.locator-heat-high { background: var(--iop-heatmapHigh); }
 .locator-readiness { padding: 12px; border: 1px solid var(--iop-line); border-radius: var(--iop-cardRadius); background: var(--iop-warningSurface); color: var(--iop-warningInk); }
 .locator-problems { display: grid; gap: 6px; }
 .locator-problem { border-left: 3px solid var(--iop-errorInk); padding-left: 8px; }

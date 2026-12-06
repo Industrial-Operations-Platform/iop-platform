@@ -1,4 +1,4 @@
-import { boundReferenceTexture, componentColor, componentGeometry, thumbnailMatrix } from '../src/features/asset-locator/adapters/three/renderer';
+import { applyEquipmentHeat, heatColor, boundReferenceTexture, componentColor, componentGeometry, thumbnailMatrix } from '../src/features/asset-locator/adapters/three/renderer';
 import { darkIdentity, identity } from '../src/design/identity';
 import { componentKinds, type Component } from '../src/features/asset-locator/domain/models';
 import * as THREE from 'three';
@@ -8,6 +8,22 @@ import { configureRollerGroups, editRollerGroup } from '../src/features/asset-lo
 jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: class {
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
+
+test('analytical colors use the shared heat scale, distinguish missing data and retain selection base colors', () => {
+  for (const palette of [identity, darkIdentity]) {
+    expect(heatColor(0, 10, palette)).toBe(palette.heatmapLow);
+    expect(heatColor(10, 10, palette)).toBe(palette.heatmapHigh);
+    const object = componentGeometry(base, palette, false, false);
+    applyEquipmentHeat(object, 10, 10, palette);
+    const material = (object.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
+    expect(material.userData.selectionBaseColor).toBe(palette.heatmapHigh);
+    expect(object.getObjectByName('analytical-heat-marker')?.userData.componentId).toBe(base.id);
+    const unknown = componentGeometry(base, palette, false, false);
+    applyEquipmentHeat(unknown, undefined, 10, palette);
+    expect(((unknown.children[0] as THREE.Mesh).material as THREE.Material).userData.selectionBaseColor).toBe(palette.muted);
+    expect(unknown.getObjectByName('analytical-heat-marker')).toBeUndefined();
+  }
+});
 
 test('one continuous roller section renders five groups of eight with 35 internal couplings', () => {
   const configured = editRollerGroup(configureRollerGroups({ ...base, kind: 'roller-conveyor', width: .25, depth: .052, height: .05 / 6, rollerDimensions: { diameter: .05 / 6, length: .045 } }, 5, 8), 4, { motorRoller: 8 });

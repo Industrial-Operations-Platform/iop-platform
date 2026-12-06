@@ -1,0 +1,33 @@
+import { spatialEquipment } from '../src/features/analysis/domain/spatial-analysis';
+import { familyReport, familySelection } from './fixtures/equipment-family';
+import { AnalysisWorkspace } from '../src/features/analysis/application/workspace';
+import type { AnalysisGateway } from '../src/features/analysis/application/workspace';
+import { equipmentHeat } from '../src/features/asset-locator/application/equipment-heat';
+import type { EquipmentLocations } from '../src/features/asset-locator/domain/models';
+
+test('spatial measures use complete exact filtered totals, preserve zero equipment and reject truncated/missing snapshots', async () => {
+  const app = new AnalysisWorkspace({ report: async selection => familyReport(selection) } as AnalysisGateway);
+  const report = await app.report(familySelection);
+  const snapshot = spatialEquipment(report)!;
+  expect(snapshot.input.measures).toEqual([
+    { code: '=ZONE-S1', frequency: 16, seconds: 600 }, { code: '=ZONE-M1', frequency: 4, seconds: 1200 },
+    { code: '=ZONE-IDLE', frequency: 0, seconds: 0 },
+  ]);
+  expect(snapshot.chart.selection.filters).toEqual(report.selection.filters);
+  expect(snapshot.chart.durationGroups[0].key).toBe('=ZONE-M1');
+  expect(spatialEquipment({ ...report, equipmentBreakdown: report.equipmentBreakdown!.slice(0, 1) })!.input.measures).toEqual([]);
+  expect(spatialEquipment({ ...report, dates: [] })!.input.measures).toEqual([]);
+  expect(spatialEquipment({ ...report, selection: { ...report.selection, filters: { equipment: ['A'] } } })).toBeUndefined();
+});
+
+test('heat adds explicitly shared identities once per code, separates scene-local ids and keeps one scale across scenes', () => {
+  const placement = (sceneId: string) => ({ sceneId, componentId: 'same-id', sceneName: sceneId, label: 'Sensor', verification: 'provisional' as const });
+  const locations: EquipmentLocations = { scenes: [], referenceDimensions: [], equipment: [
+    { code: 'A', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two')] },
+    { code: 'B', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two')] },
+    { code: 'C', assetId: '', state: 'unmapped', placements: [] },
+  ] };
+  const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }], 'seconds');
+  expect(heat.maximum).toBe(180); expect([...heat.values.values()]).toEqual([180, 180]);
+  expect(equipmentHeat(locations, [], 'frequency').values.size).toBe(0);
+});

@@ -297,6 +297,23 @@ export class LocatorSearchResultDto {
   @ApiProperty({ type: [LocatorPlacementDto] })
   placements!: LocatorPlacementDto[];
 }
+export class LocatorEquipmentRequestDto {
+  @ApiProperty({ minLength: 1, maxLength: 200 }) sector!: string;
+  @ApiProperty({ minLength: 1, maxLength: 200 }) area!: string;
+  @ApiProperty({ type: 'array', minItems: 1, maxItems: 100, uniqueItems: true, items: { type: 'string', minLength: 1, maxLength: 200 } }) codes!: string[];
+}
+export class LocatorEquipmentLinkDto {
+  @ApiProperty() code!: string;
+  @ApiProperty({ enum: ['mapped', 'unmapped', 'ambiguous', 'pending', 'rejected'] })
+  state!: 'mapped' | 'unmapped' | 'ambiguous' | 'pending' | 'rejected';
+  @ApiProperty() assetId!: string;
+  @ApiProperty({ type: [LocatorPlacementDto] }) placements!: LocatorPlacementDto[];
+}
+export class LocatorEquipmentResultDto {
+  @ApiProperty({ type: [LocatorEquipmentLinkDto] }) equipment!: LocatorEquipmentLinkDto[];
+  @ApiProperty({ type: [LocatorSceneDto] }) scenes!: LocatorSceneDto[];
+  @ApiProperty({ type: [LocatorReferenceDimensionsDto] }) referenceDimensions!: LocatorReferenceDimensionsDto[];
+}
 export class LocatorSearchResultsDto {
   @ApiProperty({ type: [LocatorSearchResultDto] })
   results!: LocatorSearchResultDto[];

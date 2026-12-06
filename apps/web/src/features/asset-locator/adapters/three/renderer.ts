@@ -29,6 +29,31 @@ const SCALE = sceneUnits.width;
 export function componentColor(kind: Component['kind'], palette: Identity, attention = false, selected = false): string {
   return selected ? palette.focus : attention ? palette.errorInk : kind === 'photoelectric-sensor' ? palette.chartTeal : kind === 'sensor' || kind === 'scanner' ? palette.primary : palette.chartDuration;
 }
+export function heatColor(value: number, maximum: number, palette: Identity): string {
+  const ratio = maximum > 0 ? Math.max(0, Math.min(1, value / maximum)) : 0;
+  return '#' + new THREE.Color(palette.heatmapLow).lerp(new THREE.Color(palette.heatmapHigh), ratio).getHexString();
+}
+/** Presentation overlay only; never changes saved geometry or physical identity. */
+export function applyEquipmentHeat(object: THREE.Group, value: number | undefined, maximum: number, palette: Identity) {
+  const color = value === undefined ? palette.muted : heatColor(value, maximum, palette);
+  object.traverse(child => {
+    const mesh = child as THREE.Mesh;
+    if (mesh.material) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      if (typeof material.userData.selectionBaseColor === 'string') {
+        material.userData.selectionBaseColor = color;
+        (material as THREE.MeshStandardMaterial).color.set(color);
+      }
+    }
+  });
+  if (value !== undefined && value > 0) {
+    const marker = new THREE.Mesh(new THREE.RingGeometry(.8, 1.4, 32), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .65, depthWrite: false }));
+    marker.name = 'analytical-heat-marker';
+    marker.rotation.x = -Math.PI / 2;
+    marker.userData.componentId = object.userData.componentId;
+    marker.position.y = .3;
+    object.add(marker);
+  }
+}
 /** Rotate in source coordinates before stretching the complete shape into its tile. */
 export function thumbnailMatrix(component: Component, tileWidth: number, tileDepth: number, sourceAspect: number, metric = false): THREE.Matrix4 {
   const sourceDepth = SCALE / Math.max(sceneUnits.minimumAspect, sourceAspect);
@@ -195,6 +220,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   selectedIds?: readonly string[];
   showBase?: boolean;
   problemAssetIds: Set<string>;
+  heat?: { values: ReadonlyMap<string, number>; maximum: number };
   onSelect: (id: string, additive?: boolean) => void;
   onHover?: (target: HoverTarget | null) => void;
   onPlace?: (point: {
@@ -253,8 +279,11 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const tileSurfaces: THREE.Object3D[] = [];
   const objects = input.scene.content.components.map((c, index) => {
     const tile = input.tiles?.[index];
-    if (!tile)
-      return componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
+    if (!tile) {
+      const object = componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
+      if (input.heat) applyEquipmentHeat(object, input.heat.values.get(c.id), input.heat.maximum, input.palette);
+      return object;
+    }
     const group = new THREE.Group();
     group.position.set((c.x - 0.5) * SCALE, 0, (c.y - 0.5) * depth);
     const tileWidth = c.width * SCALE, tileDepth = c.depth * depth;

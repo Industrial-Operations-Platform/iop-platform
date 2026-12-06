@@ -1,5 +1,6 @@
 import { LocatorError, exact, identifier, text, validComponent, validContent, demonstration, componentCatalog, type Scene, type SceneContent, type Revision, type Reference, type Asset, type Problems, type SaveScene, type Component } from '../domain/locator';
 import type { ClassificationEvidenceSource } from './classification-evidence';
+import { equipmentLocationRequest, type EquipmentLink, type EquipmentLocationRequest } from './equipment-location';
 import { isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
@@ -13,6 +14,7 @@ export interface Transaction {
   asset(id: string): Promise<Asset | null>;
   assets(search: string): Promise<Asset[]>;
   problems(assetIds: string[]): Promise<Problems>;
+  equipment?(input: EquipmentLocationRequest): Promise<EquipmentLink[]>;
 }
 export interface Store {
   run<T>(actor: string, permission: 'locator.read' | 'locator.manage', work: (tx: Transaction) => Promise<T>): Promise<T>;
@@ -182,6 +184,24 @@ export class Locator {
         sceneId: scene.id, sceneName: scene.content.name, componentId: c.id, label: c.label, verification: c.verification,
       })));
       return { results: [{ asset, placements }], problems: await tx.problems([assetId]), total: 1, limit: 1 };
+    });
+  }
+  locateEquipment(actor: string, input: EquipmentLocationRequest) {
+    const request = equipmentLocationRequest(input);
+    return this.store.run(actor, 'locator.read', async tx => {
+      if (!tx.equipment) throw new LocatorError('locator_reference_unavailable');
+      const links = await tx.equipment(request), scenes = await tx.scenes();
+      const equipment = links.map(link => ({ ...link, placements: link.state === 'mapped' ? scenes.flatMap(scene =>
+        scene.content.components.filter(component => component.assetId === link.assetId).map(component => ({
+          sceneId: scene.id, sceneName: scene.content.name, componentId: component.id,
+          label: component.label, verification: component.verification,
+        }))) : [] }));
+      const sceneIds = new Set(equipment.flatMap(item => item.placements.map(placement => placement.sceneId)));
+      const selectedScenes = scenes.filter(scene => sceneIds.has(scene.id));
+      const referenceIds = new Set(selectedScenes.map(scene => scene.content.referenceId));
+      const referenceDimensions = (await this.references.list()).filter(reference => referenceIds.has(reference.id))
+        .map(({ id, width, height }) => ({ id, width, height }));
+      return { equipment, scenes: selectedScenes, referenceDimensions };
     });
   }
   async classification(actor: string, input: { assetId: string }) {
