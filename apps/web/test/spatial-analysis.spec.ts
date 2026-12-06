@@ -23,11 +23,12 @@ test('spatial measures use complete exact filtered totals, preserve zero equipme
 test('heat adds explicitly shared identities once per code, separates scene-local ids and keeps one scale across scenes', () => {
   const placement = (sceneId: string) => ({ sceneId, componentId: 'same-id', sceneName: sceneId, label: 'Sensor', verification: 'provisional' as const });
   const locations: EquipmentLocations = { scenes: [], referenceDimensions: [], equipment: [
-    { code: 'A', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two')] },
+    { code: 'A', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two'), placement('one')] },
     { code: 'B', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two')] },
     { code: 'C', assetId: '', state: 'unmapped', placements: [] },
   ] };
-  const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }], 'seconds');
-  expect(heat.maximum).toBe(180); expect([...heat.values.values()]).toEqual([180, 180]);
-  expect(equipmentHeat(locations, [], 'frequency').values.size).toBe(0);
+  const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }]);
+  expect(heat.maximum).toEqual({ frequency: 10, seconds: 180 });
+  expect([...heat.values.values()]).toEqual(Array(2).fill({ frequency: 10, seconds: 180, codes: ['A', 'B'] }));
+  expect(equipmentHeat(locations, []).values.size).toBe(0);
 });

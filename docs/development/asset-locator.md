@@ -462,7 +462,9 @@ codes in one exact Halle/Bereich and choose **Open analysis**. The default
 **Data only** view shows metrics, per-equipment frequency/alarm-time charts and
 supporting statistics without loading Locator. Selecting equipment in a chart or
 the contribution table opens **Equipment action**: choose **Analyze this equipment**
-or **Locate in 3D model**. Cancel keeps the current selection unchanged. Individual
+or **Locate in 3D model**. In Data only, Cancel preserves that view without loading
+the model. In the combined view, chart selection immediately highlights its explicit
+placement while retaining the action choices. Individual
 analysis offers **Back to general analysis**, restoring the original equipment set,
 filters, months, view mode and inspected family day/month within this workspace.
 Location keeps those general filters and opens/focuses the optional model.
@@ -482,11 +484,17 @@ After choosing location, the model focuses the equipment's one registered
 placement. Location-details rows and model components remain direct selections.
 Multiple placements require an explicit choice. Model selection shows matching
 equipment measures; orbit/pan/zoom and component browsing remain available.
-The selected component uses the existing gold focus accent. The blue heat scale
-switches between frequency and accumulated alarm minutes and uses one maximum
-across the selected equipment's available scenes. Multiple exact source codes
-linked to one component contribute additively. Gray means no selected analytical
-data; zero values require an eligible imported reporting date. Missing imports,
+The selected component uses the gold focus accent and an outline. By default,
+orange frequency and violet accumulated-alarm-time bars and ring segments appear
+above each mapped component. Each measure uses its own labelled maximum across
+all selected equipment's available scenes. **Heat measure** can show both or one
+measure. Body materials retain their component colors. Multiple exact source codes
+linked to one component contribute additively, once per code. A baseline ring with
+no colored bars means known zero activity; no marker means unavailable analytical
+data. Hover over a component or its markers for exact source codes and both values.
+The main Asset Locator also shows the registered asset code and component label
+on hover, falling back to the component label when unlinked. Zero values require
+an eligible imported reporting date. Missing imports,
 identity links and placements are never evidence of zero activity or good health.
 Accumulated alarm time may overlap and is not plant downtime.
 

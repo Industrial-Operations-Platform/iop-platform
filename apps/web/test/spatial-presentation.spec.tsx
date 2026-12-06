@@ -27,10 +27,10 @@ test('data is the default, keeps equipment charts and never mounts the optional 
   fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency' }));
   expect(onEquipment).toHaveBeenCalledWith('=ZONE-S1'); expect(locate).not.toHaveBeenCalled();
 });
-test('combined charts request a choice; an explicit location request focuses the model and preserves it across modes', async () => {
+test('combined chart selection immediately focuses the model and retains action choices and camera across modes', async () => {
   const { onEquipment, content } = await fixture(); const view = render(content('combined'));
   fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency' }));
-  expect(screen.getByLabelText('Focused equipment')).toBeEmptyDOMElement();
+  expect(screen.getByLabelText('Focused equipment')).toHaveTextContent('=ZONE-S1');
   expect(onEquipment).toHaveBeenCalledWith('=ZONE-S1');
   const request = { code: '=ZONE-S1', visit: 1 };
   view.rerender(content('combined', true, request));

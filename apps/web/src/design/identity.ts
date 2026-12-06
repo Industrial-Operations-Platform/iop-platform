@@ -39,6 +39,8 @@ export const identity = {
   chartCategoricalLightness: "42%",
   heatmapLow: "#e8f4ff",
   heatmapHigh: "#0875cc",
+  locatorFrequency: "#c45a18",
+  locatorDuration: "#934bb0",
   font: "Inter, system-ui, sans-serif",
   bodySize: "14px",
   pageTitleSize: "28px",
@@ -125,6 +127,8 @@ export const darkIdentity: Identity = {
   chartCategoricalLightness: "65%",
   heatmapLow: "#213e58",
   heatmapHigh: "#58b5ff",
+  locatorFrequency: "#ffad7d",
+  locatorDuration: "#d49ee5",
 };
 
 export function appearanceIdentity(appearance: Appearance): Identity {

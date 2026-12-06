@@ -24,6 +24,7 @@ instead of adding disconnected literal colors to components or chart options.
 | Frequency / duration charts | `#138df4` / `#164f84` |
 | Comparison sequence | `#138df4`, `#2424a5`, `#f3773d`, `#147e8a`, `#a755ad` |
 | Heatmap low / high | `#e8f4ff` / `#0875cc` |
+| Locator frequency / alarm-time markers | `locatorFrequency`: `#c45a18` (light), `#ffad7d` (dark); `locatorDuration`: `#934bb0` (light), `#d49ee5` (dark) |
 | Better comparison ink / surface / border | `#18734a` / `#eef8f2` / `#b9dec8` |
 | Worse comparison | Existing error ink / surface / border tokens |
 | Warning metadata ink / surface | `#805500` / `#fff5d6` |
@@ -35,6 +36,13 @@ navy figures, muted labels, restrained blue actions, flat backgrounds and no gra
 the subtle shared shadow introduced in IOP-192. Report cards use 8px corners; metric cards use 7px corners, 19px
 padding, 29px figures at weight 650 and 14px gaps. Existing narrow-screen reductions
 remain in the shared [component stylesheet](../../apps/web/src/design/components/components.css).
+
+Under the owner's [IOP-260](../planning/items/IOP-260-sensor-metric-highlights.md)
+request, Locator analytical markers use orange frequency and violet accumulated
+alarm time, distinct from blue/teal component materials. Paired 3D bars and ring
+segments use independent labelled scales; component selection uses the shared
+gold focus color and an outline while preserving metric colors. Hover labels
+show exact component/source identifiers and available values in both appearances.
 
 ## Selectable appearance and balanced layout — IOP-202
 
