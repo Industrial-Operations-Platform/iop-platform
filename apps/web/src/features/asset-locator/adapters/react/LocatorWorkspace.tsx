@@ -1,7 +1,8 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionIcon, Actions, AddButton, Alert, Badge, Button, CompactSelect, DeleteButton, Disclosure, Field, FieldRow, IconButton, Input, Panel, RefreshButton, SectionHeading, Select, Textarea, ViewNavigation } from '../../../../design/components';
-import type { LocatorApplication } from '../../application/locator';
+import type { LocatorApplication, RegisterAsset } from '../../application/locator';
+import { templateDefinition } from '../../domain/component-catalog';
 import { componentKinds, duplicateComponent, emptyContent, type Component, type ComponentKind, type Context, type Detail, type Scene, type Content, type SearchResults, type History, type Asset, type Save, type Reference } from '../../domain/models';
 import { filterComponents, positionSelection, selectComponent, visibleSelection, type PositionChange } from '../../application/component-editing';
 import { referenceUrl } from '../http/gateway';
@@ -29,7 +30,7 @@ import { EditorToolSection } from './EditorToolSection';
 import { setToolOpen, toolFocus, toolIds, toolLabels, type ToolId } from './tool-state';
 import './locator.css';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Asset Locator is unavailable.';
-export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, homeVisit = 0 }: {
+export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, registerAsset, homeVisit = 0 }: {
   application: LocatorApplication;
   profile?: string;
   onAsset?: (id: string) => void;
@@ -38,6 +39,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   initialAssetId?: string;
   readOnly?: boolean;
   onCreateAsset?: () => void;
+  registerAsset?: RegisterAsset;
   homeVisit?: number;
 }) {
   const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [baseDraft, setDraft] = useState<Content>(), [selectedIds, setSelectedIds] = useState<string[]>([]), [dirty, setDirty] = useState(false);
@@ -318,6 +320,10 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const measurements = metricScale(draft?.widthMeters, sceneAspect);
   const linkedAssets = useMemo(() => [...new Map([...resolvedAssets, ...(detail?.assets ?? [])].map(a => [a.id, a])).values()], [resolvedAssets, detail?.assets]);
   const assetLinkControl = component && <AssetLinkPicker key={component.id} application={application} value={component.assetId}
+    registration={canEdit && registerAsset ? {
+      newKey: () => application.newId(),
+      register: (code, key) => registerAsset({ key, code, type: templateDefinition(component.kind).label, locationId: draft?.locationId ?? '' }),
+    } : undefined}
     asset={linkedAssets.find(asset => asset.id === component.assetId)} change={asset => {
       const retained = new Set(draft?.components.filter(item => item.id !== component.id).map(item => item.assetId));
       setResolvedAssets(previous => [...previous.filter(item => item.id !== asset?.id && retained.has(item.id)), ...(asset ? [asset] : [])]);

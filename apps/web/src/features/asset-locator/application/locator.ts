@@ -1,4 +1,4 @@
-import type { Context, Detail, Save, Scene, SearchResults, History, Component, ComponentKind, ModelPreview, ModelResult, Classification, Reference } from '../domain/models';
+import type { Asset, Context, Detail, Save, Scene, SearchResults, History, Component, ComponentKind, ModelPreview, ModelResult, Classification, Reference } from '../domain/models';
 import { isRollerKind } from '../domain/models';
 import { withTemplateDimensions } from './template-dimensions';
 import type { MetricScale } from '../domain/measurements';
@@ -6,6 +6,8 @@ import type { TemplateDefaults } from '../domain/models';
 import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
 import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '../domain/models';
 import { defaultBeltLayout } from '../domain/multi-belt';
+/** Assets owns registration; the host supplies its authorized application adapter. */
+export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string }) => Promise<Asset>;
 export interface Gateway {
   componentTypes?(): Promise<{ types: ComponentType[] }>;
   saveComponentType?(input: SaveComponentType): Promise<ComponentType>;

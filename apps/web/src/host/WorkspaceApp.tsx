@@ -674,6 +674,10 @@ export function WorkspaceApp({
         <LocatorWorkspace key={`${context.user?.id}:${effectiveProfile}`} application={locator} profile={effectiveProfile}
           initialAssetId={locatorAsset} homeVisit={locatorVisit} readOnly={!canManageAssets}
           onAsset={canManageAssets ? openAsset : undefined} onCreateAsset={canManageAssets && assets ? () => openAsset("") : undefined}
+          registerAsset={canManageAssets && assets ? async input => {
+            const saved = await assets.register(input);
+            return { id: saved.id, ...saved.content };
+          } : undefined}
           onProblem={(kind,id) => kind === "maintenance" ? openMaintenance(id) : openInformation(id)}/>
       ) : page === "integrations" && connections && canConfigure ? (
         <ConnectionsWorkspace application={connections} canManage={canConfigure} timeZone={context.scope?.siteTimeZone ?? "UTC"}/>

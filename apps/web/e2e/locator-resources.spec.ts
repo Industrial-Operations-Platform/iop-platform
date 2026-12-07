@@ -4,6 +4,7 @@ import { writeFile } from 'node:fs/promises';
 import { installDesktopConsistencyFixture } from "./desktop-consistency-fixture";
 import { componentKinds, type Asset, type Reference, type Save, type Scene, type TemplateDefaults } from "../src/features/asset-locator/domain/models";
 import type { ComponentType } from '../src/features/asset-locator/domain/models';
+import type { SaveInput as RegisterAssetInput } from '../src/features/assets/domain/models';
 import { hoverTopView } from './locator-pointer';
 
 // Verify the native scrollbar requested for the editor, including in screenshots.
@@ -330,6 +331,72 @@ for (const scenario of [
     expect(fixture.saves[1].content.components[0].assetId).toBe('');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
+  test(`Locator confirms missing asset registration and persists the exact link on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const requests: RegisterAssetInput[] = [], errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    fixture.registeredAssets.push({ id: 'retained-sensor', code: 'OLD', name: 'OLD', locationId: 'assembly', status: 'unverified' });
+    fixture.scenes[0].content.components[0].assetId = 'retained-sensor';
+    const untouched = structuredClone(fixture.scenes[0].content.components.slice(1));
+    await page.route('**/api/v1/assets/save', async route => {
+      const input: RegisterAssetInput = route.request().postDataJSON(); requests.push(input);
+      const saved = { id: 'new-sensor', revision: 1, authorId: 'admin', authorName: 'Administrator', createdAt: '2026-12-07T10:00:00Z', updatedAt: '2026-12-07T10:00:00Z', content: input.content };
+      if (requests.length === 1) {
+        fixture.registeredAssets.push({ id: saved.id, ...saved.content });
+        // Simulate a committed save whose first response cannot be confirmed.
+        return route.fulfill({ status: 503, json: { code: 'unavailable' } });
+      }
+      return route.fulfill({ json: saved });
+    });
+    const main = page.getByRole('main'), de = scenario.language === 'de';
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    const input = main.getByRole('combobox', { name: de ? 'Verknüpfung mit registrierter Anlage' : 'Registered asset link', exact: true });
+    await input.fill('=SENSOR-NEW');
+    const register = button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen');
+    await expect(register).toBeVisible();
+    await register.click();
+    const dialog = page.getByRole('dialog', { name: de ? 'Fehlendes Betriebsmittel registrieren?' : 'Register missing asset?' });
+    await expect(dialog).toContainText('=SENSOR-NEW');
+    await dialog.getByRole('button', { name: de ? 'Abbrechen' : 'Cancel', exact: true }).click();
+    expect(requests).toHaveLength(0);
+    await expect(main.locator('.locator-asset-current')).toContainText('OLD');
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await register.click();
+    await expect(dialog).toBeVisible();
+    await page.screenshot({ path: info.outputPath('locator-registration-confirmation.png'), fullPage: true });
+    const confirm = dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true });
+    await confirm.click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(main.locator('.locator-asset-current')).toContainText('OLD');
+    await confirm.click();
+    await expect(dialog).toHaveCount(0);
+    expect(requests).toHaveLength(2); expect(requests[0]).toEqual(requests[1]);
+    expect(requests[0]).toMatchObject({ id: '', expectedRevision: 0, content: { code: '=SENSOR-NEW', name: '=SENSOR-NEW', type: 'sensor', locationId: 'assembly', status: 'unverified', aliases: [] } });
+    expect(requests[0].key).toBeTruthy();
+    expect(fixture.saves).toHaveLength(0);
+    await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Link the confirmed new sensor');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components[0]).toMatchObject({ assetId: 'new-sensor', verification: 'provisional' });
+    expect(fixture.saves[0].content.components.slice(1)).toEqual(untouched);
+    await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-registration-saved.png') });
+    await page.reload();
+    await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
   });
 
   test(`Locator creates five eight-roller groups within one component on ${scenario.name}`, async ({ page }, info) => {

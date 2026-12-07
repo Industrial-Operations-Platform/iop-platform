@@ -53,6 +53,7 @@ See the [workflow](workflow.md).
 | [IOP-252 — Physical template defaults and preliminary roller alignment](items/IOP-252-locator-physical-defaults.md) | In progress; physical defaults/editor/group layouts published, preliminary revision saved, exact profile awaits compatible running build |
 | [IOP-253 — Searchable registered asset suggestions](items/IOP-253-locator-asset-suggestions.md) | Completed; integrated locally into develop, remote publication pending |
 | [IOP-254 — Editable reference images and persistent editor actions](items/IOP-254-locator-reference-tools.md) | Completed; integrated locally into develop, remote publication pending |
+| [IOP-263 — Confirm registration of missing Locator assets](items/IOP-263-locator-asset-registration.md) | Completed; validated locally, publication approval pending |
 
 ## Owner-authorized independent completion — 2026-10-14
 
