@@ -97,7 +97,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await hoverTopView(page, canvas, [-20, 3.4, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
-    await hoverTopView(page, canvas, [-18.7, 7, 0]);
+    await hoverTopView(page, canvas, [-21.3, 4.75, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-metric-hover.png') });
     await hoverTopView(page, canvas, [20, 3.4, 0]);
@@ -212,12 +212,12 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
     await model.getByRole('button', { name: t('Top view'), exact: true }).click();
-    await hoverTopView(page, model.locator('.locator-canvas canvas'), [-.9, 5.3, 0]);
+    await hoverTopView(page, model.locator('.locator-canvas canvas'), [-3.5, 2.9, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
     await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
     await model.locator('.locator-scene-canvas').scrollIntoViewIfNeeded();
-    await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('transparent-crowns-clustered.png') });
+    await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-progress-rings-clustered.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]); expect(writes).toEqual([]);
   });

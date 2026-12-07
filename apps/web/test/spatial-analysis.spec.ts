@@ -29,21 +29,19 @@ test('heat adds explicitly shared identities once per code, separates scene-loca
   ] };
   const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }]);
   expect(heat.maximum).toEqual({ frequency: 10, seconds: 180 });
-  expect(heat.minimumPositive).toEqual({ frequency: 10, seconds: 180 });
   expect([...heat.values.values()]).toEqual(Array(2).fill({ frequency: 10, seconds: 180, codes: ['A', 'B'] }));
   expect(equipmentHeat(locations, []).values.size).toBe(0);
 });
 
-test('per-measure positive minima span all explicit scenes and exclude zero and unavailable measures', () => {
+test('per-measure maxima span all explicit scenes without converting zero or unavailable data into activity', () => {
   const locations: EquipmentLocations = { scenes: [], referenceDimensions: [], equipment: ['A', 'B', 'Z', 'missing'].map((code, index) => ({
     code, assetId: code, state: 'mapped' as const, placements: [{ sceneId: index % 2 ? 'second' : 'first', componentId: code,
       sceneName: 'Synthetic scene', label: code, verification: 'provisional' as const }],
   })) };
   const heat = equipmentHeat(locations, [{ code: 'A', frequency: 2, seconds: 600 }, { code: 'B', frequency: 1e6, seconds: 60 }, { code: 'Z', frequency: 0, seconds: 0 }]);
-  expect(heat.minimumPositive).toEqual({ frequency: 2, seconds: 60 });
   expect(heat.maximum).toEqual({ frequency: 1e6, seconds: 600 });
   const zero = equipmentHeat(locations, [{ code: 'Z', frequency: 0, seconds: 0 }]);
-  expect(zero.minimumPositive).toEqual({ frequency: 0, seconds: 0 });
+  expect(zero.maximum).toEqual({ frequency: 0, seconds: 0 });
   expect(zero.values.size).toBe(1);
-  expect(equipmentHeat(locations, []).minimumPositive).toEqual({ frequency: 0, seconds: 0 });
+  expect(equipmentHeat(locations, []).maximum).toEqual({ frequency: 0, seconds: 0 });
 });

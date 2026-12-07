@@ -2,29 +2,15 @@ import * as THREE from 'three';
 import type { Identity } from '../../../../design/identity';
 import type { ComponentActivity, EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 
-/** Nominal visual heights, independent of physical dimensions and measure units. */
-export function metricCrownHeight(value: number, minimumPositive: number, maximum: number): number {
+/** Progress is proportional to the exact value and independent of display units. */
+export function metricRingProgress(value: number, maximum: number): number {
   if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(maximum) || maximum <= 0) return 0;
-  const low = .55, high = 2.4;
-  const minimum = minimumPositive > 0 && Number.isFinite(minimumPositive) ? Math.min(minimumPositive, maximum) : maximum;
-  const span = Math.log(maximum) - Math.log(minimum);
-  if (span <= Number.EPSILON) return (low + high) / 2;
-  const ratio = (Math.log(Math.max(minimum, Math.min(maximum, value))) - Math.log(minimum)) / span;
-  return low + (high - low) * Math.max(0, Math.min(1, ratio));
+  return Math.min(1, value / maximum);
 }
 
-function crownGeometry(inner: number, outer: number, height: number): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape();
-  shape.absarc(0, 0, outer, 0, Math.PI * 2, false);
-  const hole = new THREE.Path();
-  hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
-  shape.holes.push(hole);
-  return new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, steps: 1, curveSegments: 40 }).rotateX(-Math.PI / 2);
-}
-
-/** Independent translucent crowns share an anchor and one selected-set range per measure. */
+/** Flat concentric arcs share an anchor and one selected-set maximum per measure. */
 export function addEquipmentMetrics(object: THREE.Group, activity: ComponentActivity | undefined,
-  scale: Pick<EquipmentHeat, 'minimumPositive' | 'maximum'>, metric: HeatMeasure, palette: Identity): void {
+  maximum: EquipmentHeat['maximum'], metric: HeatMeasure, palette: Identity): void {
   if (!activity) return;
   const bounds = new THREE.Box3().setFromObject(object);
   const anchor = new THREE.Group();
@@ -38,17 +24,16 @@ export function addEquipmentMetrics(object: THREE.Group, activity: ComponentActi
       new THREE.MeshBasicMaterial({ color: palette.line, side: THREE.DoubleSide, transparent: true, opacity: .35, depthWrite: false }));
     baseline.rotation.x = -Math.PI / 2;
     baseline.name = `analytical-${key}-baseline`;
-    baseline.material.userData.selectionBaseColor = palette.line;
     anchor.add(baseline);
     const color = key === 'frequency' ? palette.locatorFrequency : palette.locatorDuration;
-    const height = metricCrownHeight(activity[key], scale.minimumPositive[key], scale.maximum[key]);
-    if (!height) continue;
-    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .42, depthWrite: false });
-    const crown = new THREE.Mesh(crownGeometry(inner, outer, height), material);
-    crown.name = `analytical-${key}-crown`;
-    // Keep the translucent cap just above its neutral zero track.
-    crown.position.y = .02;
-    anchor.add(crown);
+    const progress = metricRingProgress(activity[key], maximum[key]);
+    if (!progress) continue;
+    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .9, depthWrite: false });
+    const arc = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 64, 1, Math.PI / 2, Math.PI * 2 * progress), material);
+    arc.name = `analytical-${key}-progress`;
+    arc.rotation.x = -Math.PI / 2;
+    arc.position.y = .02;
+    anchor.add(arc);
   }
   anchor.traverse(child => { child.userData.componentId = object.userData.componentId; });
   object.add(anchor);

@@ -1,6 +1,6 @@
 export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
   'Frequency and alarm time': 'Häufigkeit und Alarmzeit',
-  'Transparent crowns use bounded relative heights on a logarithmic scale. Ranges show the smallest and largest positive values for each measure. Flat rings: zero. No marker: no selected data. Gold outline: selected component.': 'Transparente Kronen verwenden begrenzte relative Höhen auf einer logarithmischen Skala. Die Bereiche zeigen je Kennzahl den kleinsten und größten positiven Wert. Flache Ringe: null. Keine Markierung: keine ausgewählten Daten. Goldene Kontur: ausgewählte Komponente.',
+  'Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.': 'Äußerer Ring: Häufigkeit. Innerer Ring: Alarmzeit. Jeder Bogen zeigt den Wert im Verhältnis zum ausgewählten Maximum. Leere Ringe: null. Keine Markierung: keine ausgewählten Daten. Goldene Kontur: ausgewählte Komponente.',
   'Selected component': 'Ausgewählte Komponente',
   'No selected analytical data': 'Keine ausgewählten Analysedaten',
   'Frequency: {0} · Alarm minutes: {1}': 'Häufigkeit: {0} · Alarmminuten: {1}',
