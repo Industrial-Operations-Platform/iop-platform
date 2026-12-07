@@ -18,7 +18,7 @@ See the [workflow](workflow.md).
 | [IOP-261 — Transparent metric crowns with bounded relative heights](items/IOP-261-transparent-metric-crowns.md) | Completed; published through develop, full CI and automatic Railway delivery verified |
 | [IOP-262 — Flat dual progress rings for analytical sensors](items/IOP-262-dual-progress-rings.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
 | [IOP-264 — 3D views in progressive Error analysis](items/IOP-264-error-analysis-3d.md) | Completed; published through develop; remote runtime validation in progress at publication closure |
-| [IOP-265 — Selectable spatial activity surfaces and dual rings](items/IOP-265-spatial-activity-surfaces.md) | Completed locally; owner-approved publication is in progress |
+| [IOP-265 — Selectable spatial activity surfaces and dual rings](items/IOP-265-spatial-activity-surfaces.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
 
 ## Owner-requested same-date import replacement
 
