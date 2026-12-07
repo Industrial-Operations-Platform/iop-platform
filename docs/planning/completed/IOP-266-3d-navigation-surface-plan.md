@@ -45,9 +45,10 @@ IDs/statuses, whitespace and changed-file secret hygiene before committing.
 ## Closure
 
 All acceptance criteria are complete locally. The item/backlog are synchronized
-and this plan is archived. Publication needs explicit authorization for this new
-story. Retain the owner's no-wait preference for GitHub Actions if publication is
-subsequently authorized. No remote validation or delivery success is claimed.
+and this plan is archived. The owner subsequently approved merging the story into
+develop and publishing both refs to origin without waiting for GitHub Actions;
+see the [publication plan](../active/IOP-266-publication-plan.md). No remote
+validation or delivery success is claimed.
 
 ## Verified evidence
 

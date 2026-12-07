@@ -1,6 +1,6 @@
 # IOP-266 — Continuous analytical surface and focused 3D navigation
 
-Status: Completed locally; publication approval pending. Requested by the owner
+Status: Completed locally; owner-approved publication is in progress. Requested by the owner
 on 2026-12-07 with screenshots of
 the clipped heat surface and undifferentiated camera button row.
 
@@ -31,3 +31,4 @@ installed/private data changes. Surface background is illustrative, not measured
 activity or plant downtime.
 
 [Execution and validation](../completed/IOP-266-3d-navigation-surface-plan.md).
+[Publication plan](../active/IOP-266-publication-plan.md).
