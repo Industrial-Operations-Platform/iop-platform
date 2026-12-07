@@ -10,7 +10,7 @@ import { EquipmentFamilyAnalysis } from "./EquipmentFamilyAnalysis";
 import { selectedEquipmentFamily } from "../../domain/equipment-family";
 import { FocusedErrorAnalysis } from "./FocusedErrorAnalysis";
 import { EquipmentSearch } from "./EquipmentSearch";
-import type { EquipmentAnalysisMode, EquipmentLocationRenderer, EquipmentLocateRequest } from './SpatialEquipmentAnalysis';
+import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLocationRenderer, type EquipmentLocateRequest } from './SpatialEquipmentAnalysis';
 import { inspectFamilyEquipment, type EquipmentInspection } from '../../application/equipment-inspection';
 import type { FamilyFocus } from '../../domain/equipment-family';
 import { selectedEquipment } from "../../domain/single-equipment";
@@ -191,9 +191,10 @@ export function ReportWorkspace({
   const singleEquipment = template === 5 && report !== null &&
     selectedEquipment(report.selection) !== undefined;
   const equipmentFamily = template === 5 && report !== null && !!selectedEquipmentFamily(report.selection);
-  const focusedErrors = template === 4 && report !== null && hasFewErrors(report);
-  const canShowModel = template === 5 && !!renderLocation && !!selection && equipmentChoicesFromSelection(selection).length > 0;
+  const canShowModel = (template === 4 || template === 5) && !!renderLocation && !!selection && equipmentChoicesFromSelection(selection).length > 0;
   const equipmentMode = canShowModel ? analysisMode : 'data';
+  const groupedAnalysis = report && !singleEquipment && !equipmentFamily &&
+    <GroupedReportAnalysis template={template} report={report} onSelect={select} />;
   return (
     <>
       <PageHeading
@@ -345,90 +346,11 @@ export function ReportWorkspace({
                   mode={equipmentMode} renderLocation={renderLocation}
                   initialFocus={familyFocus} locateRequest={locateRequest}
                   onEquipment={(code, period, focus) => setEquipmentAction({ ...inspectFamilyEquipment(report.selection, period, code), focus, mode: equipmentMode })} />}
-                {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}
-                {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors && (
-                  <p className="analysis-footnote">
-                    {t(
-                      "All eligible matching historical rows contribute to totals. Rankings show up to 100 of ",
-                    )}
-                    {number(report.groupCount)}{" "}
-                    {t(
-                      "groups; charts show the top 10 unless stated. Duration is accumulated alarm time, not plant downtime. ",
-                    )}
-                  </p>
-                )}
-                {template !== 0 && !singleEquipment && !equipmentFamily && !focusedErrors &&
-                  (report.totals.records === 0 ? (
-                    <Panel variant="empty">
-                      <h2>{t("No matching records")}</h2>
-                      <p>{t("Adjust the dates or dimension filters.")}</p>
-                    </Panel>
-                  ) : (
-                    <div className="analysis-charts">
-                      {template === 5 ? (
-                        <>
-                          <Plot
-                            kind="trend"
-                            title={t("Frequency and duration over time")}
-                            report={report}
-                            onSelect={select}
-                          />
-                          <Plot
-                            kind="heatmap"
-                            title={t("Group behavior by reporting period")}
-                            report={report}
-                            onSelect={select}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          <Plot
-                            kind={template === 4 ? "messages" : "monthly"}
-                            title={t("Comparison between months")}
-                            report={report}
-                            onSelect={select}
-                          />
-                          <Plot
-                            kind="scatter"
-                            title={t(
-                              "Duration versus frequency · up to 100 groups",
-                            )}
-                            report={report}
-                            onSelect={select}
-                          />
-                          <Plot
-                            kind="frequency"
-                            title={t("Top 10 by frequency · Pareto")}
-                            report={report}
-                            onSelect={select}
-                          />
-                          <Plot
-                            kind="duration"
-                            title={t("Top 10 by duration · Pareto")}
-                            report={report}
-                            onSelect={select}
-                          />
-                          {(template === 2 || template === 3) && (
-                            <>
-                              <Plot
-                                kind="trend"
-                                title={t("Frequency and duration over time")}
-                                report={report}
-                                onSelect={select}
-                              />
-                              <Plot
-                                kind="heatmap"
-                                title={t("Group behavior by reporting period")}
-                                report={report}
-                                onSelect={select}
-                              />
-                            </>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  ))}
-                {!singleEquipment && !equipmentFamily && <DataTables report={report} onSelect={select} />}
+                {template === 4 && canShowModel ? (
+                  <SpatialEquipmentAnalysis report={report} mode={equipmentMode} renderLocation={renderLocation}>
+                    {groupedAnalysis}
+                  </SpatialEquipmentAnalysis>
+                ) : groupedAnalysis}
                 <p className="analysis-footnote">
                   {t(
                     "Reporting dates come from file names; reporting windows are unknown. Missing dates are not zero activity. Monthly comparisons use only imported dates. ",
@@ -449,6 +371,101 @@ export function ReportWorkspace({
           />
         </>
       )}
+    </>
+  );
+}
+function GroupedReportAnalysis({ template, report, onSelect: select }: {
+  template: number;
+  report: Report;
+  onSelect: (key: string) => void;
+}) {
+  const focusedErrors = template === 4 && hasFewErrors(report);
+  return (
+    <>
+      {focusedErrors && <FocusedErrorAnalysis report={report} onSelect={select} />}
+      {template !== 0 && !focusedErrors && (
+        <p className="analysis-footnote">
+          {t(
+            "All eligible matching historical rows contribute to totals. Rankings show up to 100 of ",
+          )}
+          {number(report.groupCount)}{" "}
+          {t(
+            "groups; charts show the top 10 unless stated. Duration is accumulated alarm time, not plant downtime. ",
+          )}
+        </p>
+      )}
+      {template !== 0 && !focusedErrors &&
+        (report.totals.records === 0 ? (
+          <Panel variant="empty">
+            <h2>{t("No matching records")}</h2>
+            <p>{t("Adjust the dates or dimension filters.")}</p>
+          </Panel>
+        ) : (
+          <div className="analysis-charts">
+            {template === 5 ? (
+              <>
+                <Plot
+                  kind="trend"
+                  title={t("Frequency and duration over time")}
+                  report={report}
+                  onSelect={select}
+                />
+                <Plot
+                  kind="heatmap"
+                  title={t("Group behavior by reporting period")}
+                  report={report}
+                  onSelect={select}
+                />
+              </>
+            ) : (
+              <>
+                <Plot
+                  kind={template === 4 ? "messages" : "monthly"}
+                  title={t("Comparison between months")}
+                  report={report}
+                  onSelect={select}
+                />
+                <Plot
+                  kind="scatter"
+                  title={t(
+                    "Duration versus frequency · up to 100 groups",
+                  )}
+                  report={report}
+                  onSelect={select}
+                />
+                <Plot
+                  kind="frequency"
+                  title={t("Top 10 by frequency · Pareto")}
+                  report={report}
+                  onSelect={select}
+                />
+                <Plot
+                  kind="duration"
+                  title={t("Top 10 by duration · Pareto")}
+                  report={report}
+                  onSelect={select}
+                />
+                {(template === 2 || template === 3) && (
+                  <>
+                    <Plot
+                      kind="trend"
+                      title={t("Frequency and duration over time")}
+                      report={report}
+                      onSelect={select}
+                    />
+                    <Plot
+                      kind="heatmap"
+                      title={t("Group behavior by reporting period")}
+                      report={report}
+                      onSelect={select}
+                    />
+                  </>
+                )}
+              </>
+            )}
+          </div>
+        ))}
+      <DataTables report={report} onSelect={select} />
     </>
   );
 }
