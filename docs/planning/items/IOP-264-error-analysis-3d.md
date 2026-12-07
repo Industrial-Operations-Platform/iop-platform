@@ -1,6 +1,7 @@
 # IOP-264 — 3D views in progressive Error analysis
 
-Status: Completed; owner-approved publication is in progress.
+Status: Completed; story and develop published to origin on 2026-12-07.
+Remote runtime validation remains in progress at publication closure.
 Requested by the owner on 2026-12-07.
 
 ## Scope and acceptance
@@ -24,4 +25,4 @@ Analysis owns report presentation; the host injects Locator through the existing
 renderer contract. No new boundary, API, schema, permission or private-data changes.
 
 [Execution and validation](../completed/IOP-264-error-analysis-3d-plan.md).
-[Owner-approved publication](../active/IOP-264-publication-plan.md).
+[Publication evidence](../completed/IOP-264-publication-plan.md).

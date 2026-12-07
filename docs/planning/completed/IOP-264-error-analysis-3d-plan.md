@@ -58,4 +58,4 @@ Review confirms only Analysis React composition changed: the shared model wrappe
 contains focused/ranked content and tables, while the existing renderer and its
 scoped read permissions remain intact. Preserve the unrelated IOP-262 working-tree
 change. The owner approved integration/publication on 2026-12-07; follow the
-[publication plan](../active/IOP-264-publication-plan.md).
+[publication evidence](IOP-264-publication-plan.md).
