@@ -13,6 +13,7 @@ import type {
   AssetContent,
   Alias,
 } from "../domain/models";
+import { emptyAsset } from "../domain/models";
 export interface Gateway {
   context(): Promise<Context>;
   query(selection: Selection): Promise<Page>;
@@ -94,6 +95,16 @@ export class AssetsApplication {
   }
   save(input: SaveInput) {
     return this.gateway.save(input);
+  }
+  register(input: { key: string; code: string; type: string; locationId: string }) {
+    const code = input.code.trim();
+    return this.gateway.save({
+      key: input.key,
+      id: "",
+      expectedRevision: 0,
+      note: "",
+      content: { ...emptyAsset(), code, name: code, type: input.type, locationId: input.locationId },
+    });
   }
   detail(id: string) {
     return this.gateway.detail(id);

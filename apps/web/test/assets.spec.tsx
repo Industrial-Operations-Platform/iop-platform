@@ -84,6 +84,15 @@ function fixture(overrides: Partial<Gateway> = {}) {
     application: new AssetsApplication(gateway, () => "stable-key"),
   };
 }
+test('manual registration retains its retry key and creates an unverified identity without inferred source aliases', async () => {
+  const { gateway, application } = fixture();
+  const input = { key: 'confirmed-request', code: '  =SENSOR-NEW  ', type: 'Photoelectric sensor', locationId: 'hall' };
+  const saved = await application.register(input);
+  await application.register(input);
+  expect(saved.content).toMatchObject({ code: '=SENSOR-NEW', name: '=SENSOR-NEW', status: 'unverified', aliases: [], validationNote: '', locationId: 'hall' });
+  expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ key: input.key, id: '', expectedRevision: 0 }));
+  expect((gateway.save as jest.Mock).mock.calls[0]).toEqual((gateway.save as jest.Mock).mock.calls[1]);
+});
 test.each(["technician", "executive", "team-leader", "task-force", undefined])(
   "%s preview cannot manage assets even with administrator capabilities",
   async (profile) => {

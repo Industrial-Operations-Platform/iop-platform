@@ -10,6 +10,15 @@ grants. Technician access remains denied even if an obsolete Locator assignment
 survives. Standalone Assets and Asset management are Administrator-only; compact
 operational identity ports independently authorize reader navigation.
 
+When an equipment-code lookup returns no registered match in the component editor,
+choose **Register and link asset** and confirm the exact code. Assets immediately
+saves an unverified manual identity using the scene location and component geometry
+type, without inferring source aliases. The returned identity is linked in the
+scene draft; **Save scene revision** preserves that link. Cancellation or a failed
+registration keeps the previous link. Retrying the confirmation retains its request
+key; duplicate-code conflicts require searching for the existing identity.
+Physical placement remains provisional until separately verified.
+
 ## Private reference import
 
 Use Python's standard library; no drawing decoder or dependency installation is needed:

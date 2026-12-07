@@ -1,4 +1,11 @@
 export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
+  'Register and link asset': 'Betriebsmittel registrieren und verknüpfen',
+  'Register missing asset?': 'Fehlendes Betriebsmittel registrieren?',
+  'Register equipment code {0} and link it to this component?': 'Betriebsmittelkennzeichen {0} registrieren und mit dieser Komponente verknüpfen?',
+  'The asset will be saved immediately as unverified. Save the scene afterwards to keep the link. Physical placement remains provisional.': 'Das Betriebsmittel wird sofort als ungeprüft gespeichert. Anschließend die Szene speichern, um die Verknüpfung beizubehalten. Die physische Platzierung bleibt vorläufig.',
+  'Confirm registration': 'Registrierung bestätigen',
+  'Registering asset…': 'Betriebsmittel wird registriert…',
+  'Asset registration failed. Retry or search for the code again.': 'Die Registrierung ist fehlgeschlagen. Erneut versuchen oder nochmals nach dem Kennzeichen suchen.',
   'Frequency and alarm time': 'Häufigkeit und Alarmzeit',
   'Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.': 'Äußerer Ring: Häufigkeit. Innerer Ring: Alarmzeit. Jeder Bogen zeigt den Wert im Verhältnis zum ausgewählten Maximum. Leere Ringe: null. Keine Markierung: keine ausgewählten Daten. Goldene Kontur: ausgewählte Komponente.',
   'Selected component': 'Ausgewählte Komponente',
