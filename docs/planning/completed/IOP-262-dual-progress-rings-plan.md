@@ -1,6 +1,6 @@
 # IOP-262 — Dual progress-ring execution
 
-Status: Completed locally on 2026-12-07; owner-approved publication is in progress.
+Status: Completed on 2026-12-07; story and develop published to origin.
 Owner authorization: 2026-12-07.
 Branch: `feature/IOP-262-dual-progress-rings`, from clean develop `b3d2bce`.
 [Item](../items/IOP-262-dual-progress-rings.md).
@@ -64,5 +64,6 @@ approval; no remote CI/delivery claim is made from local validation alone.
 All acceptance criteria are complete locally in commit `f436ce3`. This plan is
 archived and the item and backlog are synchronized. The owner subsequently approved
 merging `feature/IOP-262-dual-progress-rings` into develop and pushing both to origin;
-see the [publication plan](../active/IOP-262-publication-plan.md). Remote CI and
-delivery have not yet been verified for this story.
+see the [publication evidence](IOP-262-publication-plan.md). Remote CI and delivery
+are not verified here; the owner subsequently requested no wait and will report
+any errors.
