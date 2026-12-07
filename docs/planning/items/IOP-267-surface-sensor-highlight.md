@@ -1,6 +1,6 @@
 # IOP-267 — Visible chart-to-surface sensor highlights
 
-Status: Completed locally; publication pending owner approval. Requested by the owner on 2026-12-07 with a screenshot of
+Status: Completed locally; publication authorized on 2026-12-07. Requested by the owner on 2026-12-07 with a screenshot of
 chart selection hidden beneath the analytical surface.
 
 ## Scope and acceptance
@@ -26,3 +26,4 @@ Existing React/ECharts/Three.js presentation adapters own this change. No new
 architecture, API, identity mapping, private data or permission changes.
 
 [Execution and validation](../completed/IOP-267-surface-sensor-highlight-plan.md).
+[Publication plan](../active/IOP-267-publication-plan.md).
