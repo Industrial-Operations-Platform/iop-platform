@@ -1,6 +1,8 @@
 # IOP-265 — Selectable spatial activity surfaces and dual rings
 
-Status: Completed locally; owner-approved publication is in progress. Requested by the owner on 2026-12-07 with two terrain-style
+Status: Completed; story and develop published to origin on 2026-12-07.
+CI/delivery verification is delegated to the owner under the explicit no-wait
+instruction. Requested by the owner with two terrain-style
 references, retaining the existing dual-ring alternative.
 
 ## Scope and acceptance
@@ -28,4 +30,4 @@ architecture, API, schema, identity or private-data writes. Accumulated alarm ti
 may overlap and does not establish plant downtime.
 
 [Execution and validation](../completed/IOP-265-spatial-activity-surfaces-plan.md).
-[Publication plan](../active/IOP-265-publication-plan.md).
+[Publication evidence](../completed/IOP-265-publication-plan.md).

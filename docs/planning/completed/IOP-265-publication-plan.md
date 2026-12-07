@@ -1,6 +1,7 @@
 # IOP-265 — Owner-approved develop publication
 
-Status: In progress. Explicit owner authorization on 2026-12-07: publish current
+Status: Completed publication on 2026-12-07; CI/delivery verification delegated
+to the owner. Explicit owner authorization: publish current
 updates to remote develop and leave the primary checkout on develop; do not wait
 for GitHub Actions because the owner will report errors.
 Branch: `feature/IOP-265-spatial-activity-surfaces`; implementation `b2131df`.
@@ -31,3 +32,22 @@ Expected files: this plan, IOP-265 item/backlog and completed implementation pla
 Check documentation links/statuses, whitespace and changed-file secret hygiene.
 Source, API, schema, mapping and installed/private data remain unchanged in this
 publication slice. CI/delivery verification is explicitly delegated to the owner.
+
+## Verified publication and closure
+
+- Documentation commit `61580d7` retains validated implementation `b2131df`.
+  Conflict-free merge `356e360` integrates the story after the independent
+  IOP-262 documentation merge `594edbe`. Comparison of `apps`, `infra`, `scripts`,
+  package manifests/lockfile and `config` against `b2131df` is empty; the local
+  implementation validation remains applicable without repeating unchanged tests.
+- Atomic publication succeeded for develop, the IOP-265 story and the IOP-262
+  documentation branch. Independent server readback confirmed develop
+  `356e3600c85ff51950aa6c79d84fdf85f27854a4`, story
+  `61580d732697e378261a8a30a6c1ea5ef741004a` and documentation closure
+  `5bd306c3092e1c360961ba94b890164444c051c1`. Develop and story each had zero
+  ahead/behind divergence and the working tree was clean after this publication.
+- This documentation closure synchronizes the item/backlog and implementation
+  evidence and archives the plan. Commit it on the story, merge into develop and
+  publish both refs under the same authorization, then verify server refs,
+  divergence and the clean primary develop checkout. No GitHub Actions or Railway
+  status is polled or claimed; the owner will report any remote failures.

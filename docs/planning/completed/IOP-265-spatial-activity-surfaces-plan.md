@@ -1,6 +1,7 @@
 # IOP-265 — Spatial activity surface execution
 
-Status: Completed locally on 2026-12-07. Owner authorization: 2026-12-07.
+Status: Completed on 2026-12-07; story and develop published to origin.
+Owner authorization: 2026-12-07.
 Branch: `feature/IOP-265-spatial-activity-surfaces`, from develop `005bf82`.
 [Item](../items/IOP-265-spatial-activity-surfaces.md).
 Preserve and exclude the pre-existing IOP-262 publication-plan working-tree edit.
@@ -43,9 +44,10 @@ the owner's explicit approval under AGENTS.md and ADR-0008.
 
 All acceptance criteria are complete locally. The item/backlog are synchronized
 and this plan is archived. The owner subsequently approved the story's merge into
-develop and publication to origin, with no wait for GitHub Actions; see the
-[publication plan](../active/IOP-265-publication-plan.md). The pre-existing IOP-262
+develop and publication to origin, which succeeded without waiting for GitHub
+Actions; see the [publication evidence](IOP-265-publication-plan.md). The pre-existing IOP-262
 plan edit was preserved and excluded from implementation commit `b2131df`.
+Its documentation closure was handled independently before this story's integration.
 
 ## Verified evidence
 
