@@ -16,7 +16,7 @@ See the [workflow](workflow.md).
 | [IOP-259 — Visible 3D analysis and stable grouped Locator filters](items/IOP-259-spatial-layout-filters.md) | Completed; story and develop published to origin |
 | [IOP-260 — Sensor metrics and synchronized 3D highlights](items/IOP-260-sensor-metric-highlights.md) | Completed; correction published, full CI and automatic Railway delivery verified |
 | [IOP-261 — Transparent metric crowns with bounded relative heights](items/IOP-261-transparent-metric-crowns.md) | Completed; published through develop, full CI and automatic Railway delivery verified |
-| [IOP-262 — Flat dual progress rings for analytical sensors](items/IOP-262-dual-progress-rings.md) | Completed locally; publication awaits owner approval |
+| [IOP-262 — Flat dual progress rings for analytical sensors](items/IOP-262-dual-progress-rings.md) | Completed locally; owner-approved publication is in progress |
 
 ## Owner-requested same-date import replacement
 

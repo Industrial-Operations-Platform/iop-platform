@@ -1,8 +1,8 @@
 # IOP-262 — Flat dual progress rings for analytical sensors
 
-Status: Completed locally; publication awaits owner approval. The owner requested
-the double progress-ring alternative on 2026-12-07 because the extruded 3D crowns
-were difficult to read.
+Status: Completed locally; owner-approved publication is in progress. The owner
+requested the double progress-ring alternative on 2026-12-07 because the extruded
+3D crowns were difficult to read.
 
 ## Scope and acceptance
 
@@ -26,3 +26,4 @@ Refines [IOP-261](IOP-261-transparent-metric-crowns.md) and
 No API, physical geometry, identity, schema or installed/private data changes.
 
 [Execution evidence](../completed/IOP-262-dual-progress-rings-plan.md).
+[Publication plan](../active/IOP-262-publication-plan.md).
