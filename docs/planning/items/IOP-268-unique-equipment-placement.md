@@ -1,6 +1,6 @@
 # IOP-268 — One current physical point per registered asset
 
-Status: In progress; implemented locally, real PostgreSQL validation pending.
+Status: In progress; published through develop, real PostgreSQL validation pending.
 Owner request on 2026-12-07: prevent the same equipment
 from being registered at two different points, avoiding duplicate/false highlights.
 
@@ -27,4 +27,6 @@ deduplication, deployment or private-data edits are requested.
 
 The PostgreSQL concurrency/atomicity/history regression is implemented, but this
 checkout has no working container runtime. The item remains open until that suite
-passes against disposable PostgreSQL. No private or remote scene has been changed.
+passes against disposable PostgreSQL. The owner approved publication without
+waiting for remote checks and will report failures. No private or remote scene
+was manually edited. [Verified Git publication](../completed/IOP-268-publication-plan.md).

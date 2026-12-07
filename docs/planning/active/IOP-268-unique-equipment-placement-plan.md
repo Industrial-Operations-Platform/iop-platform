@@ -1,6 +1,6 @@
 # IOP-268 — Unique equipment placement execution
 
-Status: Blocked on real PostgreSQL validation; local implementation is ready for review.
+Status: Blocked on real PostgreSQL validation; increment published through develop.
 [Authorized scope](../items/IOP-268-unique-equipment-placement.md).
 Story branch: `fix/IOP-268-unique-equipment-placement`, based on initially clean `develop`.
 The initial branch switch was denied by the sandbox; the story documentation was
@@ -76,4 +76,6 @@ passes; then record results and move the plan to `completed/`. Commit the locall
 validated implementation/documentation increment and request publication approval
 for the story/develop to origin. The owner authorized that publication on
 2026-12-07 and delegated remote-result follow-up to themselves; see the
-[publication plan](IOP-268-publication-plan.md). No remote validation result is inferred.
+[publication evidence](../completed/IOP-268-publication-plan.md). Git publication
+is verified; remote-result follow-up belongs to the owner. No remote validation
+result is inferred, and this implementation plan remains active for that evidence.
