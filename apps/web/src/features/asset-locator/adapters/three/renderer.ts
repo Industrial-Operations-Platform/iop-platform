@@ -6,7 +6,7 @@ import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
 import { addMultiBeltConveyor } from './multi-belt';
 import { beltLayoutFor } from '../../domain/multi-belt';
-import { panCamera, tiltCamera } from './camera-motion';
+import { panCamera, presetCamera, tiltCamera, type CameraPreset } from './camera-motion';
 import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 import { addEquipmentMetrics, addSelectionOutline, selectComponentObject } from './equipment-metrics';
 import { createEquipmentSurface, equipmentHitComponent } from './equipment-surface';
@@ -24,6 +24,7 @@ export interface CameraControls {
   reset(): void;
   top(): void;
   bottom(): void;
+  preset(preset: CameraPreset): void;
   zoom(factor: number): void;
   rotate(delta: number): void;
   tilt(delta: number): void;
@@ -308,11 +309,12 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const surface = input.heat && !input.tiles ? createEquipmentSurface(objects, input.heat, input.palette, SCALE, depth) : undefined;
   if (surface) scene.add(surface);
   const pickable = surface ? [...objects, surface] : objects;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: input.palette.surface, side: THREE.DoubleSide }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: surface ? input.palette.locatorSurfaceLow : input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = input.scene.content.widthMeters != null ? -.001 : -.15;
   scene.add(floor);
   const grid = new THREE.GridHelper(SCALE, sceneUnits.gridDivisions, input.palette.line, input.palette.line);
+  if (surface) grid.scale.z = depth / SCALE;
   grid.position.y = input.scene.content.widthMeters != null ? 0 : -.1;
   scene.add(grid);
   if (!input.tiles && input.scene.content.widthMeters != null) {
@@ -350,13 +352,13 @@ export function createSceneRenderer(container: HTMLElement, input: {
     if (!input.onHover) return;
     if (event.buttons || event.pointerType === 'touch') { clearHover(); return; }
     // Tile surfaces cover the whole area without testing every thumbnail or edge.
-    const hit = hitsAt(event, input.tiles ? tileSurfaces : pickable).find(hit => (hit.object as THREE.Mesh).isMesh);
+    const hit = hitsAt(event, input.tiles ? tileSurfaces : pickable).find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit));
     const bounds = container.getBoundingClientRect();
     input.onHover(hit ? { id: equipmentHitComponent(hit), x: event.clientX - bounds.left, y: event.clientY - bounds.top } : null);
   };
   const press = (event: PointerEvent) => { clearHover(); down = { x: event.clientX, y: event.clientY }; };
   const select = (event: PointerEvent) => { if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5)
-    return; if (event.button !== 0) return; const hit = hitsAt(event).find(hit => (hit.object as THREE.Mesh).isMesh); if (hit) {
+    return; if (event.button !== 0) return; const hit = hitsAt(event).find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit)); if (hit) {
     input.onSelect(equipmentHitComponent(hit), event.shiftKey || event.ctrlKey || event.metaKey);
     return;
   } const point = raycaster.intersectObject(floor)[0]?.point; if (point && input.onPlace)
@@ -367,7 +369,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   renderer.domElement.addEventListener('pointerleave', clearHover);
   renderer.domElement.addEventListener('pointercancel', clearHover);
   resize();
-  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { camera.position.set(0, 140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, bottom() { camera.position.set(0, -140, 0.01); controls.target.set(0, 0, 0); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, pan(horizontal, vertical) { panCamera(camera, controls.target, horizontal, vertical); controls.update(); render(); }, tilt(delta) { tiltCamera(camera, controls.target, delta); controls.update(); render(); }, focus(ids) {
+  const result: CameraControls = { snapshot() { return { position: camera.position.toArray(), target: controls.target.toArray() }; }, reset() { camera.position.set(80, 95, 105); controls.target.set(0, 0, 0); controls.update(); render(); }, top() { result.preset('top'); }, bottom() { result.preset('bottom'); }, preset(value) { presetCamera(camera, controls.target, value); controls.update(); render(); }, zoom(factor) { camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target); controls.update(); render(); }, rotate(delta) { const offset = camera.position.clone().sub(controls.target); offset.applyAxisAngle(new THREE.Vector3(0, 1, 0), delta); camera.position.copy(controls.target).add(offset); controls.update(); render(); }, pan(horizontal, vertical) { panCamera(camera, controls.target, horizontal, vertical); controls.update(); render(); }, tilt(delta) { tiltCamera(camera, controls.target, delta); controls.update(); render(); }, focus(ids) {
     const selected = new Set(typeof ids === 'string' ? [ids] : ids), targets = objects.filter(object => selected.has(object.userData.componentId as string));
     if (!targets.length) return;
     const bounds = new THREE.Box3();

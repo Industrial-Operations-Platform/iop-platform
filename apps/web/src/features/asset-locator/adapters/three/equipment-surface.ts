@@ -46,16 +46,15 @@ export function createEquipmentSurface(objects: readonly THREE.Group[], heat: Eq
   objects.forEach(object => bounds.expandByObject(object));
   const base = bounds.max.y + .6;
   const columns = 112, rows = Math.max(16, Math.min(112, Math.ceil(columns * depth / width)));
-  const positions: number[] = [], colors: number[] = [], supported: boolean[] = [], indices: number[] = [];
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [];
   for (let row = 0; row <= rows; row++) for (let column = 0; column <= columns; column++) {
     const x = (column / columns - .5) * width, z = (row / rows - .5) * depth;
     const sample = sampleEquipmentSurface(samples, x, z, radius);
     positions.push(x, base + (sample?.value ?? 0) * height, z);
     surfaceColor(sample?.value ?? 0, palette).toArray(colors, colors.length);
-    supported.push(sample !== undefined);
   }
   const triangle = (a: number, b: number, c: number) => {
-    if (supported[a] && supported[b] && supported[c]) indices.push(a, b, c);
+    indices.push(a, b, c);
   };
   for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const a = row * (columns + 1) + column, b = a + columns + 1;

@@ -90,7 +90,14 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     expect(canvasBox.y - headingBox!.y).toBeLessThan(100);
     if (scenario.width < 1100) expect(canvasBox.y).toBeLessThan((await data.boundingBox())!.y);
     for (const group of ['Move view', 'Orbit view', 'Zoom view', 'View presets']) {
-      await expect(model.getByRole('group', { name: t(group), exact: true })).toHaveText('');
+      await expect(model.getByRole('group', { name: t(group), exact: true })).toContainText(t(group));
+    }
+    for (const group of await model.locator('.locator-camera-group').all()) {
+      const boundary = (await group.boundingBox())!;
+      for (const control of await group.locator('button, select').all()) {
+        const box = (await control.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(boundary.x + boundary.width + 1);
+      }
     }
     const canvas = modelCanvas.locator('canvas'), initialModel = await canvas.screenshot();
     await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('both');
@@ -98,7 +105,8 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Alarm minutes'));
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
     await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeEnabled();
-    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
     await hoverTopView(page, canvas, [-20, 3.4, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
@@ -130,7 +138,8 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     const visualization = model.getByRole('combobox', { name: t('Visualization'), exact: true });
     expect(await visualization.locator('option').allTextContents()).toEqual([t('Dual rings'), t('Frequency surface'), t('Alarm-time surface')]);
     const readsBeforeSurface = locationReads;
-    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
     await visualization.selectOption('frequency');
     await hoverTopView(page, canvas, [-20, 15.28, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
@@ -140,7 +149,8 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText('20');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).not.toContainText(t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.'));
-    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
     await hoverTopView(page, canvas, [20, 15.28, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-M1');
     await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '4').replace('{1}', '20'));
@@ -148,6 +158,15 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('heading', { name: '=ZONE-M1', exact: true })).toBeVisible();
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
     await captureSurface('alarm-time-surface.png');
+    await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+    const presets = model.getByRole('combobox', { name: t('View preset'), exact: true });
+    for (const value of ['isometric-front-right', 'front', 'left', 'isometric-back-left', 'top']) await presets.selectOption(value);
+    await hoverTopView(page, canvas, [20, 15.28, 0], [20, 1.24, 0], 45);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-M1');
+    await presets.selectOption('isometric-front-right');
+    await captureSurface('focused-isometric.png');
+    await model.locator('.locator-camera-toolbar').scrollIntoViewIfNeeded();
+    await model.locator('.locator-camera-toolbar').screenshot({ path: info.outputPath('grouped-camera-controls.png') });
     expect(locationReads).toBe(readsBeforeSurface);
     await model.locator('.locator-canvas').scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('spatial-analysis-active.png') });
@@ -236,7 +255,8 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('both');
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
-    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
     await hoverTopView(page, model.locator('.locator-canvas canvas'), [-3.5, 2.9, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();

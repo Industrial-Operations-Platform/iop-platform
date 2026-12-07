@@ -24,7 +24,7 @@ const object = (id: string, x: number) => {
   return group;
 };
 
-test.each([identity, darkIdentity])('surface geometry uses independent maxima, masks unknown space and picks exact sources', palette => {
+test.each([identity, darkIdentity])('surface covers the full plane with independent maxima and only picks actual sources', palette => {
   const objects = [object('A', -20), object('Z', 0), object('unknown', 20)];
   const heat = { metric: 'frequency' as const, maximum: { frequency: 10, seconds: 1200 }, values: new Map([
     ['A', { frequency: 5, seconds: 1200, codes: ['A'] }], ['Z', { frequency: 0, seconds: 0, codes: ['Z'] }],
@@ -37,13 +37,20 @@ test.each([identity, darkIdentity])('surface geometry uses independent maxima, m
   const anchors = group.children.filter(child => child.name === 'analytical-surface-anchor');
   expect(anchors.map(child => child.userData.componentId)).toEqual(['A', 'Z']);
   expect(anchors[0].position.y - anchors[1].position.y).toBeCloseTo(6); // 5/10 of a 12-unit visual height.
-  for (const index of surface.geometry.index!.array) {
-    const x = positions.getX(index), z = positions.getZ(index);
-    expect(Math.min(Math.hypot(x + 20, z), Math.hypot(x, z))).toBeLessThan(16);
-  }
+  expect(surface.geometry.index!.count).toBe(112 * 68 * 6);
+  surface.geometry.computeBoundingBox();
+  expect(surface.geometry.boundingBox!.min.x).toBe(-50);
+  expect(surface.geometry.boundingBox!.max.x).toBe(50);
+  expect(surface.geometry.boundingBox!.min.z).toBe(-30);
+  expect(surface.geometry.boundingBox!.max.z).toBe(30);
   group.updateMatrixWorld(true);
   const hit = new THREE.Raycaster(new THREE.Vector3(-20, 100, 0), new THREE.Vector3(0, -1, 0)).intersectObject(surface)[0];
   expect(equipmentHitComponent(hit)).toBe('A');
+  for (const x of [-49, 49]) for (const z of [-29, 29]) {
+    const background = new THREE.Raycaster(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0)).intersectObject(surface)[0];
+    expect(background).toBeDefined();
+    expect(equipmentHitComponent(background)).toBe('');
+  }
   expect(equipmentHitComponent({ object: anchors[1], point: anchors[1].position } as THREE.Intersection)).toBe('Z');
   const seconds = createEquipmentSurface(objects, { ...heat, metric: 'seconds' }, palette, 100, 60)!;
   expect(seconds.children.find(child => child.userData.componentId === 'A')!.position.y - anchors[1].position.y).toBeCloseTo(12);

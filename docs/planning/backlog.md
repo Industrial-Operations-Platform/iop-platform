@@ -19,6 +19,7 @@ See the [workflow](workflow.md).
 | [IOP-262 — Flat dual progress rings for analytical sensors](items/IOP-262-dual-progress-rings.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
 | [IOP-264 — 3D views in progressive Error analysis](items/IOP-264-error-analysis-3d.md) | Completed; published through develop; remote runtime validation in progress at publication closure |
 | [IOP-265 — Selectable spatial activity surfaces and dual rings](items/IOP-265-spatial-activity-surfaces.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
+| [IOP-266 — Continuous analytical surface and focused 3D navigation](items/IOP-266-3d-navigation-surface.md) | Completed locally; owner-approved publication is in progress |
 
 ## Owner-requested same-date import replacement
 

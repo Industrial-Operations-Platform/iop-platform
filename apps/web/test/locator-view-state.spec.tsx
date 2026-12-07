@@ -1,3 +1,5 @@
+import { PerspectiveCamera, Vector3 } from 'three';
+import { presetCamera } from '../src/features/asset-locator/adapters/three/camera-motion';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IdentityRoot } from '../src/design/components';
 import { setAppearance } from '../src/design/appearance';
@@ -37,8 +39,13 @@ function fakeRenderer(_container: HTMLElement, input: RendererInput): CameraCont
   const controls: CameraControls = {
     snapshot: jest.fn(() => copy(state)),
     reset: jest.fn(() => move({ position: [80, 95, 105], target: [0, 0, 0] })),
-    top: jest.fn(() => move({ position: [0, 140, .01], target: [0, 0, 0] })),
-    bottom: jest.fn(() => move({ position: [0, -140, .01], target: [0, 0, 0] })),
+    top: jest.fn(() => controls.preset('top')),
+    bottom: jest.fn(() => controls.preset('bottom')),
+    preset: jest.fn(value => {
+      const view = new PerspectiveCamera(), target = new Vector3().fromArray(state.target);
+      view.position.fromArray(state.position); presetCamera(view, target, value);
+      move({ position: view.position.toArray(), target: target.toArray() });
+    }),
     zoom: jest.fn(factor => move({ position: state.position.map((value, index) => state.target[index] + (value - state.target[index]) * factor), target: state.target })),
     rotate: jest.fn(delta => {
       const distance = offset(state), cosine = Math.cos(delta), sine = Math.sin(delta);
@@ -107,9 +114,10 @@ test('multiple highlights and additive picks preserve the camera; bottom view hi
   act(() => first.input.onSelect('sensor-b', true));
   expect(onSelect).toHaveBeenCalledWith('sensor-b', true);
   expect(first.controls.snapshot()).toEqual(camera);
-  fireEvent.click(screen.getByRole('button', { name: 'Bottom view' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'View preset' }), { target: { value: 'bottom' } });
   await waitFor(() => expect(latest().input.showBase).toBe(false));
-  expect(latest().controls.snapshot().position[1]).toBe(-140);
+  expect(latest().controls.snapshot().position[1]).toBeLessThan(camera.target[1]);
+  expect(latest().controls.snapshot().target).toEqual(camera.target);
   expect(screen.getByLabelText('Show base plane')).not.toBeChecked();
   const below = latest().controls.snapshot();
   view.rerender(<SceneViewport {...props} scene={{ ...scene, content: { ...scene.content, components: [component] } }} selectedIds={['sensor-a']}/>);
@@ -137,8 +145,24 @@ test('camera icons and keyboard arrows pan and orbit without changing component 
   expect(view.controls.tilt).toHaveBeenLastCalledWith(-.15);
   fireEvent.click(screen.getByRole('button', { name: 'Rotate left' }));
   expect(view.controls.rotate).toHaveBeenLastCalledWith(-.15);
-  for (const group of ['Move view', 'Orbit view', 'Zoom view', 'View presets']) expect(screen.getByRole('group', { name: group })).toHaveTextContent('');
+  for (const group of ['Move view', 'Orbit view', 'Zoom view', 'View presets']) expect(screen.getByRole('group', { name: group })).toHaveTextContent(group);
   expect(view.input.scene.content.components).toEqual(scene.content.components);
+});
+
+test('preset selection preserves focused target and zoom; reset explicitly returns to the overall scene', async () => {
+  render(<SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/>);
+  await rendererReady(scene.id);
+  fireEvent.click(screen.getByRole('button', { name: 'Focus selected component' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  const focused = latest().controls.snapshot(), radius = Math.hypot(...offset(focused));
+  for (const value of ['top', 'isometric-front-right', 'front', 'right', 'isometric-back-left']) {
+    fireEvent.change(screen.getByRole('combobox', { name: 'View preset' }), { target: { value } });
+    const next = latest().controls.snapshot();
+    expect(next.target).toEqual(focused.target); expect(Math.hypot(...offset(next))).toBeCloseTo(radius);
+  }
+  expect(focusCalls()).toEqual(['sensor-a']);
+  fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
+  expect(latest().controls.snapshot()).toEqual({ position: [80, 95, 105], target: [0, 0, 0] });
 });
 
 test('ordinary selection and same-scene revision redraw preserve the entire off-center camera without implicit focus', async () => {
@@ -236,7 +260,7 @@ test('no-WebGL fallback never requests a normal reference image and remains usab
   const view = render(<SceneViewport {...props}/>);
   await screen.findByText(/3D rendering is unavailable/);
   expect(view.container.querySelector('img')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Top view' })).toBeDisabled();
+  expect(screen.queryByRole('combobox', { name: 'View preset' })).toBeNull();
   view.rerender(<SceneViewport {...props} showGuide/>);
   const image = await screen.findByRole('img', { name: /Private source schematic/ });
   expect(image.getAttribute('src')).toContain(reference.id);
@@ -378,7 +402,7 @@ test('actual workspace carries top/zoom and latest orbit offset across overview 
   const fixture = application();
   render(<IdentityRoot><LocatorWorkspace application={fixture.app} readOnly/></IdentityRoot>);
   let overview = await rendererReady('uncalibrated-area-overview');
-  fireEvent.click(screen.getByRole('button', { name: 'Top view' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'View preset' }), { target: { value: 'top' } });
   fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
   const top = overview.controls.snapshot(), count = views.length;
   act(() => overview.input.onSelect(scene.id));
@@ -396,7 +420,7 @@ test('actual workspace carries top/zoom and latest orbit offset across overview 
   overview = await rendererReady('uncalibrated-area-overview', beforeHome);
   expect(overview.controls.snapshot().target).toEqual([0, 0, 0]);
   expect(offset(overview.controls.snapshot())).toEqual(offset(camera));
-  fireEvent.click(screen.getByRole('button', { name: 'Top view' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'View preset' }), { target: { value: 'top' } });
   const newTop = overview.controls.snapshot(), beforeArea = views.length;
   act(() => overview.input.onSelect(second.id));
   area = await rendererReady(second.id, beforeArea);

@@ -10,6 +10,7 @@ import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 import { CameraToolbar } from './CameraToolbar';
+import type { CameraPreset } from '../three/camera-motion';
 
 export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
   compact?: boolean;
@@ -86,7 +87,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase]);
   useEffect(() => { renderer.current?.select(selectedIds ?? selectedId); }, [selectedId, selectedIds]);
   useEffect(() => { if (renderer.current) applyFocus(renderer.current); }, [scene.id, focusRequest?.componentId, focusRequest?.visit]);
-  const bottom = () => { renderer.current?.bottom(); setShowBase(false); };
+  const preset = (value: CameraPreset) => { renderer.current?.preset(value); if (value === 'bottom') setShowBase(false); };
   const key = (event: React.KeyboardEvent) => {
     if (!renderer.current) return;
     const actions: Record<string, () => void> = {
@@ -95,11 +96,11 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
       ArrowUp: () => event.shiftKey ? renderer.current?.tilt(.15) : renderer.current?.pan(0, 1),
       ArrowDown: () => event.shiftKey ? renderer.current?.tilt(-.15) : renderer.current?.pan(0, -1),
       '+': () => renderer.current?.zoom(.85), '=': () => renderer.current?.zoom(.85), '-': () => renderer.current?.zoom(1.15),
-      Home: () => renderer.current?.reset(), t: () => renderer.current?.top(), b: bottom,
+      Home: () => renderer.current?.reset(), t: () => preset('top'), b: () => preset('bottom'),
     };
     if (actions[event.key]) { event.preventDefault(); actions[event.key](); }
   };
-  return <div className="locator-viewer">
+  return <div className="locator-viewer" data-unavailable={unavailable}>
     <div className="locator-scene-canvas" hidden={unavailable} onKeyDown={event => { if (event.key === 'Escape') setHovered(null); }} onBlur={() => setHovered(null)}>
     <div ref={element} className="locator-canvas" hidden={unavailable} role="region" tabIndex={0} aria-label={t('3D schematic scene. Arrow keys move; Shift and arrows orbit; plus and minus zoom; Home resets.')} onKeyDown={key}/>
     {hoveredComponent && <div ref={tooltip} className="locator-area-tooltip locator-component-tooltip" role="tooltip">
@@ -111,7 +112,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
       ]) : t('No selected analytical data')}</span>}
     </div>}
     </div>
-    <CameraToolbar controls={() => renderer.current} unavailable={unavailable} bottom={bottom} selection={selectedIds ?? selectedId}/>
+    {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={false} onPreset={preset} selection={selectedIds ?? selectedId}/>}
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <Disclosure summary={t('Scale and navigation help')} open={!compact}>
     {scene.content.scaleEstimate && <p className="locator-muted">{t('Estimated dimensions — assumed belt width:')} {formatLength(scene.content.scaleEstimate.referenceWidthMeters)}. {t('Lengths and other sizes follow the model proportions; physical measurements remain pending.')}</p>}

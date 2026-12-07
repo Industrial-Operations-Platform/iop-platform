@@ -1,5 +1,22 @@
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
 
+export const cameraPresets = {
+  'isometric-front-right': [1, 1, 1],
+  'isometric-front-left': [-1, 1, 1],
+  'isometric-back-right': [1, 1, -1],
+  'isometric-back-left': [-1, 1, -1],
+  top: [0, 1, .01], bottom: [0, -1, .01],
+  front: [0, 0, 1], back: [0, 0, -1], left: [-1, 0, 0], right: [1, 0, 0],
+} as const;
+export type CameraPreset = keyof typeof cameraPresets;
+
+/** Change orientation around the current target without losing a focused close-up. */
+export function presetCamera(camera: PerspectiveCamera, target: Vector3, preset: CameraPreset) {
+  const distance = camera.position.distanceTo(target);
+  camera.position.copy(target).add(new Vector3(...cameraPresets[preset]).normalize().multiplyScalar(distance));
+  camera.lookAt(target); camera.updateMatrixWorld();
+}
+
 /** Move in screen coordinates without changing the viewing angle or zoom. */
 export function panCamera(camera: PerspectiveCamera, target: Vector3, horizontal: number, vertical: number) {
   camera.updateMatrixWorld();
