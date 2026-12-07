@@ -15,7 +15,7 @@ See the [workflow](workflow.md).
 | [IOP-258 — Stable workspace while opening equipment actions](items/IOP-258-equipment-dialog-position.md) | Completed; published to origin/develop, remote validation in progress at publication closure |
 | [IOP-259 — Visible 3D analysis and stable grouped Locator filters](items/IOP-259-spatial-layout-filters.md) | Completed; story and develop published to origin |
 | [IOP-260 — Sensor metrics and synchronized 3D highlights](items/IOP-260-sensor-metric-highlights.md) | Completed; correction published, full CI and automatic Railway delivery verified |
-| [IOP-261 — Transparent metric crowns with bounded relative heights](items/IOP-261-transparent-metric-crowns.md) | Completed locally; owner-approved publication in progress |
+| [IOP-261 — Transparent metric crowns with bounded relative heights](items/IOP-261-transparent-metric-crowns.md) | Completed; published through develop, full CI and automatic Railway delivery verified |
 
 ## Owner-requested same-date import replacement
 

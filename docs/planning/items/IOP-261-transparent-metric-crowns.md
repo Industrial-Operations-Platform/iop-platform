@@ -1,6 +1,7 @@
 # IOP-261 — Transparent metric crowns with bounded relative heights
 
-Status: Completed locally; owner-approved publication in progress.
+Status: Completed; published through develop with full CI and automatic Railway
+delivery verified on 2026-12-07.
 Authorized by the owner's selection of the 3D crowns proposal
 on 2026-12-07, adding transparency and balanced heights for nearby sensors and
 concentrated analytical values.
@@ -28,4 +29,4 @@ Refines [IOP-260](IOP-260-sensor-metric-highlights.md) under Accepted
 These are visual heights, not physical dimensions or a new analytical measure.
 
 [Execution evidence](../completed/IOP-261-transparent-metric-crowns-plan.md).
-[Publication](../active/IOP-261-publication-plan.md).
+[Publication evidence](../completed/IOP-261-publication-plan.md).

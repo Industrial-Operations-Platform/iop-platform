@@ -1,6 +1,6 @@
 # IOP-261 — Transparent metric crowns execution
 
-Status: Completed locally on 2026-12-07. Owner authorization: 2026-12-07.
+Status: Completed; publication and full CI verified on 2026-12-07. Owner authorization: 2026-12-07.
 Branch: `feature/IOP-261-transparent-metric-crowns`, from clean develop `2d463f6`.
 [Item](../items/IOP-261-transparent-metric-crowns.md).
 
@@ -66,5 +66,7 @@ and changed-file secret hygiene. Do not claim remote CI or delivery before verif
 
 Acceptance is complete, item/backlog status is synchronized and this plan is archived.
 Check documentation links/statuses, whitespace and changed-file secret hygiene before
-the local commit. Publication requires owner approval to merge
-`feature/IOP-261-transparent-metric-crowns` into develop and push both to origin.
+the local commit. The owner subsequently approved merging
+`feature/IOP-261-transparent-metric-crowns` into develop and pushing both to origin.
+Full remote validation and automatic Railway delivery succeeded; see the
+[publication evidence](IOP-261-publication-plan.md).
