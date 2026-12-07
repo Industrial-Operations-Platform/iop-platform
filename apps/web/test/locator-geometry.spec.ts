@@ -12,14 +12,27 @@ const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic convey
 
 test('paired 3D measures retain independent scales and colors through selection, distinguishing zero and missing values', () => {
   for (const palette of [identity, darkIdentity]) {
+    const scale = { minimumPositive: { frequency: 5, seconds: 30 }, maximum: { frequency: 10, seconds: 120 } };
     const object = componentGeometry(base, palette, false, false);
-    addEquipmentMetrics(object, { frequency: 5, seconds: 120, codes: ['A'] }, { frequency: 10, seconds: 120 }, 'both', palette);
+    addEquipmentMetrics(object, { frequency: 5, seconds: 120, codes: ['A'] }, scale, 'both', palette);
     const material = (object.children[0] as THREE.Mesh).material as THREE.MeshStandardMaterial;
     expect(material.userData.selectionBaseColor).toBe(palette.chartDuration);
-    const frequency = object.getObjectByName('analytical-frequency-bar') as THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
-    const seconds = object.getObjectByName('analytical-seconds-bar') as THREE.Mesh<THREE.BoxGeometry, THREE.MeshBasicMaterial>;
-    expect(frequency.geometry.parameters.height).toBe(2.5);
-    expect(seconds.geometry.parameters.height).toBe(5);
+    const frequency = object.getObjectByName('analytical-frequency-crown') as THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshBasicMaterial>;
+    const seconds = object.getObjectByName('analytical-seconds-crown') as THREE.Mesh<THREE.ExtrudeGeometry, THREE.MeshBasicMaterial>;
+    expect(frequency.geometry.parameters.options.depth).toBe(.55);
+    expect(seconds.geometry.parameters.options.depth).toBe(2.4);
+    for (const crown of [frequency, seconds]) {
+      expect(crown.material.transparent).toBe(true);
+      expect(crown.material.opacity).toBe(.42);
+      expect(crown.material.depthWrite).toBe(false);
+      expect(crown.material.depthTest).toBe(true);
+      expect(crown.material.side).toBe(THREE.DoubleSide);
+      expect(crown.userData.componentId).toBe(base.id);
+      const isolated = new THREE.Mesh(crown.geometry, crown.material);
+      expect(new THREE.Raycaster(new THREE.Vector3(0, 10, 0), new THREE.Vector3(0, -1, 0)).intersectObject(isolated)).toHaveLength(0);
+    }
+    expect(object.getObjectByName('analytical-frequency-bar')).toBeUndefined();
+    expect(object.getObjectByName('analytical-seconds-bar')).toBeUndefined();
     selectComponentObject(object, true, palette);
     expect(material.color.getHexString()).toBe(new THREE.Color(palette.focus).getHexString());
     expect(object.getObjectByName('selected-component-outline')?.visible).toBe(true);
@@ -28,19 +41,21 @@ test('paired 3D measures retain independent scales and colors through selection,
     selectComponentObject(object, false, palette);
     expect(material.color.getHexString()).toBe(new THREE.Color(palette.chartDuration).getHexString());
     expect(object.getObjectByName('selected-component-outline')?.visible).toBe(false);
-    expect(object.getObjectByName('analytical-heat-marker')?.userData.componentId).toBe(base.id);
+    expect(object.getObjectByName('analytical-frequency-baseline')?.userData.componentId).toBe(base.id);
     const unknown = componentGeometry(base, palette, false, false);
-    addEquipmentMetrics(unknown, undefined, { frequency: 10, seconds: 120 }, 'both', palette);
+    addEquipmentMetrics(unknown, undefined, scale, 'both', palette);
     expect(unknown.getObjectByName('analytical-metrics')).toBeUndefined();
     const zero = componentGeometry(base, palette, false, false);
-    addEquipmentMetrics(zero, { frequency: 0, seconds: 0, codes: ['Z'] }, { frequency: 0, seconds: 0 }, 'both', palette);
-    expect(zero.getObjectByName('analytical-heat-marker')).toBeDefined();
-    expect(zero.getObjectByName('analytical-frequency-bar')).toBeUndefined();
-    expect(zero.getObjectByName('analytical-seconds-bar')).toBeUndefined();
+    addEquipmentMetrics(zero, { frequency: 0, seconds: 0, codes: ['Z'] }, { minimumPositive: { frequency: 0, seconds: 0 }, maximum: { frequency: 0, seconds: 0 } }, 'both', palette);
+    expect(zero.getObjectByName('analytical-frequency-baseline')).toBeDefined();
+    expect(zero.getObjectByName('analytical-seconds-baseline')).toBeDefined();
+    expect(zero.getObjectByName('analytical-frequency-crown')).toBeUndefined();
+    expect(zero.getObjectByName('analytical-seconds-crown')).toBeUndefined();
     const single = componentGeometry(base, palette, false, false);
-    addEquipmentMetrics(single, { frequency: 5, seconds: 120, codes: ['A'] }, { frequency: 10, seconds: 120 }, 'seconds', palette);
-    expect(single.getObjectByName('analytical-frequency-bar')).toBeUndefined();
-    expect(single.getObjectByName('analytical-seconds-bar')).toBeDefined();
+    addEquipmentMetrics(single, { frequency: 5, seconds: 120, codes: ['A'] }, scale, 'seconds', palette);
+    expect(single.getObjectByName('analytical-frequency-crown')).toBeUndefined();
+    expect(single.getObjectByName('analytical-frequency-baseline')).toBeUndefined();
+    expect(single.getObjectByName('analytical-seconds-crown')).toBeDefined();
   }
 });
 

@@ -4,6 +4,7 @@ export type HeatMeasure = 'both' | 'frequency' | 'seconds';
 export interface ComponentActivity { frequency: number; seconds: number; codes: string[] }
 export interface EquipmentHeat {
   values: ReadonlyMap<string, ComponentActivity>;
+  minimumPositive: { frequency: number; seconds: number };
   maximum: { frequency: number; seconds: number };
 }
 
@@ -21,7 +22,13 @@ export function equipmentHeat(locations: EquipmentLocations, measures: readonly 
         seconds: previous.seconds + measure.seconds, codes: [...previous.codes, item.code] });
     }
   }
-  return { values, maximum: [...values.values()].reduce((maximum, value) => ({
-    frequency: Math.max(maximum.frequency, value.frequency), seconds: Math.max(maximum.seconds, value.seconds),
-  }), { frequency: 0, seconds: 0 }) };
+  const activity = [...values.values()];
+  const positiveMinimum = (metric: 'frequency' | 'seconds') => {
+    const minimum = activity.reduce((current, value) => value[metric] > 0 ? Math.min(current, value[metric]) : current, Infinity);
+    return Number.isFinite(minimum) ? minimum : 0;
+  };
+  return { values, minimumPositive: { frequency: positiveMinimum('frequency'), seconds: positiveMinimum('seconds') },
+    maximum: activity.reduce((maximum, value) => ({
+      frequency: Math.max(maximum.frequency, value.frequency), seconds: Math.max(maximum.seconds, value.seconds),
+    }), { frequency: 0, seconds: 0 }) };
 }

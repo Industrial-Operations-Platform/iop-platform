@@ -2,38 +2,53 @@ import * as THREE from 'three';
 import type { Identity } from '../../../../design/identity';
 import type { ComponentActivity, EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 
-/** Independent measures share an anchor, with one selected-set scale per measure. */
+/** Nominal visual heights, independent of physical dimensions and measure units. */
+export function metricCrownHeight(value: number, minimumPositive: number, maximum: number): number {
+  if (!Number.isFinite(value) || value <= 0 || !Number.isFinite(maximum) || maximum <= 0) return 0;
+  const low = .55, high = 2.4;
+  const minimum = minimumPositive > 0 && Number.isFinite(minimumPositive) ? Math.min(minimumPositive, maximum) : maximum;
+  const span = Math.log(maximum) - Math.log(minimum);
+  if (span <= Number.EPSILON) return (low + high) / 2;
+  const ratio = (Math.log(Math.max(minimum, Math.min(maximum, value))) - Math.log(minimum)) / span;
+  return low + (high - low) * Math.max(0, Math.min(1, ratio));
+}
+
+function crownGeometry(inner: number, outer: number, height: number): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  shape.absarc(0, 0, outer, 0, Math.PI * 2, false);
+  const hole = new THREE.Path();
+  hole.absarc(0, 0, inner, 0, Math.PI * 2, true);
+  shape.holes.push(hole);
+  return new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, steps: 1, curveSegments: 40 }).rotateX(-Math.PI / 2);
+}
+
+/** Independent translucent crowns share an anchor and one selected-set range per measure. */
 export function addEquipmentMetrics(object: THREE.Group, activity: ComponentActivity | undefined,
-  maximum: EquipmentHeat['maximum'], metric: HeatMeasure, palette: Identity): void {
+  scale: Pick<EquipmentHeat, 'minimumPositive' | 'maximum'>, metric: HeatMeasure, palette: Identity): void {
   if (!activity) return;
   const bounds = new THREE.Box3().setFromObject(object);
   const anchor = new THREE.Group();
   anchor.name = 'analytical-metrics';
   // Bounds are in world coordinates; the anchor belongs to the component's local frame.
   anchor.position.y = bounds.max.y - object.position.y + .25;
-  const baseline = new THREE.Mesh(new THREE.RingGeometry(.8, 1.25, 40),
-    new THREE.MeshBasicMaterial({ color: palette.line, side: THREE.DoubleSide }));
-  baseline.rotation.x = -Math.PI / 2;
-  baseline.name = 'analytical-heat-marker';
-  baseline.material.userData.selectionBaseColor = palette.line;
-  anchor.add(baseline);
   for (const [index, key] of (['frequency', 'seconds'] as const).entries()) {
     if (metric !== 'both' && metric !== key) continue;
+    const outer = 1.4 - index * .4, inner = outer - .25;
+    const baseline = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 64),
+      new THREE.MeshBasicMaterial({ color: palette.line, side: THREE.DoubleSide, transparent: true, opacity: .35, depthWrite: false }));
+    baseline.rotation.x = -Math.PI / 2;
+    baseline.name = `analytical-${key}-baseline`;
+    baseline.material.userData.selectionBaseColor = palette.line;
+    anchor.add(baseline);
     const color = key === 'frequency' ? palette.locatorFrequency : palette.locatorDuration;
-    const ratio = maximum[key] > 0 ? Math.max(0, Math.min(1, activity[key] / maximum[key])) : 0;
-    if (ratio === 0) continue;
-    const material = new THREE.MeshBasicMaterial({ color });
-    const height = ratio * 5;
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(.45, height, .45), material);
-    bar.name = `analytical-${key}-bar`;
-    bar.position.set(1.6 + index * .65, height / 2, 0);
-    anchor.add(bar);
-    const arc = new THREE.Mesh(new THREE.RingGeometry(.8 + index * .25, 1 + index * .25, 40, 1, 0, Math.PI * 2 * ratio),
-      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
-    arc.name = `analytical-${key}-arc`;
-    arc.rotation.x = -Math.PI / 2;
-    arc.position.y = .02;
-    anchor.add(arc);
+    const height = metricCrownHeight(activity[key], scale.minimumPositive[key], scale.maximum[key]);
+    if (!height) continue;
+    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .42, depthWrite: false });
+    const crown = new THREE.Mesh(crownGeometry(inner, outer, height), material);
+    crown.name = `analytical-${key}-crown`;
+    // Keep the translucent cap just above its neutral zero track.
+    crown.position.y = .02;
+    anchor.add(crown);
   }
   anchor.traverse(child => { child.userData.componentId = object.userData.componentId; });
   object.add(anchor);
