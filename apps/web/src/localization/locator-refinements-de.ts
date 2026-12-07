@@ -1,4 +1,9 @@
 export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
+  'Visualization': 'Visualisierung',
+  'Dual rings': 'Doppelringe',
+  'Frequency surface': 'Häufigkeitsoberfläche',
+  'Alarm-time surface': 'Alarmzeitoberfläche',
+  'Height and color compare values with the selected maximum. The surface between components is interpolated. Dots identify exact component values; flat dots are zero. Missing data has no dot. Gold outline: selected component.': 'Höhe und Farbe vergleichen die Werte mit dem ausgewählten Maximum. Die Oberfläche zwischen den Komponenten ist interpoliert. Punkte kennzeichnen exakte Komponentenwerte; flache Punkte stehen für null. Bei fehlenden Daten gibt es keinen Punkt. Goldene Kontur: ausgewählte Komponente.',
   'Register and link asset': 'Betriebsmittel registrieren und verknüpfen',
   'Register missing asset?': 'Fehlendes Betriebsmittel registrieren?',
   'Register equipment code {0} and link it to this component?': 'Betriebsmittelkennzeichen {0} registrieren und mit dieser Komponente verknüpfen?',

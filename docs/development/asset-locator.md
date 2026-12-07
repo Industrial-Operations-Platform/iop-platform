@@ -484,7 +484,7 @@ The **Analysis view** selector offers **Data only**, **Data and model** and
 **Model only**. The combined view gives the data pane priority beside the optional
 model; model-only hides the statistical dashboard. Reporting filters and family
 month/day controls remain available in each mode. Switching between combined and
-model-only retains the camera, selected equipment and heat measure. Secondary
+model-only retains the camera, selected equipment and visualization. Secondary
 mapping coverage and its equipment table live under **Equipment location details**.
 Family month/day inspection updates the heat measures without showing old colors
 while the next period loads.
@@ -500,7 +500,8 @@ arc shows its exact value divided by that measure's maximum across all selected
 equipment's available scenes for this period. The two independent zero-to-maximum
 scales remain labelled; equal or single positive values fill the corresponding ring.
 Neutral full-ring tracks remain neutral during component selection. Exact values
-stay in the tooltip and table. **Heat measure** can show both or one measure.
+stay in the tooltip and table. **Visualization** offers **Dual rings** (the default),
+**Frequency surface** and **Alarm-time surface**.
 Body materials retain their component colors. Multiple exact source codes
 linked to one component contribute additively, once per code. A baseline ring with
 no colored arc means known zero activity; no marker means unavailable analytical
@@ -510,6 +511,18 @@ on hover, falling back to the component label when unlinked. Zero values require
 an eligible imported reporting date. Missing imports,
 identity links and placements are never evidence of zero activity or good health.
 Accumulated alarm time may overlap and is not plant downtime.
+
+The two surface modes render smooth violet-to-coral-to-yellow peaks above explicit
+component positions. Height and color use the selected measure's zero-to-maximum
+scale across all scenes, labeled in occurrences or accumulated alarm minutes.
+Dots mark the exact component values; a known zero sits at the surface baseline,
+and unavailable data has no dot. Hovering/clicking the terrain identifies a nearby
+contributing component and retains its exact source measures. Between components,
+the surface is a local interpolation that fades at its edge; unsupported space is
+omitted. Neighboring values are never added into a new total. Coincident positions
+show the higher peak; the component list retains access to every individual item.
+Terrain height is analytical and does not represent physical elevation. Switching
+visualizations retains the scene, camera, selected equipment and reporting filters.
 
 The combined family activity trend follows the Pareto charts. **Place and component
 summaries** and **Individual equipment contributions** start collapsed below the

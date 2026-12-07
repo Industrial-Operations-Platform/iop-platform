@@ -79,6 +79,11 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     const model = spatial.locator('.locator-analysis-panel');
     const modelCanvas = model.locator('.locator-canvas');
+    const captureSurface = async (name: string) => {
+      const view = model.locator('.locator-scene-canvas');
+      await view.evaluate(element => window.scrollTo(0, element.getBoundingClientRect().top + window.scrollY - 110));
+      await view.screenshot({ path: info.outputPath(name) });
+    };
     const headingBox = await model.getByRole('heading', { name: t('3D analysis model'), exact: true }).boundingBox();
     await expect(modelCanvas.locator('canvas')).toBeVisible();
     const canvasBox = (await modelCanvas.boundingBox())!;
@@ -88,7 +93,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       await expect(model.getByRole('group', { name: t(group), exact: true })).toHaveText('');
     }
     const canvas = modelCanvas.locator('canvas'), initialModel = await canvas.screenshot();
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('both');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('both');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Frequency'));
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Alarm minutes'));
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
@@ -122,15 +127,35 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
     await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeEnabled();
-    await model.getByRole('combobox', { name: t('Heat measure'), exact: true }).selectOption('seconds');
+    const visualization = model.getByRole('combobox', { name: t('Visualization'), exact: true });
+    expect(await visualization.locator('option').allTextContents()).toEqual([t('Dual rings'), t('Frequency surface'), t('Alarm-time surface')]);
+    const readsBeforeSurface = locationReads;
+    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await visualization.selectOption('frequency');
+    await hoverTopView(page, canvas, [-20, 15.28, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
+    await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await captureSurface('frequency-surface.png');
+    await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText('20');
+    await expect(model.getByRole('note', { name: t('Analytical heat scale') })).not.toContainText(t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.'));
+    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await hoverTopView(page, canvas, [20, 15.28, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-M1');
+    await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '4').replace('{1}', '20'));
+    await page.mouse.down(); await page.mouse.up();
+    await expect(model.getByRole('heading', { name: '=ZONE-M1', exact: true })).toBeVisible();
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await captureSurface('alarm-time-surface.png');
+    expect(locationReads).toBe(readsBeforeSurface);
     await model.locator('.locator-canvas').scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('spatial-analysis-active.png') });
     await modes.getByRole('button', { name: t('Model only'), exact: true }).click();
     await expect(data).toHaveCount(0);
     await expect(page.locator('.analysis-family-members')).toHaveCount(0);
     await expect(page.locator('.analysis-family-detail .iop-metric-grid')).toHaveCount(0);
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('seconds');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('seconds');
     await model.locator('.locator-canvas').scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('model-only.png') });
     await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
@@ -150,7 +175,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await page.getByRole('button', { name: t('Back to general analysis'), exact: true }).click();
     await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
     await model.getByText(t('Equipment location details'), { exact: true }).click();
-    await model.getByRole('combobox', { name: t('Heat measure'), exact: true }).selectOption('seconds');
+    await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
     const placement = model.getByRole('combobox', { name: t('Equipment placement'), exact: true });
     await expect(placement).toHaveValue('');
@@ -172,7 +197,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await detail.getByRole('combobox', { name: t('Inspect period'), exact: true }).selectOption('day');
     await detail.getByLabel(t('Family reporting day'), { exact: true }).fill('2026-11-04');
     await expect(table.getByRole('row', { name: /=ZONE-M1/ }).locator('td')).toHaveText([t('Located'), '0', '0']);
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('seconds');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('seconds');
     await expect(model.locator('.locator-canvas canvas')).toBeVisible();
     const overflow = await page.evaluate(() => ({ width: innerWidth, total: document.documentElement.scrollWidth,
       elements: [...document.querySelectorAll('.analysis-family-detail *')].filter(element => {
@@ -208,7 +233,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     clustered = true;
     await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
     await expect(model.locator('.locator-canvas canvas')).toBeVisible();
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('both');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('both');
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
     await model.getByRole('button', { name: t('Top view'), exact: true }).click();
@@ -218,6 +243,19 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
     await model.locator('.locator-scene-canvas').scrollIntoViewIfNeeded();
     await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-progress-rings-clustered.png') });
+    for (const metric of ['frequency', 'seconds']) {
+      await visualization.selectOption(metric);
+      await expect(canvas).toBeVisible();
+      await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+      await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+      await captureSurface(`${metric}-surface-clustered.png`);
+      await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
+    }
+    await canvas.evaluate(element => element.dispatchEvent(new Event('webglcontextlost', { cancelable: true })));
+    await expect(model.getByRole('alert')).toContainText(t('3D rendering is unavailable on this device. Use the component list below to inspect the model.'));
+    await expect(table.getByRole('row', { name: /=ZONE-S1/ })).toContainText('6');
+    await visualization.selectOption('both');
+    await expect(canvas).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]); expect(writes).toEqual([]);
   });

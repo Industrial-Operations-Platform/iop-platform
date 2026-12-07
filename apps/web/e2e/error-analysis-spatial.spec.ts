@@ -85,7 +85,7 @@ for (const scenario of [
     await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeEnabled();
     await expect(data.getByRole('heading', { name: t(title), exact: true })).toBeVisible();
     if (scenario.width < 1100) expect((await canvas.boundingBox())!.y).toBeLessThan((await data.boundingBox())!.y);
-    await model.getByRole('combobox', { name: t('Heat measure'), exact: true }).selectOption('seconds');
+    await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await canvas.scrollIntoViewIfNeeded();
     await page.screenshot({ path: info.outputPath('error-data-and-model.png') });
     await canvas.screenshot({ path: info.outputPath('error-model-detail.png') });
@@ -93,11 +93,11 @@ for (const scenario of [
     await expect(data).toHaveCount(0);
     await expect(page.locator('.analysis-error-detail, .analysis-charts, .analysis-data')).toHaveCount(0);
     await expect(canvas).toBeVisible();
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('seconds');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('seconds');
     await page.screenshot({ path: info.outputPath('error-model-only.png') });
     await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
     await expect(data.getByRole('heading', { name: t(title), exact: true })).toBeVisible();
-    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('seconds');
+    await expect(model.getByRole('combobox', { name: t('Visualization'), exact: true })).toHaveValue('seconds');
     await modes.getByRole('button', { name: t('Data only'), exact: true }).click();
     await expect(model).toHaveCount(0);
     await expect(data.getByRole('heading', { name: t(title), exact: true })).toBeVisible();

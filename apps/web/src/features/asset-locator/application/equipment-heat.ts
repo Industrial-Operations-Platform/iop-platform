@@ -1,5 +1,6 @@
 import type { EquipmentLocations, EquipmentMeasure } from '../domain/models';
 
+/** Both measures use dual rings; each individual measure uses a spatial surface. */
 export type HeatMeasure = 'both' | 'frequency' | 'seconds';
 export interface ComponentActivity { frequency: number; seconds: number; codes: string[] }
 export interface EquipmentHeat {

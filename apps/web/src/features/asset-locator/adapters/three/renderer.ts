@@ -9,6 +9,7 @@ import { beltLayoutFor } from '../../domain/multi-belt';
 import { panCamera, tiltCamera } from './camera-motion';
 import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 import { addEquipmentMetrics, addSelectionOutline, selectComponentObject } from './equipment-metrics';
+import { createEquipmentSurface, equipmentHitComponent } from './equipment-surface';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -269,7 +270,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     const tile = input.tiles?.[index];
     if (!tile) {
       const object = componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
-      if (input.heat) addEquipmentMetrics(object, input.heat.values.get(c.id), input.heat.maximum, input.heat.metric, input.palette);
+      if (input.heat?.metric === 'both') addEquipmentMetrics(object, input.heat.values.get(c.id), input.heat.maximum, 'both', input.palette);
       return object;
     }
     const group = new THREE.Group();
@@ -304,6 +305,9 @@ export function createSceneRenderer(container: HTMLElement, input: {
     return group;
   });
   objects.forEach(o => scene.add(o));
+  const surface = input.heat && !input.tiles ? createEquipmentSurface(objects, input.heat, input.palette, SCALE, depth) : undefined;
+  if (surface) scene.add(surface);
+  const pickable = surface ? [...objects, surface] : objects;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = input.scene.content.widthMeters != null ? -.001 : -.15;
@@ -336,7 +340,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
   let down = { x: 0, y: 0 };
   const clearHover = () => input.onHover?.(null);
-  const hitsAt = (event: PointerEvent, targets: THREE.Object3D[] = objects) => {
+  const hitsAt = (event: PointerEvent, targets: THREE.Object3D[] = pickable) => {
     const bounds = renderer.domElement.getBoundingClientRect();
     pointer.set((event.clientX - bounds.left) / bounds.width * 2 - 1, -((event.clientY - bounds.top) / bounds.height) * 2 + 1);
     raycaster.setFromCamera(pointer, camera);
@@ -346,14 +350,14 @@ export function createSceneRenderer(container: HTMLElement, input: {
     if (!input.onHover) return;
     if (event.buttons || event.pointerType === 'touch') { clearHover(); return; }
     // Tile surfaces cover the whole area without testing every thumbnail or edge.
-    const hit = hitsAt(event, input.tiles ? tileSurfaces : objects).find(hit => (hit.object as THREE.Mesh).isMesh);
+    const hit = hitsAt(event, input.tiles ? tileSurfaces : pickable).find(hit => (hit.object as THREE.Mesh).isMesh);
     const bounds = container.getBoundingClientRect();
-    input.onHover(hit ? { id: hit.object.userData.componentId as string, x: event.clientX - bounds.left, y: event.clientY - bounds.top } : null);
+    input.onHover(hit ? { id: equipmentHitComponent(hit), x: event.clientX - bounds.left, y: event.clientY - bounds.top } : null);
   };
   const press = (event: PointerEvent) => { clearHover(); down = { x: event.clientX, y: event.clientY }; };
   const select = (event: PointerEvent) => { if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5)
     return; if (event.button !== 0) return; const hit = hitsAt(event).find(hit => (hit.object as THREE.Mesh).isMesh); if (hit) {
-    input.onSelect(hit.object.userData.componentId as string, event.shiftKey || event.ctrlKey || event.metaKey);
+    input.onSelect(equipmentHitComponent(hit), event.shiftKey || event.ctrlKey || event.metaKey);
     return;
   } const point = raycaster.intersectObject(floor)[0]?.point; if (point && input.onPlace)
     input.onPlace({ x: Math.max(0, Math.min(1, point.x / SCALE + 0.5)), y: Math.max(0, Math.min(1, point.z / depth + 0.5)) }); };
