@@ -5,6 +5,7 @@ import { isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 import { importTypes, saveType, type ComponentTypeStore } from './component-types';
 import type { ComponentType } from '../domain/component-types';
+import { assertUniqueAssetPlacements } from '../domain/placements';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
   componentTypes?(): Promise<ComponentType[]>;
@@ -181,7 +182,7 @@ export class Locator {
       }
       const at = this.now();
       const scene: Scene = { id: id || this.ids(), revision: (previous?.revision ?? 0) + 1, authorId: previous?.authorId ?? actor, createdAt: previous?.createdAt ?? at, updatedAt: at, content };
-      await tx.save(scene, { scene, actorId: actor, note, at });
+      await this.saveScene(tx, scene, { scene, actorId: actor, note, at });
       return scene;
     });
   }
@@ -192,7 +193,7 @@ export class Locator {
       const existing = await tx.scenes(), refs = await this.references.list();
       let created = 0;
       const add = async (id: string, content: SceneContent) => { if (existing.some(s => s.id === id))
-        return; const at = this.now(), scene: Scene = { id, revision: 1, authorId: actor, createdAt: at, updatedAt: at, content }; await tx.save(scene, { scene, actorId: actor, note: 'Created an explicitly provisional reference scene.', at }); created++; };
+        return; const at = this.now(), scene: Scene = { id, revision: 1, authorId: actor, createdAt: at, updatedAt: at, content }; await this.saveScene(tx, scene, { scene, actorId: actor, note: 'Created an explicitly provisional reference scene.', at }); created++; };
       await add('component-demonstration', demonstration());
       for (const ref of refs.filter(r => r.kind === 'schematic'))
         await add('reference-' + ref.id, { name: ref.name, group: ref.group, locationId: '', referenceId: ref.id, description: 'Imported source schematic. Trace conveyor components and explicitly link registered assets; physical scale, global alignment and sensor positions remain pending.', calibration: 'pending', surveyNote: '', components: await this.references.components(ref.id) });
@@ -282,7 +283,7 @@ export class Locator {
       await this.references.bytes(candidate.referenceId);
       const at = this.now(), updated: Scene = { ...scene, revision: scene.revision + 1, updatedAt: at,
         content: { ...scene.content, components: structuredClone(candidate.components) } };
-      await tx.save(updated, { scene: updated, actorId: actor, note: 'Prepared provisional equipment geometry from the private schematic; labels, registered identity links and physical survey require review.', at });
+      await this.saveScene(tx, updated, { scene: updated, actorId: actor, note: 'Prepared provisional equipment geometry from the private schematic; labels, registered identity links and physical survey require review.', at });
       return { sceneId: updated.id, revision: updated.revision, status: 'applied' as const };
     });
   }
@@ -295,6 +296,10 @@ export class Locator {
         throw new LocatorError('locator_missing');
       return this.references.bytes(id);
     });
+  }
+  private async saveScene(tx: Transaction, scene: Scene, revision: Revision): Promise<void> {
+    assertUniqueAssetPlacements(scene, await tx.scenes());
+    await tx.save(scene, revision);
   }
   private async existing(tx: Transaction, id: string) { const scene = await tx.get(id); if (!scene)
     throw new LocatorError('locator_missing'); return scene; }

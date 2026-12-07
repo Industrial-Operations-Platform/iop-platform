@@ -5,6 +5,7 @@ import { LocatorError, locatorLimits, type Scene, type Revision, type Asset, typ
 import type { Store, Transaction } from '../../application/locator';
 import type { EquipmentLink, EquipmentLocationRequest } from '../../application/equipment-location';
 import { componentTypeLimit, type ComponentType } from '../../domain/component-types';
+import { assertUniqueAssetPlacements } from '../../domain/placements';
 export interface LocatorLookups {
   audit?: SiteMaterialAudit;
   allowed(tx: SiteTransaction, actor: string, permission: string): Promise<boolean>;
@@ -54,6 +55,7 @@ class PgLocatorTransaction implements Transaction {
   async get(id: string): Promise<Scene | null> { const result = await this.tx.query('SELECT snapshot FROM asset_locator.scenes WHERE organization_id=$1 AND site_id=$2 AND id=$3', [...this.scope, id]); return (result.rows[0]?.snapshot as Scene) ?? null; }
   async save(scene: Scene, revision: Revision): Promise<void> {
     const scenes = await this.scenes(), prior = scenes.find(value => value.id === scene.id);
+    assertUniqueAssetPlacements(scene, scenes);
     if (prior && scene.revision !== prior.revision + 1)
       throw new LocatorError('locator_conflict');
     if (!prior && scenes.length >= locatorLimits.scenes)

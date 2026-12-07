@@ -25,6 +25,10 @@ const { composePlatformLocator }=require('../../../apps/api/dist/host/locator-co
 const { composeAccess }=require('../../../apps/api/dist/host/access-composition');
 let container,configs,pool,asset,referenceRoot;
 const scope={organizationId:'locator-org',siteId:'locator-site'},locations=[{id:'area',label:'Fixture area',parentId:'',role:'area',sectorKey:''}];
+async function registerAsset(code) {
+ const assets = new Assets(new PgAssets(pool, scope, { allowed: (tx, actor, permission) => allowed(tx, actor, permission), names: async (_tx, ids) => new Map(ids.map(id => [id, id])), sources: [] }), locations, 'UTC', randomUUID, () => new Date().toISOString());
+ return assets.save('locator-admin', { key: randomUUID(), id: '', expectedRevision: 0, note: '', content: { code, name: code, type: 'Sensor', locationId: 'area', status: 'unverified', validationNote: '', description: 'Synthetic placement fixture', aliases: [] } });
+}
 async function admin(work){const client=new Client(configs.bootstrap);await client.connect();try{return await work(client);}finally{await client.end();}}
 const allowed=(tx,actor,permission,target=scope)=>evaluateSiteAccess(tx,{...target,userId:actor,permissions:[permission]}).then(r=>r.allowed);
 function service(target=scope){return new Locator(new PgLocator(pool,target,{allowed:(tx,actor,p)=>allowed(tx,actor,p,target),profile:(tx,actor)=>sitePersonProfile(tx,target.organizationId,target.siteId,actor),asset:async(tx,id)=>(await allowed(tx,tx.context.userId,'assets.read',target))?locatorAsset(tx,id):null,assets:async(tx,search)=>(await allowed(tx,tx.context.userId,'assets.read',target))?locatorAssets(tx,search):[],problems:async()=>({items:[],coverage:[{kind:'handover',status:'not-authorized'},{kind:'maintenance',status:'not-authorized'}]})}),{list:async()=>[],bytes:async()=>new Uint8Array(),components:async()=>[]},locations,randomUUID,()=>new Date().toISOString());}
@@ -57,13 +61,45 @@ test('component catalog import rolls back all entries on conflict and uses safe 
  expect(events.rows.length).toBeGreaterThan(0);expect(JSON.stringify(events.rows)).not.toContain('Synthetic import equipment');
 });
 test('real scoped runtime persists placements and immutable revisions; concurrent stale save loses cleanly',async()=>{const app=service(),content=demonstration();content.components[0].assetId=asset.id;const created=await app.save('locator-admin',{id:'',expectedRevision:0,note:'Explicit fixture link',content});const updates=await Promise.allSettled([app.save('locator-admin',{id:created.id,expectedRevision:1,note:'First revision',content:{...content,name:'First revision'}}),app.save('locator-admin',{id:created.id,expectedRevision:1,note:'Second revision',content:{...content,name:'Second revision'}})]);expect(updates.filter(r=>r.status==='fulfilled')).toHaveLength(1);expect(updates.find(r=>r.status==='rejected').reason.code).toBe('locator_conflict');const history=await app.history('locator-admin',created.id);expect(history.revisions.map(r=>r.scene.revision)).toEqual([2,1]);expect(history.revisions[1].scene.content.name).toBe('Component demonstration');const placements=await runSiteOperation(pool,{...scope,userId:'locator-admin',permissions:['locator.read']},tx=>tx.query('SELECT current,revision FROM asset_locator.placements WHERE organization_id=$1 AND site_id=$2 AND scene_id=$3 ORDER BY revision',[scope.organizationId,scope.siteId,created.id]));expect(placements.rows).toEqual([{current:false,revision:1},{current:true,revision:2}]);});
+test('concurrent claims across scenes admit one point; duplicate rejection is atomic and relocation retains history', async () => {
+ const asset = await registerAsset('unique-placement-fixture'), app = composePlatformLocator(pool, scope, locations, referenceRoot ??= mkdtempSync(join(tmpdir(), 'unique-placement-')));
+ const content = demonstration(); content.components[0].assetId = asset.id;
+ const input = { id: '', expectedRevision: 0, note: 'Concurrent point claim', content };
+ const claims = await Promise.allSettled([app.save('locator-admin', input), app.save('locator-admin', input)]);
+ expect(claims.filter(result => result.status === 'fulfilled')).toHaveLength(1);
+ expect(claims.find(result => result.status === 'rejected').reason.code).toBe('locator_asset_already_placed');
+ const original = claims.find(result => result.status === 'fulfilled').value;
+ const state = () => admin(async client => {
+  const result = {};
+  for (const table of ['asset_locator.scenes', 'asset_locator.revisions', 'asset_locator.placements', 'audit.site_events']) {
+   result[table] = (await client.query(`SELECT to_jsonb(record) AS data FROM ${table} record WHERE organization_id=$1 AND site_id=$2 ORDER BY to_jsonb(record)::text`, [scope.organizationId, scope.siteId])).rows;
+  }
+  return result;
+ });
+ const before = await state();
+ expect((await app.locate('locator-admin', asset.id)).results[0].placements).toHaveLength(1);
+ const duplicate = { ...content, components: [content.components[0], { ...content.components[0], id: 'duplicate-point' }] };
+ await expect(app.save('locator-admin', { ...input, id: original.id, expectedRevision: 1, content: duplicate })).rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+ await expect(app.save('locator-admin', input)).rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+ expect(await state()).toEqual(before);
+ const moved = await app.save('locator-admin', { ...input, id: original.id, expectedRevision: 1, content: { ...content, components: content.components.map(component => ({ ...component, x: .6 })) } });
+ await app.save('locator-admin', { ...input, id: original.id, expectedRevision: 2, content: { ...moved.content, components: moved.content.components.map(component => ({ ...component, assetId: '' })) } });
+ const replacement = await app.save('locator-admin', input);
+ expect((await app.locate('locator-admin', asset.id)).results[0].placements.map(value => value.sceneId)).toEqual([replacement.id]);
+ const history = await app.history('locator-admin', original.id);
+ expect(history.revisions.map(value => value.scene.revision)).toEqual([3, 2, 1]);
+ expect(history.revisions[2].scene).toEqual(original);
+ const points = await admin(client => client.query('SELECT current FROM asset_locator.placements WHERE organization_id=$1 AND site_id=$2 AND asset_id=$3 ORDER BY current', [scope.organizationId, scope.siteId, asset.id]));
+ expect(points.rows).toEqual([{ current: false }, { current: false }, { current: true }]);
+});
 test('forced RLS hides direct unscoped rows and cross-organization locators stay denied',async()=>{expect((await pool.query('SELECT id FROM asset_locator.scenes')).rows).toEqual([]);await expect(service({organizationId:'locator-other',siteId:'locator-foreign'}).context('locator-admin')).rejects.toBeInstanceOf(Error);const result=await service().search('locator-admin',{search:'fixture-sensor',unplacedOnly:false});expect(result.results[0].placements.length).toBeGreaterThan(0);});
 test('Team Leader and Task Force retain viewing but cannot configure with obsolete manager grants',async()=>{const app=service();for(const actor of ['locator-lead','locator-task']){await admin(c=>c.query("INSERT INTO users_rbac.site_role_assignments(organization_id,site_id,user_id,role_id,is_active) VALUES($1,$2,$3,'locator-manager',true) ON CONFLICT(organization_id,user_id,site_id,role_id) DO UPDATE SET is_active=true",[scope.organizationId,scope.siteId,actor]));expect((await app.context(actor)).canManage).toBe(false);expect((await app.query(actor,{search:'',group:''})).total).toBeGreaterThan(0);await expect(app.bootstrap(actor)).rejects.toBeInstanceOf(Error);await expect(app.save(actor,{id:'',expectedRevision:0,note:'Obsolete grant does not authorize configuration',content:demonstration()})).rejects.toBeInstanceOf(Error);}});
 test('technician is denied even with stale grants, and current revocation takes effect',async()=>{await admin(c=>c.query("INSERT INTO users_rbac.site_role_assignments(organization_id,site_id,user_id,role_id,is_active) VALUES('locator-org','locator-site','locator-tech','locator-reader',true) ON CONFLICT(organization_id,user_id,site_id,role_id) DO UPDATE SET is_active=true"));await expect(service().context('locator-tech')).rejects.toBeInstanceOf(Error);await admin(c=>c.query("UPDATE users_rbac.site_role_assignments SET is_active=false WHERE organization_id='locator-org' AND site_id='locator-site' AND user_id='locator-task' AND role_id='locator-reader'"));await expect(service().context('locator-task')).rejects.toBeInstanceOf(Error);});
 test('revision tables cannot be updated and a foreign asset link cannot leave partial scene state',async()=>{await expect(pool.query("UPDATE asset_locator.revisions SET snapshot='{}'::jsonb")).rejects.toMatchObject({code:'42501'});const app=service(),before=await app.query('locator-admin',{search:'',group:''}),content=demonstration();content.components[0].assetId='foreign-asset';await expect(app.save('locator-admin',{id:'',expectedRevision:0,note:'Rejected foreign link',content})).rejects.toMatchObject({code:'invalid_locator'});expect((await app.query('locator-admin',{search:'',group:''})).total).toBe(before.total);});
 
 test('actual host grants readers compact identity and independent source coverage while stale writers stay denied',async()=>{
- referenceRoot=mkdtempSync(join(tmpdir(),'iop-211-locator-'));
+ const asset=await registerAsset('reader-placement-fixture');
+ referenceRoot??=mkdtempSync(join(tmpdir(),'iop-211-locator-'));
  const app=composePlatformLocator(pool,scope,locations,referenceRoot),content=demonstration();content.components[0].assetId=asset.id;
  const scene=await app.save('locator-admin',{id:'',expectedRevision:0,note:'Reader authorization fixture',content});
  await admin(c=>c.query("UPDATE users_rbac.site_role_assignments SET is_active=true WHERE user_id='locator-task' AND role_id='locator-reader'"));
@@ -128,7 +164,7 @@ test('projected site byte capacity rejects creates and replacements before scene
  if(!referenceRoot)referenceRoot=mkdtempSync(join(tmpdir(),'iop-211-locator-capacity-'));
  const app=composePlatformLocator(pool,scope,locations,referenceRoot),bytes=scene=>Buffer.byteLength(JSON.stringify(scene));
  const target=await app.save('locator-admin',{id:'',expectedRevision:0,note:'Small replacement target',content:demonstration()});
- const largeContent=(name,noteLength)=>{const content=demonstration(),template=content.components[0];return {...content,name,components:Array.from({length:1000},(_,index)=>({...template,id:`capacity-${index}`,label:`Capacity component ${index}`,x:0.5,y:0.5,assetId:index===0?asset.id:'',note:'x'.repeat(noteLength)}))};};
+ const largeContent=(name,noteLength)=>{const content=demonstration(),template=content.components[0];return {...content,name,components:Array.from({length:1000},(_,index)=>({...template,id:`capacity-${index}`,label:`Capacity component ${index}`,x:0.5,y:0.5,assetId:'',note:'x'.repeat(noteLength)}))};};
  const probe=(content,original)=>({id:original?.id??randomUUID(),revision:(original?.revision??0)+1,authorId:'locator-admin',createdAt:original?.createdAt??'2026-10-14T12:00:00.000Z',updatedAt:'2026-10-14T12:00:00.000Z',content});
  let current=await app.query('locator-admin',{search:'',group:''}),total=current.scenes.reduce((value,scene)=>value+bytes(scene),0),first;
  for(let index=0;index<locatorLimits.scenes;index++){

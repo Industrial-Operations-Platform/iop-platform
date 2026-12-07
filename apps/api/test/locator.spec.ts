@@ -26,6 +26,48 @@ test('multi-belt admission checks count, finite width, available footprint and g
   expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('beltLayout');
 });
 const reference: Reference = { id: 'a'.repeat(64), name: 'Area drawing', group: 'Area group', sourcePath: 'External/Area.png', sha256: 'a'.repeat(64), width: 1600, height: 900, bytes: 24, importedAt: '2026-10-14T12:00:00.000Z', kind: 'schematic' };
+test('one asset cannot claim two components in one scene or another current scene', async () => {
+  const h = harness(), content = demonstration();
+  content.components[0].assetId = 'asset-a';
+  const duplicate = { ...content, components: [content.components[0], { ...content.components[0], id: 'second-point' }] };
+  await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Duplicate points', content: duplicate }))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  expect(h.scenes.size).toBe(0); expect(h.revisions).toHaveLength(0);
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'First point', content });
+  await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Another scene', content }))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  await expect(h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Duplicate in existing scene', content: duplicate }))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  expect(h.scenes.size).toBe(1); expect(h.revisions).toHaveLength(1);
+  expect(h.scenes.get(original.id)).toEqual(original);
+});
+test('moving a point or explicitly unlinking and relinking preserves immutable placement history', async () => {
+  const h = harness(), content = demonstration(); content.components[0].assetId = 'asset-a';
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'First point', content });
+  const moved = await h.app.save('manager', { id: original.id, expectedRevision: 1, note: 'Move same point',
+    content: { ...content, components: content.components.map(component => ({ ...component, x: .7 })) } });
+  expect(moved.content.components[0].assetId).toBe('asset-a');
+  await h.app.save('manager', { id: original.id, expectedRevision: 2, note: 'Remove old link',
+    content: { ...moved.content, components: moved.content.components.map(component => ({ ...component, assetId: '' })) } });
+  const replacement = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Place elsewhere', content });
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements.map(value => value.sceneId)).toEqual([replacement.id]);
+  expect(h.revisions[0].scene).toEqual(original);
+  expect(h.revisions[1].scene).toEqual(moved);
+});
+test('legacy conflicting scenes remain readable and can be repaired without blocking unrelated assets', async () => {
+  const h = harness(), content = demonstration(); content.components[0].assetId = 'asset-a';
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original point', content });
+  const legacy = { ...structuredClone(original), id: 'legacy-duplicate' }; h.scenes.set(legacy.id, legacy);
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements).toHaveLength(2);
+  await expect(h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Keep conflict', content }))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  const unrelated = structuredClone(content); unrelated.components[0].assetId = 'asset-b';
+  await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Different asset', content: unrelated });
+  await h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Remove incorrect link',
+    content: { ...content, components: content.components.map(component => ({ ...component, assetId: '' })) } });
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements).toHaveLength(1);
+  expect(h.scenes.get(original.id)).toEqual(original);
+});
 function harness() { let actor = 'manager', manage = true, at = 0, sequence = 0; const scenes = new Map<string, Scene>(), revisions: Revision[] = []; const assets: Asset[] = [{ id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }, { id: 'asset-b', code: 'B', name: 'Sensor B', locationId: 'area', status: 'validated' }]; const tx: Transaction = { get: async (id) => scenes.get(id) ?? null, canManage: true, scenes: async () => [...scenes.values()], save: async (s, r) => { scenes.set(s.id, structuredClone(s)); revisions.push(structuredClone(r)); }, history: async (id, before) => revisions.filter(r => r.scene.id === id && r.scene.revision < before).reverse().slice(0, 31), asset: async (id) => assets.find(a => a.id === id) ?? null, assets: async (needle) => assets.filter(a => a.code.includes(needle) || a.name.includes(needle)), problems: async (ids) => ({ items: ids.includes('asset-a') ? [{ assetId: 'asset-a', kind: 'handover', id: 'problem-a', title: 'Reported blockage', status: 'open', recordedAt: '2026-10-14T10:00:00.000Z' }] : [], coverage: [{ kind: 'handover', status: 'available' }, { kind: 'maintenance', status: 'not-authorized' }] }) }; const store: Store = { run: async (_actor, permission, work) => { if (_actor !== actor || permission === 'locator.manage' && !manage)
     throw new LocatorError('locator_denied'); tx.canManage = manage; return work(tx); } }; const references: References = { list: async () => [reference], bytes: async () => new Uint8Array([1]), components: async () => [{ ...demonstration().components[0], id: 'private-trace', note: 'Traced from a private schematic.' }] }; const app = new Locator(store, references, [{ id: 'area', label: 'Area', parentId: '' }], () => `scene-${++sequence}`, () => new Date(Date.UTC(2026, 9, 14, 12, 0, at++)).toISOString()); return { app, scenes, revisions, assets, deny: () => { manage = false; }, references, store, tx }; }
 test('bootstrap creates idempotent provisional private scenes and preserves later edits', async () => { const h = harness(); expect((await h.app.bootstrap('manager')).created).toBe(2); expect((await h.app.bootstrap('manager')).created).toBe(0); const privateScene = await h.app.detail('manager', 'reference-' + reference.id); expect(privateScene.scene.content.components[0]).toMatchObject({ id: 'private-trace', elevation: null, assetId: '', verification: 'provisional' }); const changed = await h.app.save('manager', { id: privateScene.scene.id, expectedRevision: 1, note: 'Added review note', content: { ...privateScene.scene.content, description: 'Reviewed draft' } }); await h.app.bootstrap('manager'); expect((await h.app.detail('manager', changed.id)).scene.content.description).toBe('Reviewed draft'); expect(h.revisions).toHaveLength(3); });
