@@ -65,3 +65,6 @@ Documentation links/statuses, diff whitespace and secret hygiene are checked bef
 the local commit. The owner subsequently authorized merging
 `feature/IOP-260-sensor-metric-highlights` into `develop` and pushing both to `origin`;
 publication is verified in the [publication evidence](IOP-260-publication-plan.md).
+The subsequently reported mobile context-loss regression is corrected and the
+complete remote validation/delivery is confirmed in the
+[CI correction evidence](IOP-260-renderer-fallback-plan.md).

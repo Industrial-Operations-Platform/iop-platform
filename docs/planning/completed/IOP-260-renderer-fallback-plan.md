@@ -1,6 +1,6 @@
 # IOP-260 — Mobile renderer fallback correction
 
-Status: In progress. Authorized by the owner's failed-validation report on 2026-12-07,
+Status: Completed on 2026-12-07. Authorized by the owner's failed-validation report,
 continuing the approved IOP-260 develop/origin publication request.
 Branch: `fix/IOP-260-renderer-fallback`, created from clean synchronized develop `952489c`.
 [Item](../items/IOP-260-sensor-metric-highlights.md).
@@ -37,7 +37,7 @@ server. Local database integration is unavailable; the remote full platform job
 must confirm database/container checks. Check documentation links/statuses and
 whitespace; leave develop clean and synchronized after approved publication.
 
-## Evidence so far
+## Verified evidence and publication
 
 - Reproduced the exact mobile failure before the fix. Computed styles showed the
   `hidden` canvas wrapper still displayed as flex with height 112px, while the
@@ -47,8 +47,26 @@ whitespace; leave develop clean and synchronized after approved publication.
   The regression now checks zero hidden-wrapper height and a loaded, visible
   fallback image; it keeps all private-reference and editor-exit checks.
 - Production build/design guards and all 78 web suites / 541 tests pass.
-- All 186 browser scenarios are running against the corrected build. Two early
-  Administrator tests hit Windows sandbox EPERM on their existing hardcoded
-  `C:\\tmp` screenshot paths; those tests are unrelated to the CSS correction.
-  Preserve their code and verify them with appropriate local artifact permission,
-  alongside the complete Linux CI run. Completion awaits actual full validation.
+- All 186 local browser scenarios were verified: 167 passed initially; the other
+  19 were blocked only by Windows sandbox EPERM at existing `/tmp` screenshot
+  paths and passed when rerun with artifact-write permission. No unrelated tests
+  were changed. Desktop/mobile fallback screenshots were visually inspected;
+  evidence is retained under ignored `tmp/IOP-260-fallback-evidence/`.
+- Correction commit `f17c54b` was merged without conflicts as `3844283` and the
+  correction branch/develop were published atomically. Their application trees
+  match exactly. Task-owned native fixture and preview servers were stopped.
+- [Full GitHub validation](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/47718632877)
+  completed successfully for `38442832d20b262b3229fbdc1b33a222bef4fd33`:
+  API 632, web 541, database 348 and browser 186 tests passed, alongside repository
+  guards and unit checks. All four container builds and the synthetic Railway image
+  checks (migrations, combined web/API, secure login, required password change and
+  non-root runtime) passed. The existing automatic Railway delivery and live-access
+  verification job also succeeded; no manual deployment was performed.
+- This result supersedes the failed runtime run on `4c950fe`; the intermediate
+  documentation-only green run was never treated as full validation evidence.
+
+## Closure
+
+Item/backlog status is synchronized and this plan is archived. Publish this
+documentation-only closure on the correction branch and develop under the existing
+authorization, verify final remote refs and leave the primary develop checkout clean.
