@@ -17,6 +17,7 @@ See the [workflow](workflow.md).
 | [IOP-260 — Sensor metrics and synchronized 3D highlights](items/IOP-260-sensor-metric-highlights.md) | Completed; correction published, full CI and automatic Railway delivery verified |
 | [IOP-261 — Transparent metric crowns with bounded relative heights](items/IOP-261-transparent-metric-crowns.md) | Completed; published through develop, full CI and automatic Railway delivery verified |
 | [IOP-262 — Flat dual progress rings for analytical sensors](items/IOP-262-dual-progress-rings.md) | Completed locally; owner-approved publication is in progress |
+| [IOP-264 — 3D views in progressive Error analysis](items/IOP-264-error-analysis-3d.md) | Completed locally; publication approval pending |
 
 ## Owner-requested same-date import replacement
 
