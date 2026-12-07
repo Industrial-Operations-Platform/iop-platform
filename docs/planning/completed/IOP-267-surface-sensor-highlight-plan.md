@@ -1,6 +1,6 @@
 # IOP-267 — Surface sensor highlight execution
 
-Status: Completed locally on 2026-12-07; publication pending owner approval.
+Status: Completed on 2026-12-07; story and develop published to origin.
 Authorized by the owner's 2026-12-07 request.
 Branch: `fix/IOP-267-surface-sensor-highlight`, from clean develop `c1e6f01`.
 [Item](../items/IOP-267-surface-sensor-highlight.md).
@@ -63,6 +63,7 @@ Chart hover changes only the in-memory visual selection and restores persistent
 selection on leave/view/report changes. It does not focus the camera, fetch data
 or rebuild the renderer. An unambiguous placement must belong to the current scene;
 multiple placements retain their explicit choice. No installed/private data was
-changed. Item/backlog are synchronized and this plan is archived. Publication
-requires owner approval under the shared workflow; no merge, push or deployment
-is included in this increment.
+changed. Item/backlog are synchronized and this plan is archived. The owner
+subsequently authorized merging the story into develop and publishing both refs
+to origin; see the [publication evidence](IOP-267-publication-plan.md).
+Remote CI/delivery success is not claimed.
