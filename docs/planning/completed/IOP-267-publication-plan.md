@@ -1,6 +1,6 @@
 # IOP-267 — Owner-approved develop publication
 
-Status: In progress. The owner explicitly authorized uploading the completed
+Status: Completed publication on 2026-12-07. The owner explicitly authorized uploading the completed
 correction, updating origin and leaving the primary checkout on develop on
 2026-12-07. No further confirmation is required for this merge/publication.
 Branch: `fix/IOP-267-surface-sensor-highlight`; implementation `88c5e58`.
@@ -27,8 +27,21 @@ This publication includes no stage/master promotion, force push, history rewrite
 branch deletion, manual deployment or installed/private data changes. Remote
 CI/delivery success is not claimed by Git-publication verification.
 
-## Evidence
+## Verified publication and closure
 
-Origin fetch succeeded; the story checkout is clean. Local and remote develop
-match `c1e6f01f4aae64d92e4f1b3db1f05269eeb854c7` with zero divergence.
-Merge, push and final server-ref verification are pending.
+- Origin fetch confirmed clean local/remote develop at `c1e6f01`. Authorization
+  commit `1af8a67` retains implementation `88c5e58`; conflict-free merge `ced617c`
+  integrates the story into develop. The complete merge tree matches the story,
+  and application/configuration files match validated implementation `88c5e58`.
+  Recorded implementation validation therefore remains applicable.
+- Atomic publication succeeded. Independent server-head readback confirmed
+  develop `ced617c8f339ea9a148ebb19dc82a5727e336f58` and story
+  `1af8a67801b0b2f388451129dcd8761535d79c15`. Both refs track origin.
+- This documentation closure synchronizes item/backlog and implementation evidence
+  and archives the publication plan. Commit it on the story, merge into develop
+  and publish both refs under the same authorization; independently verify the
+  final server heads, zero divergence and clean primary checkout on develop.
+  Documentation links/statuses, whitespace and bounded secret hygiene are checked
+  before the closure commit. No application files change in this closure.
+- No GitHub Actions or automatic delivery status is polled or claimed successful.
+  Other review branches/worktrees are preserved.

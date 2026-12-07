@@ -20,7 +20,7 @@ See the [workflow](workflow.md).
 | [IOP-264 — 3D views in progressive Error analysis](items/IOP-264-error-analysis-3d.md) | Completed; published through develop; remote runtime validation in progress at publication closure |
 | [IOP-265 — Selectable spatial activity surfaces and dual rings](items/IOP-265-spatial-activity-surfaces.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
 | [IOP-266 — Continuous analytical surface and focused 3D navigation](items/IOP-266-3d-navigation-surface.md) | Completed; published through develop; CI/delivery verification delegated to the owner |
-| [IOP-267 — Visible chart-to-surface sensor highlights](items/IOP-267-surface-sensor-highlight.md) | Completed locally; publication authorized |
+| [IOP-267 — Visible chart-to-surface sensor highlights](items/IOP-267-surface-sensor-highlight.md) | Completed; story and develop published to origin |
 
 ## Owner-requested same-date import replacement
 
