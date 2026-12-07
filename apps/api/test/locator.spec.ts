@@ -59,14 +59,39 @@ test('legacy conflicting scenes remain readable and can be repaired without bloc
   const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original point', content });
   const legacy = { ...structuredClone(original), id: 'legacy-duplicate' }; h.scenes.set(legacy.id, legacy);
   expect((await h.app.locate('manager', 'asset-a')).results[0].placements).toHaveLength(2);
-  await expect(h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Keep conflict', content }))
+  const renamed = structuredClone(content); renamed.components[0].label = 'Renamed existing component';
+  const saved = await h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Rename retained link', content: renamed });
+  expect(saved.content.components[0]).toMatchObject({ id: content.components[0].id, assetId: 'asset-a', label: 'Renamed existing component' });
+  expect((await h.app.locate('manager', 'asset-a')).results[0].placements).toHaveLength(2);
+  const replacement = structuredClone(renamed); replacement.components[0].id = 'replacement-point';
+  await expect(h.app.save('manager', { id: legacy.id, expectedRevision: 2, note: 'Replace conflicting point', content: replacement }))
     .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
   const unrelated = structuredClone(content); unrelated.components[0].assetId = 'asset-b';
   await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Different asset', content: unrelated });
-  await h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Remove incorrect link',
+  await h.app.save('manager', { id: legacy.id, expectedRevision: 2, note: 'Remove incorrect link',
     content: { ...content, components: content.components.map(component => ({ ...component, assetId: '' })) } });
   expect((await h.app.locate('manager', 'asset-a')).results[0].placements).toHaveLength(1);
   expect(h.scenes.get(original.id)).toEqual(original);
+});
+
+test('legacy duplicate links within one scene allow renaming but cannot be expanded or transferred', async () => {
+  const h = harness(), content = demonstration(); content.components[0].assetId = 'asset-a';
+  const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original point', content });
+  const legacy = structuredClone(original); legacy.content.components[1].assetId = 'asset-a'; h.scenes.set(legacy.id, legacy);
+  const renamed = structuredClone(legacy.content); renamed.components[0].label = 'Updated name';
+  const saved = await h.app.save('manager', { id: legacy.id, expectedRevision: 1, note: 'Rename existing point', content: renamed });
+  expect(saved.content.components.map(component => component.assetId)).toEqual(legacy.content.components.map(component => component.assetId));
+  expect(h.revisions[0].scene).toEqual(original);
+  for (const index of [1, 2]) {
+    const changed = structuredClone(saved.content);
+    changed.components[index] = { ...changed.components[index], id: 'new-point', assetId: 'asset-a' };
+    await expect(h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'New conflicting assignment', content: changed }))
+      .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  }
+  const repaired = structuredClone(saved.content); repaired.components[1].assetId = '';
+  await h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'Remove duplicate', content: repaired });
+  await expect(h.app.save('manager', { id: saved.id, expectedRevision: 3, note: 'Restore removed duplicate', content: saved.content }))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
 });
 function harness() { let actor = 'manager', manage = true, at = 0, sequence = 0; const scenes = new Map<string, Scene>(), revisions: Revision[] = []; const assets: Asset[] = [{ id: 'asset-a', code: 'A', name: 'Sensor A', locationId: 'area', status: 'unverified' }, { id: 'asset-b', code: 'B', name: 'Sensor B', locationId: 'area', status: 'validated' }]; const tx: Transaction = { get: async (id) => scenes.get(id) ?? null, canManage: true, scenes: async () => [...scenes.values()], save: async (s, r) => { scenes.set(s.id, structuredClone(s)); revisions.push(structuredClone(r)); }, history: async (id, before) => revisions.filter(r => r.scene.id === id && r.scene.revision < before).reverse().slice(0, 31), asset: async (id) => assets.find(a => a.id === id) ?? null, assets: async (needle) => assets.filter(a => a.code.includes(needle) || a.name.includes(needle)), problems: async (ids) => ({ items: ids.includes('asset-a') ? [{ assetId: 'asset-a', kind: 'handover', id: 'problem-a', title: 'Reported blockage', status: 'open', recordedAt: '2026-10-14T10:00:00.000Z' }] : [], coverage: [{ kind: 'handover', status: 'available' }, { kind: 'maintenance', status: 'not-authorized' }] }) }; const store: Store = { run: async (_actor, permission, work) => { if (_actor !== actor || permission === 'locator.manage' && !manage)
     throw new LocatorError('locator_denied'); tx.canManage = manage; return work(tx); } }; const references: References = { list: async () => [reference], bytes: async () => new Uint8Array([1]), components: async () => [{ ...demonstration().components[0], id: 'private-trace', note: 'Traced from a private schematic.' }] }; const app = new Locator(store, references, [{ id: 'area', label: 'Area', parentId: '' }], () => `scene-${++sequence}`, () => new Date(Date.UTC(2026, 9, 14, 12, 0, at++)).toISOString()); return { app, scenes, revisions, assets, deny: () => { manage = false; }, references, store, tx }; }

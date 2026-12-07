@@ -463,6 +463,18 @@ the model. Typing, clearing search text or a failed search preserves the current
 link shown below the input. Only selecting an exact registered identity or choosing
 **Unlink asset** changes the draft. Add a revision note and save to persist it.
 
+Selecting a registered identity or confirming registration initializes **Label**
+from the returned registered asset name. Later label edits keep the same component
+and canonical asset IDs and do not register the source association again. Cancelled
+or failed registration keeps the previous label and link. The new label is persisted
+with the normal scene revision save.
+
+New assignments to an asset already placed elsewhere remain rejected. Scenes with
+legacy duplicate placements may retain their existing component/asset links while
+renaming or editing those components, or remove links to repair the ambiguity.
+They cannot add or transfer a conflicting assignment to a new component. Existing
+ambiguity remains visible for review and excluded from analytical spatial metrics.
+
 For an explicitly linked asset, Administrator may **Check imported alarm evidence**.
 Assets supplies exact source aliases or approved single-candidate mappings and OIP
 supplies original messages with import, physical record and reporting-date provenance.

@@ -329,7 +329,7 @@ for (const scenario of [
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Choose the exact registered equipment');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
-    expect(fixture.saves[0].content.components[0]).toEqual({ ...original, assetId: 'registered-125' });
+    expect(fixture.saves[0].content.components[0]).toEqual({ ...original, label: 'Drive 125', assetId: 'registered-125' });
     expect(fixture.saves[0].content.components.slice(1)).toEqual(untouched);
     await expect(main.locator('.locator-asset-current')).toContainText('VR-125 — Drive 125');
     await button('Unlink asset', 'Betriebsmittelzuordnung entfernen').click();
@@ -391,6 +391,7 @@ for (const scenario of [
     await dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     expect(requests).toHaveLength(1);
+    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue(source.code);
     expect(requests[0].content).toMatchObject({ code: source.code, locationId: source.areaId, status: 'unverified', aliases: [
       { namespace: 'analytics', sourceId: source.sourceId, code: source.code, sector: source.sector, area: source.area, departmentId: '', areaId: '' },
       { namespace: 'site-equipment', sourceId: '', code: source.code, sector: '', area: '', departmentId: source.departmentId, areaId: source.areaId },
@@ -406,12 +407,22 @@ for (const scenario of [
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
     expect(fixture.saves[0].content.components[0].assetId).toBe('new-source-sensor');
+    expect(fixture.saves[0].content.components[0].label).toBe(source.code);
+    await button(`${source.code} — sensor`, `${source.code} — Sensor`).click();
+    await main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true }).fill('Renamed reported sensor');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Rename while retaining the analytical association');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(2);
+    expect(fixture.saves[1].content.components[0]).toMatchObject({ id: 'sensor-a', label: 'Renamed reported sensor', assetId: 'new-source-sensor' });
+    expect(requests).toHaveLength(1);
+    expect(fixture.registeredAssets.find(asset => asset.id === 'new-source-sensor')).toMatchObject({ aliases: requests[0].content.aliases });
     await page.reload();
     await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
     await main.locator('.locator-scene-card').first().click();
     await button('Edit model', 'Modell bearbeiten').click();
-    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await button('Renamed reported sensor — sensor', 'Renamed reported sensor — Sensor').click();
     await expect(main.locator('.locator-asset-current')).toContainText(source.code);
+    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue('Renamed reported sensor');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
   });
@@ -457,6 +468,7 @@ for (const scenario of [
     await confirm.click();
     await expect(dialog.getByRole('alert')).toBeVisible();
     await expect(main.locator('.locator-asset-current')).toContainText('OLD');
+    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue('Guard sensor');
     await confirm.click();
     await expect(dialog).toHaveCount(0);
     expect(requests).toHaveLength(2); expect(requests[0]).toEqual(requests[1]);
@@ -464,20 +476,32 @@ for (const scenario of [
     expect(requests[0].key).toBeTruthy();
     expect(fixture.saves).toHaveLength(0);
     await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    const label = main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true });
+    await expect(label).toHaveValue('=SENSOR-NEW');
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Link the confirmed new sensor');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
-    expect(fixture.saves[0].content.components[0]).toMatchObject({ assetId: 'new-sensor', verification: 'provisional' });
+    expect(fixture.saves[0].content.components[0]).toMatchObject({ label: '=SENSOR-NEW', assetId: 'new-sensor', verification: 'provisional' });
     expect(fixture.saves[0].content.components.slice(1)).toEqual(untouched);
     await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await label.fill('Renamed guard sensor');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Rename the existing component without registering its link again');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(2);
+    expect(fixture.saves[1].content.components[0]).toMatchObject({ id: 'sensor-a', label: 'Renamed guard sensor', assetId: 'new-sensor' });
+    expect(requests).toHaveLength(2);
     await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-registration-saved.png') });
     await page.reload();
     await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
     await main.locator('.locator-scene-card').first().click();
     await button('Edit model', 'Modell bearbeiten').click();
-    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await button('Renamed guard sensor — sensor', 'Renamed guard sensor — Sensor').click();
     await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    await expect(label).toHaveValue('Renamed guard sensor');
+    await label.scrollIntoViewIfNeeded();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-renamed-link-reloaded.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
   });

@@ -88,18 +88,26 @@ test('live link suggestions retain identity until an exact choice and save only 
   expect(gateway.search).toHaveBeenCalledWith({ search: 'VR-076', unplacedOnly: false });
   await act(async () => { fireEvent.click(option); });
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  expect(screen.getByLabelText('Label')).toHaveValue(next.name);
   fireEvent.change(input, { target: { value: 'Arbitrary unregistered draft' } });
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Link the reviewed registered drive' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
-  await waitFor(() => expect(gateway.save).toHaveBeenCalledWith({ id: scene.id, expectedRevision: 1, note: 'Link the reviewed registered drive', content: { ...content, components: [{ ...component, assetId: next.id }] } }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledWith({ id: scene.id, expectedRevision: 1, note: 'Link the reviewed registered drive', content: { ...content, components: [{ ...component, label: next.name, assetId: next.id }] } }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Unlink asset' })).toBeEnabled());
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Locally renamed drive' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Rename without registering again' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 2,
+    content: { ...content, components: [{ ...component, label: 'Locally renamed drive', assetId: next.id }] } })));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Unlink asset' })).toBeEnabled());
+  expect(screen.getByLabelText('Label')).toHaveValue('Locally renamed drive');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlink asset' })); });
   fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Remove this placement link' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
-  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 2, content: { ...content, components: [{ ...component, assetId: '' }] } })));
+  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 3, content: { ...content, components: [{ ...component, label: 'Locally renamed drive', assetId: '' }] } })));
   await screen.findByText('Scene revision saved.');
 });
 

@@ -332,7 +332,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     asset={linkedAssets.find(asset => asset.id === component.assetId)} change={asset => {
       const retained = new Set(draft?.components.filter(item => item.id !== component.id).map(item => item.assetId));
       setResolvedAssets(previous => [...previous.filter(item => item.id !== asset?.id && retained.has(item.id)), ...(asset ? [asset] : [])]);
-      modify({ ...component, assetId: asset?.id ?? '', verification: 'provisional' });
+      modify({ ...component, label: asset?.name ?? component.label, assetId: asset?.id ?? '', verification: 'provisional' });
     }}/>;
   const problemAssets = useMemo(() => new Set(detail?.problems.items.map(p => p.assetId) ?? []), [detail?.problems]);
   const visibleScenes = useMemo(() => scenes.filter(s => (!group || s.content.group === group) && (!sceneSearch || [s.content.name, s.content.group].some(v => v.toLowerCase().includes(sceneSearch.toLowerCase())))), [scenes, group, sceneSearch]);
