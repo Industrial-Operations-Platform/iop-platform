@@ -1,7 +1,7 @@
 # IOP-260 — Sensor metrics and synchronized 3D highlights
 
-Status: In progress; published increment requires the mobile WebGL fallback correction
-reported on 2026-12-07. Full remote validation is pending correction.
+Status: Completed; correction published through develop with full GitHub validation
+and automatic Railway delivery verified on 2026-12-07.
 Authorized by the owner's screenshots and request on 2026-12-07.
 
 ## Scope and acceptance
@@ -30,4 +30,4 @@ private plant data changes. Alarm duration is accumulated time, not downtime.
 
 [Execution evidence](../completed/IOP-260-sensor-metric-highlights-plan.md).
 [Publication evidence](../completed/IOP-260-publication-plan.md).
-[CI correction](../active/IOP-260-renderer-fallback-plan.md).
+[Verified CI correction](../completed/IOP-260-renderer-fallback-plan.md).
