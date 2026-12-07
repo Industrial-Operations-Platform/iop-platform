@@ -26,7 +26,7 @@ export class LocatorController {
     }
     catch (error) {
       if (error instanceof LocatorError)
-        throw new BusinessException(error.code === 'locator_denied' ? 403 : error.code === 'locator_missing' ? 404 : error.code === 'locator_conflict' || error.code === 'locator_capacity' ? 409 : error.code === 'locator_reference_unavailable' ? 503 : 400, error.code);
+        throw new BusinessException(error.code === 'locator_denied' ? 403 : error.code === 'locator_missing' ? 404 : error.code === 'locator_conflict' || error.code === 'locator_asset_already_placed' || error.code === 'locator_capacity' ? 409 : error.code === 'locator_reference_unavailable' ? 503 : 400, error.code);
       if (error instanceof SiteAccessDeniedError)
         throw new BusinessException(403, 'locator_denied');
       if (error instanceof AuthorizationUnavailableError)

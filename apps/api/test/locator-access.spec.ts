@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { PgLocator, type LocatorLookups } from '../src/modules/asset-locator/adapters/postgres/store';
 import { runSiteOperation, type SiteTransaction } from '../src/persistence/site-operation';
+import { demonstration, type Scene } from '../src/modules/asset-locator/domain/locator';
 jest.mock('../src/persistence/site-operation', () => ({ runSiteOperation: jest.fn(), SiteAccessDeniedError: class extends Error {
   } }));
 const tx = { context: { organizationId: 'org', siteId: 'site', userId: 'actor' }, query: jest.fn(async () => ({ rows: [] })) } as unknown as SiteTransaction;
@@ -35,6 +36,22 @@ test('reference uploads use the existing scoped management lock and audit only s
   await store.run('actor', 'locator.manage', transaction => transaction.recordReference!('a'.repeat(64), '2026-12-04T12:00:00.000Z'));
   expect(tx.query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext('iop-locator'),hashtext($1))", ['org:site']);
   expect(lookups.audit).toHaveBeenCalledWith(tx, { subjectType: 'locator-reference', id: 'a'.repeat(64), action: 'created', revision: 1, beforeRevision: 0, state: 'available', beforeState: '', occurredAt: '2026-12-04T12:00:00.000Z' });
+});
+
+test('the persistence adapter rejects duplicate claims under the site lease before any write or Audit', async () => {
+  const content = demonstration(); content.components[0].assetId = 'claimed-asset';
+  const existing: Scene = { id: 'existing', revision: 1, authorId: 'actor', createdAt: 'now', updatedAt: 'now', content };
+  const audit = jest.fn(async () => undefined);
+  (tx.query as jest.Mock).mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT snapshot FROM asset_locator.scenes') ? [{ snapshot: existing }] : [] }));
+  const store = new PgLocator({} as Pool, { organizationId: 'org', siteId: 'site' }, { ...lookups, audit });
+  const candidate = { ...existing, id: 'another-scene' };
+  await expect(store.run('actor', 'locator.manage', transaction => transaction.save(candidate, { scene: candidate, actorId: 'actor', note: 'Duplicate', at: 'now' })))
+    .rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  const queries = (tx.query as jest.Mock).mock.calls.map(([sql]) => sql as string);
+  expect(queries[1]).toContain('pg_advisory_xact_lock(');
+  expect(queries[2]).toContain('SELECT snapshot FROM asset_locator.scenes WHERE organization_id=$1 AND site_id=$2');
+  expect(queries.some(sql => /^(INSERT|UPDATE)/.test(sql))).toBe(false);
+  expect(audit).not.toHaveBeenCalled();
 });
 
 test('component catalog queries pin site predicates and use the management lock with safe audit metadata', async () => {

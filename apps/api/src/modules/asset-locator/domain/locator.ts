@@ -1,5 +1,5 @@
 export class LocatorError extends Error {
-  constructor(readonly code: 'invalid_locator' | 'locator_denied' | 'locator_missing' | 'locator_conflict' | 'locator_capacity' | 'locator_reference_unavailable') { super(code); }
+  constructor(readonly code: 'invalid_locator' | 'locator_denied' | 'locator_missing' | 'locator_conflict' | 'locator_asset_already_placed' | 'locator_capacity' | 'locator_reference_unavailable') { super(code); }
 }
 export const locatorLimits = { scenes: 250, sceneBytes: 1048576, siteSceneBytes: 16777216 } as const;
 export const componentKinds = ['conveyor', 'multi-belt', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;

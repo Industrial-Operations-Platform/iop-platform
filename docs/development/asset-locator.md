@@ -19,6 +19,19 @@ registration keeps the previous link. Retrying the confirmation retains its requ
 key; duplicate-code conflicts require searching for the existing identity.
 Physical placement remains provisional until separately verified.
 
+Each registered asset may occupy only one current component in the site, across
+all scenes. Saving a second link returns `locator_asset_already_placed` (HTTP 409)
+and keeps the editor draft. Moving the existing component remains valid. To move
+an asset to another component or scene, remove its old link and save that scene
+before saving the new link. Concurrent claims use the existing site management
+transaction lock; rejected writes leave scenes, revisions, placements and Audit unchanged.
+Initialization and model preparation enforce the same rule. Earlier placement
+revisions remain intact. Existing duplicates require Administrator review: remove
+the incorrect links and save the affected scenes. Analytical rings/surfaces omit
+equipment with multiple current placements to avoid duplicated spatial measures;
+original report totals and explicit location choices remain available. No existing
+private scene is automatically rewritten or assigned a preferred point.
+
 ## Private reference import
 
 Use Python's standard library; no drawing decoder or dependency installation is needed:

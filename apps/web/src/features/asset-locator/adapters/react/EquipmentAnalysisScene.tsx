@@ -12,7 +12,7 @@ const noProblems = new Set<string>();
 const number = (value: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(value);
 const placementKey = (sceneId: string, componentId: string) => JSON.stringify([sceneId, componentId]);
 const stateLabel = (item: EquipmentLocations['equipment'][number]) => item.state === 'mapped'
-  ? item.placements.length ? t('Located') : t('No saved placement')
+  ? item.placements.length > 1 ? t('Multiple placements require review') : item.placements.length ? t('Located') : t('No saved placement')
   : item.state === 'ambiguous' ? t('Ambiguous identity') : item.state === 'pending' ? t('Mapping pending')
     : item.state === 'rejected' ? t('Mapping rejected') : t('Not linked');
 
@@ -134,6 +134,8 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
             id: placementKey(value.sceneId, value.componentId), label: `${value.sceneName} · ${value.label} (${t(value.verification === 'surveyed' ? 'Surveyed' : 'Provisional')})`,
           }))]} onChange={choosePlacement} />}
       </div>}
+      {result.equipment.some(item => item.state === 'mapped' && item.placements.length > 1) &&
+        <p role="note">{t('Equipment with multiple placements has no analytical markers. Review its links in Asset Locator.')}</p>}
       <p role="status" className="locator-muted">{t('{0} of {1} selected equipment items have a saved placement.', [mapped, codes.length])}</p>
       {scene && <>
         <Disclosure summary={t('Browse model components')}>

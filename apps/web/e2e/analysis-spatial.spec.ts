@@ -17,6 +17,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await installDesktopConsistencyFixture(page);
     const errors: string[] = [], writes: string[] = [];
     let includeIdle = false;
+    let duplicateMotor = false;
     let clustered = false;
     let locationReads = 0;
     const reports: ReportRequest[] = [];
@@ -34,6 +35,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       locationReads++;
       expect(route.request().postDataJSON()).toEqual({ sector: 'Hall A', area: 'Area A', codes: familySelection.filters!.equipment });
       const locations = structuredClone(equipmentLocations(includeIdle));
+      if (!duplicateMotor) locations.equipment.find(item => item.code === '=ZONE-M1')!.placements.splice(1);
       if (clustered) for (const scene of locations.scenes) for (const component of scene.content.components) {
         const index = ['Sensor S1', 'Motor M1', 'Idle sensor'].indexOf(component.id);
         if (index >= 0) Object.assign(component, { x: .478 + index * .022, elevation: .03,
@@ -149,8 +151,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     // A chart preview identifies the peak above the terrain and restores the
     // explicitly chosen component without replacing the canvas or issuing reads.
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
-    await model.getByRole('combobox', { name: t('Equipment placement'), exact: true })
-      .selectOption(JSON.stringify(['area-model', 'Motor M1']));
+    await expect(model.getByRole('combobox', { name: t('Equipment placement'), exact: true })).toHaveCount(0);
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
     await captureSurface('surface-persistent-motor.png');
     const retainedCanvas = await canvas.elementHandle();
@@ -158,7 +159,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     const readsBeforePreview = locationReads, reportsBeforePreview = reports.length;
     await previewPlot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().hover({ force: true });
     await expect(model.getByRole('heading', { name: '=ZONE-M1', exact: true })).toBeAttached();
-    await expect(model.getByRole('combobox', { name: t('Equipment placement'), exact: true })).toHaveValue(JSON.stringify(['area-model', 'Motor M1']));
+    await expect(model.getByRole('combobox', { name: t('Equipment placement'), exact: true })).toHaveCount(0);
     expect(await canvas.evaluate((element, retained) => element === retained, retainedCanvas)).toBe(true);
     await page.screenshot({ path: info.outputPath('surface-chart-hover.png'), fullPage: true });
     await previewPlot.dispatchEvent('pointerleave');
@@ -212,9 +213,15 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(page.getByRole('heading', { name: t('Equipment detail') + ' · =ZONE-S1', exact: true })).toBeVisible();
     await page.getByRole('button', { name: t('Back to general analysis'), exact: true }).click();
     await expect(modes.getByRole('button', { name: t('Data and model'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+    duplicateMotor = true;
+    await model.getByRole('button', { name: t('Refresh equipment locations'), exact: true }).click();
+    await expect(model.getByText(t('Equipment with multiple placements has no analytical markers. Review its links in Asset Locator.'), { exact: true })).toBeVisible();
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
+    await expect(table.getByRole('row', { name: /=ZONE-M1/ }).locator('td')).toHaveText([t('Multiple placements require review'), '4', '20']);
+    await expect(model.getByRole('note', { name: t('Analytical heat scale') })).not.toContainText('20');
+    await model.screenshot({ path: info.outputPath('duplicate-placement-review.png') });
     const placement = model.getByRole('combobox', { name: t('Equipment placement'), exact: true });
     await expect(placement).toHaveValue('');
     await placement.selectOption(JSON.stringify(['second-model', 'Motor M1']));
@@ -228,6 +235,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('heading', { name: '=ZONE-IDLE', exact: true })).toBeVisible();
     await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeDisabled();
     includeIdle = true;
+    duplicateMotor = false;
     await model.getByRole('button', { name: t('Refresh equipment locations'), exact: true }).click();
     await model.getByText(t('Equipment location details'), { exact: true }).click();
     await expect(table.getByRole('row', { name: /=ZONE-IDLE/ })).toContainText(t('Located'));

@@ -23,14 +23,29 @@ test('spatial measures use complete exact filtered totals, preserve zero equipme
 test('heat adds explicitly shared identities once per code, separates scene-local ids and keeps one scale across scenes', () => {
   const placement = (sceneId: string) => ({ sceneId, componentId: 'same-id', sceneName: sceneId, label: 'Sensor', verification: 'provisional' as const });
   const locations: EquipmentLocations = { scenes: [], referenceDimensions: [], equipment: [
-    { code: 'A', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two'), placement('one')] },
-    { code: 'B', assetId: 'asset', state: 'mapped', placements: [placement('one'), placement('two')] },
+    { code: 'A', assetId: 'asset', state: 'mapped', placements: [placement('one')] },
+    { code: 'B', assetId: 'asset', state: 'mapped', placements: [placement('one')] },
+    { code: 'D', assetId: 'other-asset', state: 'mapped', placements: [placement('two')] },
     { code: 'C', assetId: '', state: 'unmapped', placements: [] },
   ] };
-  const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }]);
+  const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }, { code: 'D', frequency: 1, seconds: 30 }]);
   expect(heat.maximum).toEqual({ frequency: 10, seconds: 180 });
-  expect([...heat.values.values()]).toEqual(Array(2).fill({ frequency: 10, seconds: 180, codes: ['A', 'B'] }));
+  expect([...heat.values.values()]).toEqual([{ frequency: 10, seconds: 180, codes: ['A', 'B'] }, { frequency: 1, seconds: 30, codes: ['D'] }]);
   expect(equipmentHeat(locations, []).values.size).toBe(0);
+});
+
+test('legacy duplicate physical points never contribute repeated rings or surface peaks', () => {
+  const placement = (sceneId: string, componentId: string) => ({ sceneId, componentId, sceneName: sceneId, label: componentId, verification: 'provisional' as const });
+  for (const placements of [[placement('one', 'a'), placement('one', 'b')], [placement('one', 'a'), placement('two', 'a')]]) {
+    const locations: EquipmentLocations = { scenes: [], referenceDimensions: [], equipment: [
+      { code: 'duplicate', assetId: 'asset', state: 'mapped', placements },
+      { code: 'valid', assetId: 'other-asset', state: 'mapped', placements: [placement('one', 'valid')] },
+    ] };
+    const heat = equipmentHeat(locations, [{ code: 'duplicate', frequency: 999, seconds: 999 }, { code: 'valid', frequency: 2, seconds: 60 }]);
+    expect([...heat.values.values()]).toEqual([{ frequency: 2, seconds: 60, codes: ['valid'] }]);
+    expect(heat.maximum).toEqual({ frequency: 2, seconds: 60 });
+    expect(locations.equipment[0].placements).toEqual(placements);
+  }
 });
 
 test('per-measure maxima span all explicit scenes without converting zero or unavailable data into activity', () => {

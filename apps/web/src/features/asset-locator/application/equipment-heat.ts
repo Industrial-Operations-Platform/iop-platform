@@ -13,7 +13,8 @@ export function equipmentHeat(locations: EquipmentLocations, measures: readonly 
   const values = new Map<string, ComponentActivity>();
   for (const item of locations.equipment) {
     const measure = measures.find(value => value.code === item.code);
-    if (item.state !== 'mapped' || !measure) continue;
+    // Existing duplicate placements require review; never repeat a measure at multiple points.
+    if (item.state !== 'mapped' || item.placements.length !== 1 || !measure) continue;
     for (const placement of item.placements) {
       const key = JSON.stringify([placement.sceneId, placement.componentId]);
       const previous = values.get(key) ?? { frequency: 0, seconds: 0, codes: [] };

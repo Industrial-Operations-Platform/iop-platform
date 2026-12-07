@@ -16,6 +16,23 @@ function harness(canManage = true) { const gateway: Gateway = { context: jest.fn
 
 function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
 
+test('a placement conflict keeps the edited scene and revision note available for correction', async () => {
+  const { application, gateway } = harness();
+  const message = 'Each asset can be linked to only one point in this site. Remove its existing link and save that scene before linking it elsewhere.';
+  jest.mocked(gateway.save).mockRejectedValue(new Error(message));
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Retained draft label' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Retained revision note' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(screen.getByLabelText('Label')).toHaveValue('Retained draft label');
+  expect(screen.getByLabelText('Revision note')).toHaveValue('Retained revision note');
+  expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeEnabled();
+  expect(gateway.detail).toHaveBeenCalledTimes(1);
+});
+
 test('persistent icon actions discard invalid fields, restore deleted components and cancel placement without saving', async () => {
   const { application, gateway } = harness(), detail = await gateway.detail(scene.id);
   jest.mocked(gateway.detail).mockResolvedValue({ ...detail, scene: { ...scene, content: { ...content, widthMeters: 20 } } });
