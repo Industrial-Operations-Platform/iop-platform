@@ -48,6 +48,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
+| [IOP-269 — Preserve analytical links when locating equipment](items/IOP-269-locator-source-links.md) | Completed; validated locally, publication approval pending |
 | [IOP-211 — Locator equipment models and administrator-owned editing](items/IOP-211-locator-models-and-access.md) | Completed; published through develop |
 | [IOP-245 — Return from Locator scenes to groups and overview](items/IOP-245-locator-return-navigation.md) | Completed; integrated into develop and published to origin |
 | [IOP-248 — Filter, select and position Locator components](items/IOP-248-locator-component-editing.md) | Completed; integrated into develop and published to origin |

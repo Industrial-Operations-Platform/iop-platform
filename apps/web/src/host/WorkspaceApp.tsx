@@ -70,6 +70,7 @@ import { ProfileViewControl } from "./ProfileViewControl";
 import { AccountControl } from "./AccountControl";
 import { AnalysisLoadBoundary } from "./AnalysisLoadBoundary";
 import { analysisLocationRenderer } from './AnalysisLocationPanel';
+import { locatorSourceEquipment } from './locator-source-equipment';
 
 const ReportWorkspace = lazy(() =>
   import("../features/analysis/adapters/react/Workspace").then((module) => ({
@@ -294,6 +295,8 @@ export function WorkspaceApp({
   const canManageAssets = !!signedIn && context?.user?.profile === "administrator" && effectiveProfile === "administrator";
   const canOpenAsset = canManageAssets ? !!assets : canUseOperations && !!locator;
   const renderAnalysisLocation = useMemo(() => locator && canUseOperations ? analysisLocationRenderer(locator) : undefined, [locator, canUseOperations]);
+  const reportedEquipment = useMemo(() => assets && locator && canManageAssets
+    ? (search: string) => locatorSourceEquipment(assets, locator, search) : undefined, [assets, locator, canManageAssets]);
   const openAsset = (id: string) => {
     window.scrollTo(0, 0);
     if (canManageAssets && assets) {
@@ -673,6 +676,7 @@ export function WorkspaceApp({
       ) : page === "locator" && locator && canUseOperations ? (
         <LocatorWorkspace key={`${context.user?.id}:${effectiveProfile}`} application={locator} profile={effectiveProfile}
           initialAssetId={locatorAsset} homeVisit={locatorVisit} readOnly={!canManageAssets}
+          reportedEquipment={reportedEquipment}
           onAsset={canManageAssets ? openAsset : undefined} onCreateAsset={canManageAssets && assets ? () => openAsset("") : undefined}
           registerAsset={canManageAssets && assets ? async input => {
             const saved = await assets.register(input);

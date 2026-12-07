@@ -6,8 +6,9 @@ import type { TemplateDefaults } from '../domain/models';
 import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
 import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '../domain/models';
 import { defaultBeltLayout } from '../domain/multi-belt';
+import type { ReportedEquipment } from './asset-link-options';
 /** Assets owns registration; the host supplies its authorized application adapter. */
-export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string }) => Promise<Asset>;
+export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string; source?: ReportedEquipment; assetId?: string }) => Promise<Asset>;
 export interface Gateway {
   componentTypes?(): Promise<{ types: ComponentType[] }>;
   saveComponentType?(input: SaveComponentType): Promise<ComponentType>;

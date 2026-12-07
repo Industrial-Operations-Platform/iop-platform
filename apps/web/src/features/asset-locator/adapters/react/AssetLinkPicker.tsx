@@ -3,30 +3,39 @@ import { Actions, Alert, Button, Dialog, Field, Input } from '../../../../design
 import { t } from '../../../../localization/i18n';
 import type { LocatorApplication } from '../../application/locator';
 import type { Asset, SearchResults } from '../../domain/models';
+import { assetLinkOptions, type AssetLinkOption, type ReportedEquipment, type ReportedEquipmentLookup } from '../../application/asset-link-options';
 
 const visibleLimit = 8;
 const assetLabel = (asset: Asset) => `${asset.code} — ${asset.name}`;
+const optionLabel = (option: AssetLinkOption) => option.source
+  ? `${option.source.code} — ${option.source.sector} / ${option.source.area}` : assetLabel(option.asset);
 interface Registration {
   newKey: () => string;
-  register: (code: string, key: string) => Promise<Asset>;
+  register: (code: string, key: string, source?: ReportedEquipment, assetId?: string) => Promise<Asset>;
 }
 interface RegistrationRequest {
   code: string;
   key: string;
   register: Registration['register'];
+  source?: ReportedEquipment;
+  assetId?: string;
 }
 
 /** A link changes only after an exact choice or explicitly confirmed registration. */
-export function AssetLinkPicker({ application, value, asset, change, registration }: {
+export function AssetLinkPicker({ application, value, asset, change, registration, reportedEquipment, assignedIds = [], sceneId = '' }: {
   application: Pick<LocatorApplication, 'search'>;
   value: string;
   asset?: Asset;
   change: (asset: Asset | null) => void;
   registration?: Registration;
+  reportedEquipment?: ReportedEquipmentLookup;
+  assignedIds?: readonly string[];
+  sceneId?: string;
 }) {
   const id = useId(), root = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(''), [open, setOpen] = useState(false), [active, setActive] = useState(-1);
   const [result, setResult] = useState<SearchResults>(), [loading, setLoading] = useState(false), [error, setError] = useState('');
+  const [sources, setSources] = useState<ReportedEquipment[]>([]);
   const [confirmation, setConfirmation] = useState<RegistrationRequest>(), [creating, setCreating] = useState(false), [registrationError, setRegistrationError] = useState('');
   const request = useRef<RegistrationRequest | undefined>(undefined), submitting = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -38,29 +47,43 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
   useEffect(() => {
     if (!open) return;
     let current = true;
-    setResult(undefined); setLoading(true); setError(''); setActive(-1);
+    setResult(undefined); setSources([]); setLoading(true); setError(''); setActive(-1);
     const timer = setTimeout(() => {
-      application.search(query.trim()).then(page => { if (current) setResult(page); })
+      Promise.all([application.search(query.trim()), reportedEquipment?.(query.trim()) ?? Promise.resolve([])]).then(([page, sources]) => {
+        if (current) { setResult(page); setSources(sources); }
+      })
         .catch(() => { if (current) setError(t('Registered asset suggestions could not be loaded. Try typing again.')); })
         .finally(() => { if (current) setLoading(false); });
     }, 200);
     return () => { current = false; clearTimeout(timer); };
-  }, [application, query, open]);
+  }, [application, query, open, reportedEquipment]);
   useEffect(() => { list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' }); }, [active]);
-  const choices = result?.results.slice(0, visibleLimit).map(item => item.asset) ?? [];
+  const options = result ? assetLinkOptions(result, sources, assignedIds, sceneId) : [];
+  const choices = options.slice(0, visibleLimit);
   const choose = (choice: Asset) => { input.current?.focus(); change(choice); setQuery(choice.code); setOpen(false); setActive(-1); };
-  const canRegister = !!registration && !!query.trim() && !!result && result.total === 0 && !loading && !error;
+  const canRegister = !!registration && !!query.trim() && !!result && result.total === 0 && !sources.length && !loading && !error;
   const askToRegister = () => {
     if (!registration || !canRegister) return;
     const code = query.trim();
-    if (request.current?.code !== code) request.current = { code, key: registration.newKey(), register: registration.register };
+    if (request.current?.code !== code || request.current.source) request.current = { code, key: registration.newKey(), register: registration.register };
+    setRegistrationError(''); setConfirmation(request.current);
+  };
+  const chooseOption = (option: AssetLinkOption) => {
+    if (!option.source) { choose(option.asset); return; }
+    if (!registration) return;
+    const source = option.source, assetId = option.asset?.id;
+    const identity = JSON.stringify([source, assetId]);
+    if (!request.current || JSON.stringify([request.current.source, request.current.assetId]) !== identity)
+      request.current = { code: source.code, key: registration.newKey(), register: registration.register, source, assetId };
     setRegistrationError(''); setConfirmation(request.current);
   };
   const confirmRegistration = async () => {
     if (!confirmation || submitting.current) return;
     submitting.current = true; setCreating(true); setRegistrationError('');
     try {
-      const saved = await confirmation.register(confirmation.code, confirmation.key);
+      const saved = confirmation.source
+        ? await confirmation.register(confirmation.code, confirmation.key, confirmation.source, confirmation.assetId)
+        : await confirmation.register(confirmation.code, confirmation.key);
       if (!mounted.current) return;
       request.current = undefined; setConfirmation(undefined); choose(saved);
     } catch (exception) {
@@ -77,7 +100,7 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
       event.preventDefault(); setOpen(true);
       if (choices.length) setActive(index => event.key === 'ArrowDown' ? (index + 1) % choices.length : (index <= 0 ? choices.length : index) - 1);
     } else if (open && event.key === 'Enter' && active >= 0 && choices[active]) {
-      event.preventDefault(); choose(choices[active]);
+      event.preventDefault(); chooseOption(choices[active]);
     }
   };
   return <div ref={root} className="locator-asset-picker locator-fields" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) { setOpen(false); setActive(-1); } }}>
@@ -85,21 +108,24 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
       aria-controls={id + '-options'} aria-describedby={id + '-hint'} aria-activedescendant={open && active >= 0 && choices[active] ? `${id}-${active}` : undefined}
       value={query} maxLength={160} autoComplete="off" placeholder={t('Type an equipment code or name')}
       onFocus={() => setOpen(true)} onKeyDown={keyDown} onChange={event => { setQuery(event.target.value); setOpen(true); setActive(-1); setResult(undefined); }}/></Field>
-    <p id={id + '-hint'} className="locator-muted">{t('Choose a suggestion to link it. Typing keeps the current link unchanged.')}</p>
+    <p id={id + '-hint'} className="locator-muted">{t(reportedEquipment
+      ? 'Placed codes are hidden. Reported codes include their analytical links.'
+      : 'Choose a suggestion to link it. Typing keeps the current link unchanged.')}</p>
     {open && <>
       <div ref={list} id={id + '-options'} role="listbox" aria-label={t('Registered asset suggestions')} aria-busy={loading} className="locator-asset-options">
-        {choices.map((choice, index) => <Button key={choice.id} id={`${id}-${index}`} role="option" aria-selected={choice.id === value} tabIndex={-1}
-          variant={active === index ? 'primary' : 'secondary'} onMouseDown={event => event.preventDefault()} onClick={() => choose(choice)}>{assetLabel(choice)}</Button>)}
+        {choices.map((choice, index) => <Button key={choice.source ? JSON.stringify(choice.source) : choice.asset.id} id={`${id}-${index}`} role="option" aria-selected={choice.asset?.id === value} tabIndex={-1}
+          variant={active === index ? 'primary' : 'secondary'} onMouseDown={event => event.preventDefault()} onClick={() => chooseOption(choice)}>{optionLabel(choice)}</Button>)}
       </div>
-      <p role="status" className="locator-muted">{loading ? t('Searching registered assets…') : error ? '' : !choices.length ? t('No registered assets match. Try another code or name.') : result && result.total > visibleLimit ? t('Showing the first 8 suggestions. Keep typing to narrow the matches.') : t('Choose a registered asset from the suggestions.')}</p>
+      <p role="status" className="locator-muted">{loading ? t(reportedEquipment ? 'Searching equipment…' : 'Searching registered assets…') : error ? '' : !choices.length ? t(reportedEquipment ? 'No available equipment matches. Linked codes are hidden; refine the code to search again.' : 'No registered assets match. Try another code or name.') : options.length > visibleLimit || (result && result.total >= result.limit) ? t('Showing the first 8 suggestions. Keep typing to narrow the matches.') : t(reportedEquipment ? 'Choose an exact equipment code from the suggestions.' : 'Choose a registered asset from the suggestions.')}</p>
       {error && <Alert>{error}</Alert>}
       {canRegister && <Actions><Button variant="secondary" onClick={askToRegister}>{t('Register and link asset')}</Button></Actions>}
     </>}
     <p className="locator-asset-current">{t('Linked asset: ')}{value ? asset ? assetLabel(asset) : value : t('Unlinked schematic component')}</p>
     {value && <Actions><Button variant="text" onClick={() => { change(null); setQuery(''); setOpen(false); }}>{t('Unlink asset')}</Button></Actions>}
-    {confirmation && <Dialog title={t('Register missing asset?')} busy={creating} onClose={() => setConfirmation(undefined)}>
-      <p>{t('Register equipment code {0} and link it to this component?', [confirmation.code])}</p>
-      <p>{t('The asset will be saved immediately as unverified. Save the scene afterwards to keep the link. Physical placement remains provisional.')}</p>
+    {confirmation && <Dialog title={t(confirmation.assetId ? 'Connect reported equipment?' : 'Register missing asset?')} busy={creating} onClose={() => setConfirmation(undefined)}>
+      <p>{t(confirmation.assetId ? 'Link reported equipment code {0} to this component?' : 'Register equipment code {0} and link it to this component?', [confirmation.code])}</p>
+      {confirmation.source && <p>{t('Analytical source')}: {confirmation.source.sourceId} · {confirmation.source.sector} / {confirmation.source.area}</p>}
+      <p>{t(confirmation.assetId ? 'The existing asset will retain the selected source link. Save the scene afterwards to keep the placement. Physical verification is unchanged.' : 'The asset will be saved immediately as unverified. Save the scene afterwards to keep the link. Physical placement remains provisional.')}</p>
       {registrationError && <Alert>{t(registrationError)}</Alert>}
       <Actions>
         <Button variant="secondary" disabled={creating} onClick={() => setConfirmation(undefined)}>{t('Cancel')}</Button>

@@ -93,6 +93,30 @@ test('manual registration retains its retry key and creates an unverified identi
   expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ key: input.key, id: '', expectedRevision: 0 }));
   expect((gateway.save as jest.Mock).mock.calls[0]).toEqual((gateway.save as jest.Mock).mock.calls[1]);
 });
+
+test('explicit Locator source registration retains analytical aliases, location and its retry key', async () => {
+  const { gateway, application } = fixture();
+  const source: EquipmentCandidate = { namespace: 'analytics', sourceId: 'source', code: '=SENSOR', sector: 'Hall', area: 'Area', departmentId: 'hall', areaId: 'area' };
+  const input = { key: 'retry-key', code: source.code, type: 'Photoelectric sensor', locationId: '', source };
+  const saved = await application.register(input);
+  await application.register(input);
+  expect(saved.content).toMatchObject({ code: '=SENSOR', locationId: 'area', status: 'unverified', aliases: [
+    { namespace: 'analytics', sourceId: 'source', code: '=SENSOR', sector: 'Hall', area: 'Area', departmentId: '', areaId: '' },
+    { namespace: 'site-equipment', sourceId: '', code: '=SENSOR', sector: '', area: '', departmentId: 'hall', areaId: 'area' },
+  ] });
+  expect((gateway.save as jest.Mock).mock.calls[0]).toEqual((gateway.save as jest.Mock).mock.calls[1]);
+  expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ key: 'retry-key', id: '', expectedRevision: 0 }));
+});
+
+test('connecting an existing unplaced asset adds the explicit source alias without replacing identity, verification or metadata', async () => {
+  const existing: Asset = { ...asset, revision: 7, content: { ...asset.content, status: 'validated', validationNote: 'Reviewed physical identity', description: 'Retained metadata', locationId: 'original-area' } };
+  const { application, gateway } = fixture({ detail: jest.fn(async () => existing) });
+  const source: EquipmentCandidate = { namespace: 'analytics', sourceId: 'source', code: existing.content.code, sector: 'Hall', area: 'Area', departmentId: 'hall', areaId: 'area' };
+  await application.register({ key: 'unused', code: source.code, type: 'Photoelectric sensor', locationId: 'scene-area', source, assetId: existing.id });
+  expect(gateway.save).toHaveBeenCalledWith(expect.objectContaining({ key: '', id: existing.id, expectedRevision: 7,
+    content: expect.objectContaining({ status: 'validated', validationNote: 'Reviewed physical identity', description: 'Retained metadata', locationId: 'original-area' }) }));
+  await expect(application.register({ key: 'unused', code: 'different', type: '', locationId: '', source, assetId: existing.id })).rejects.toThrow('does not match');
+});
 test.each(["technician", "executive", "team-leader", "task-force", undefined])(
   "%s preview cannot manage assets even with administrator capabilities",
   async (profile) => {
