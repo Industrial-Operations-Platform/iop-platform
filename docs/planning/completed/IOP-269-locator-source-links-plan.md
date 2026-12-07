@@ -1,10 +1,11 @@
 # IOP-269 — Locator source links execution
 
-Status: Completed on 2026-12-07; local implementation validated, publication approval
-pending. Authorized by the owner's 2026-12-07 correction request and
+Status: Completed on 2026-12-07; story and develop published to origin.
+Authorized by the owner's 2026-12-07 correction request and
 placement-filter clarification. Branch: `fix/IOP-269-locator-source-links`, created
 from clean develop `31ee743`. [Item](../items/IOP-269-locator-source-links.md).
-IOP-268 remains an independent unmerged story; do not silently integrate it.
+IOP-268 was a separate unmerged story at implementation time; its later,
+independently owner-approved publication is preserved by the IOP-269 integration.
 
 ## Changes and steps
 
@@ -95,9 +96,10 @@ retains the existing optimistic scene-save conflict checks.
   and IDs agree, the active plan is archived, `git diff --check` is clean and
   bounded secret hygiene found no issues across the 16 changed/new files.
 
-The browser fix remains on the isolated story branch; no code publication or
-deployment was performed. The owner explicitly authorized the bounded hosted alias
+The browser fix was implemented on the isolated story branch; the owner later
+authorized its develop/origin publication. See the [publication evidence](IOP-269-publication-plan.md).
+No manual deployment was performed. The owner explicitly authorized the bounded hosted alias
 repairs. Existing ambiguous placements and codes without source data remain review
 inputs rather than guessed repairs. Item/backlog and operator guidance are
-synchronized and validation passed before the local commit. IOP-268 remains
-untouched on its review branch.
+synchronized and validation passed before the local commit. IOP-268 was not
+modified by this implementation; its independently published changes are retained.
