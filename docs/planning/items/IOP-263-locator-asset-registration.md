@@ -1,6 +1,6 @@
 # IOP-263 — Confirm registration of missing Locator assets
 
-Status: Completed; validated locally, publication approval pending. Owner request
+Status: Completed; owner-approved develop publication in progress. Owner request
 on 2026-12-07: when registering a sensor whose
 equipment code is absent from the registered-asset suggestions, allow creating it
 after explicit confirmation and linking it to the selected schematic component.
@@ -24,3 +24,4 @@ registration; Locator owns placement. No inferred aliases, new API/schema,
 deployment or private scene changes.
 
 [Execution evidence](../completed/IOP-263-locator-asset-registration-plan.md).
+[Publication](../active/IOP-263-publication-plan.md).
