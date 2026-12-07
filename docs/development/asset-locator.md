@@ -485,18 +485,16 @@ placement. Location-details rows and model components remain direct selections.
 Multiple placements require an explicit choice. Model selection shows matching
 equipment measures; orbit/pan/zoom and component browsing remain available.
 The selected component uses the gold focus accent and an outline. By default,
-orange frequency and violet accumulated-alarm-time crowns surround each mapped
-component. The two concentric, hollow crowns are translucent (42% opacity) to keep
-nearby components/markers readable. Each measure uses the same smallest/largest
-positive values across all selected equipment's available scenes for this period.
-A logarithmic scale maps them into nominal heights of 0.55–2.4 schematic units,
-reducing extreme-value dominance. Equal or single positive values use the midpoint.
-The legend states the relative scale and actual value range; the geometry is not
-a physical height or a linear comparison of raw counts and time. Exact values
-remain in the tooltip and table. **Heat measure** can show both or one measure.
+an orange outer frequency ring and a violet inner accumulated-alarm-time ring
+surround each mapped component. Both are flat annular progress marks. Each colored
+arc shows its exact value divided by that measure's maximum across all selected
+equipment's available scenes for this period. The two independent zero-to-maximum
+scales remain labelled; equal or single positive values fill the corresponding ring.
+Neutral full-ring tracks remain neutral during component selection. Exact values
+stay in the tooltip and table. **Heat measure** can show both or one measure.
 Body materials retain their component colors. Multiple exact source codes
 linked to one component contribute additively, once per code. A baseline ring with
-no raised crown means known zero activity; no marker means unavailable analytical
+no colored arc means known zero activity; no marker means unavailable analytical
 data. Hover over a component or its markers for exact source codes and both values.
 The main Asset Locator also shows the registered asset code and component label
 on hover, falling back to the component label when unlinked. Zero values require
