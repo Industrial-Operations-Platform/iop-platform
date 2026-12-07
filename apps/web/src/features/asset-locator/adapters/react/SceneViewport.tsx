@@ -12,12 +12,13 @@ import { formatLength, metricScale, sceneUnits } from '../../domain/measurements
 import { CameraToolbar } from './CameraToolbar';
 import type { CameraPreset } from '../three/camera-motion';
 
-export function SceneViewport({ scene, reference, selectedId, selectedIds, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
+export function SceneViewport({ scene, reference, selectedId, selectedIds, previewId, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
   compact?: boolean;
   scene: Scene;
   reference?: ReferenceDimensions;
   selectedId: string;
   selectedIds?: readonly string[];
+  previewId?: string;
   problemAssetIds: Set<string>;
   heat?: EquipmentHeat & { metric: HeatMeasure };
   componentCodes?: ReadonlyMap<string, readonly string[]>;
@@ -31,7 +32,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
   const element = useRef<HTMLDivElement>(null), renderer = useRef<CameraControls | null>(null);
   const camera = useRef<CameraState | undefined>(cameraState), sceneId = useRef(scene.id), focused = useRef('');
   const select = useRef(onSelect), place = useRef(onPlace), cameraChanged = useRef(onCameraChange), selection = useRef<string | readonly string[]>(selectedIds ?? selectedId), focus = useRef(focusRequest);
-  select.current = onSelect; place.current = onPlace; cameraChanged.current = onCameraChange; selection.current = selectedIds ?? selectedId; focus.current = focusRequest;
+  select.current = onSelect; place.current = onPlace; cameraChanged.current = onCameraChange; selection.current = previewId || (selectedIds ?? selectedId); focus.current = focusRequest;
   const [unavailable, setUnavailable] = useState(false), [imageError, setImageError] = useState(false);
   const [showBase, setShowBase] = useState(true);
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
@@ -85,7 +86,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, probl
       renderer.current = null;
     };
   }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase]);
-  useEffect(() => { renderer.current?.select(selectedIds ?? selectedId); }, [selectedId, selectedIds]);
+  useEffect(() => { renderer.current?.select(previewId || (selectedIds ?? selectedId)); }, [selectedId, selectedIds, previewId]);
   useEffect(() => { if (renderer.current) applyFocus(renderer.current); }, [scene.id, focusRequest?.componentId, focusRequest?.visit]);
   const preset = (value: CameraPreset) => { renderer.current?.preset(value); if (value === 'bottom') setShowBase(false); };
   const key = (event: React.KeyboardEvent) => {

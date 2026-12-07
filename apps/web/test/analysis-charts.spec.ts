@@ -31,14 +31,25 @@ test("chart updates reuse one renderer, replace obsolete series and select with 
     const mounted = mountChart(document.createElement("div"));
     const first = jest.fn();
     const latest = jest.fn();
-    mounted.update("frequency", report, first);
-    mounted.update("frequency", report, latest);
+    const hover = jest.fn();
+    mounted.update("frequency", report, first, hover);
+    mounted.update("frequency", report, latest, hover);
     expect(chart.setOption).toHaveBeenCalledTimes(1);
     expect(chart.setOption.mock.calls[0][1]).toEqual({ notMerge: true });
     const click = chart.on.mock.calls[0][1];
     click({ name: "Frequency leader" });
     expect(latest).toHaveBeenCalledWith("Frequency leader");
     expect(first).not.toHaveBeenCalled();
+    const event = (name: string) => chart.on.mock.calls.find(call => call[0] === name)![1];
+    event('mouseover')({ name: 'Duration leader' });
+    expect(hover).toHaveBeenLastCalledWith('Duration leader');
+    event('mouseover')({ name: 'Unknown source' });
+    expect(hover).toHaveBeenLastCalledWith('');
+    for (const name of ['mouseout', 'globalout']) {
+      event('mouseover')({ name: 'Duration leader' }); event(name)();
+      expect(hover).toHaveBeenLastCalledWith('');
+    }
+    expect(chart.setOption).toHaveBeenCalledTimes(1);
     const changed = { ...report, groups: [{ key: "New area" }] } as Report;
     mounted.update("daily-matrix", { ...changed, dates: [], series: [] }, latest);
     click({ value: [0, 0] });

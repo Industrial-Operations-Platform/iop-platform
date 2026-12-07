@@ -73,6 +73,24 @@ test('refresh discovers new registrations; failed/replaced late requests cannot 
   await screen.findByRole('alert'); expect(screen.queryByRole('table')).toBeNull();
 });
 
+test('preview uses only an explicit current-scene placement without changing selection, camera requests or reads', async () => {
+  const { app, gateway } = harness();
+  const props = { application: app, ...input, focusedCode: '=ZONE-S1', onFocus: jest.fn() };
+  const view = render(<EquipmentAnalysisScene {...props} />);
+  await waitFor(() => expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', 'Sensor S1'));
+  const latest = () => jest.mocked(SceneViewport).mock.calls.at(-1)![0];
+  const initial = latest();
+  view.rerender(<EquipmentAnalysisScene {...props} previewCode="=ZONE-S1" />);
+  expect(latest().previewId).toBe('Sensor S1');
+  expect(latest().heat).toBe(initial.heat); expect(latest().focusRequest).toEqual(initial.focusRequest);
+  for (const code of ['=ZONE-M1', '=ZONE-IDLE', '=UNKNOWN']) {
+    view.rerender(<EquipmentAnalysisScene {...props} previewCode={code} />);
+    expect(latest().previewId).toBeUndefined(); // Multiple placements or no explicit mapping.
+    expect(latest().selectedId).toBe('Sensor S1'); expect(latest().focusRequest).toEqual(initial.focusRequest);
+  }
+  expect(gateway.locateEquipment).toHaveBeenCalledTimes(1); expect(props.onFocus).not.toHaveBeenCalled();
+});
+
 test('unregistered selections keep their statistics and missing analytical coverage renders neutral instead of zeros', async () => {
   const { app, gateway } = harness();
   gateway.locateEquipment.mockResolvedValue({ scenes: [], referenceDimensions: [], equipment: input.codes.map(code => ({ code, state: 'unmapped', assetId: '', placements: [] })) });

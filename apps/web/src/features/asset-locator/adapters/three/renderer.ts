@@ -9,7 +9,7 @@ import { beltLayoutFor } from '../../domain/multi-belt';
 import { panCamera, presetCamera, tiltCamera, type CameraPreset } from './camera-motion';
 import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 import { addEquipmentMetrics, addSelectionOutline, selectComponentObject } from './equipment-metrics';
-import { createEquipmentSurface, equipmentHitComponent } from './equipment-surface';
+import { createEquipmentSurface, equipmentHitComponent, pickEquipmentIntersection, selectEquipmentSurface } from './equipment-surface';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -307,7 +307,10 @@ export function createSceneRenderer(container: HTMLElement, input: {
   });
   objects.forEach(o => scene.add(o));
   const surface = input.heat && !input.tiles ? createEquipmentSurface(objects, input.heat, input.palette, SCALE, depth) : undefined;
-  if (surface) scene.add(surface);
+  if (surface) {
+    scene.add(surface);
+    selectEquipmentSurface(surface, new Set(input.selectedIds ?? [input.selectedId]), input.palette);
+  }
   const pickable = surface ? [...objects, surface] : objects;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: surface ? input.palette.locatorSurfaceLow : input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
@@ -352,13 +355,13 @@ export function createSceneRenderer(container: HTMLElement, input: {
     if (!input.onHover) return;
     if (event.buttons || event.pointerType === 'touch') { clearHover(); return; }
     // Tile surfaces cover the whole area without testing every thumbnail or edge.
-    const hit = hitsAt(event, input.tiles ? tileSurfaces : pickable).find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit));
+    const hit = pickEquipmentIntersection(hitsAt(event, input.tiles ? tileSurfaces : pickable));
     const bounds = container.getBoundingClientRect();
     input.onHover(hit ? { id: equipmentHitComponent(hit), x: event.clientX - bounds.left, y: event.clientY - bounds.top } : null);
   };
   const press = (event: PointerEvent) => { clearHover(); down = { x: event.clientX, y: event.clientY }; };
   const select = (event: PointerEvent) => { if (Math.hypot(event.clientX - down.x, event.clientY - down.y) > 5)
-    return; if (event.button !== 0) return; const hit = hitsAt(event).find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit)); if (hit) {
+    return; if (event.button !== 0) return; const hit = pickEquipmentIntersection(hitsAt(event)); if (hit) {
     input.onSelect(equipmentHitComponent(hit), event.shiftKey || event.ctrlKey || event.metaKey);
     return;
   } const point = raycaster.intersectObject(floor)[0]?.point; if (point && input.onPlace)
@@ -382,6 +385,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   }, select(ids) {
     const selected = new Set(typeof ids === 'string' ? [ids] : ids);
     objects.forEach(object => selectComponentObject(object, selected.has(object.userData.componentId as string), input.palette));
+    if (surface) selectEquipmentSurface(surface, selected, input.palette);
     render();
   }, dispose() { if (disposed) return; disposed = true; clearHover(); renderer.domElement.removeEventListener('webglcontextlost', contextLost); observer?.disconnect(); window.removeEventListener('resize', resize); controls.removeEventListener('change', render); renderer.domElement.removeEventListener('pointerdown', press); renderer.domElement.removeEventListener('pointerup', select); renderer.domElement.removeEventListener('pointermove', hover); renderer.domElement.removeEventListener('pointerleave', clearHover); renderer.domElement.removeEventListener('pointercancel', clearHover); controls.dispose(); const materials = new Set<THREE.Material>(), geometries = new Set<THREE.BufferGeometry>(); scene.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.geometry)
       geometries.add(mesh.geometry); if (mesh.material)

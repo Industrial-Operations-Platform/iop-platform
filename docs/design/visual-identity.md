@@ -65,6 +65,14 @@ identify missing data separately from zero. Surface
 height is a visual scale, independent of physical dimensions. Controls, typography,
 component materials and gold selection retain the existing shared identity.
 
+Under [IOP-267](../planning/items/IOP-267-surface-sensor-highlight.md), selected
+surface dots enlarge and use the shared gold focus color with a contrasting
+canvas-colored halo drawn above terrain. Their positions and the surface ramp
+remain unchanged. Equipment-chart hover previews an explicit current-scene
+placement without moving the camera; leaving restores persistent selection.
+Multiple placements require a prior explicit choice. The same highlight persists
+after choosing the 3D location action, including known-zero anchors.
+
 IOP-266 groups the shared scene camera controls into visibly labeled movement,
 orbit, zoom and view sections. Movement/orbit arrows form separate cross-shaped
 pads, with the existing 44px shared buttons. A compact native preset selector
