@@ -42,9 +42,10 @@ the owner's explicit approval under AGENTS.md and ADR-0008.
 ## Closure
 
 All acceptance criteria are complete locally. The item/backlog are synchronized
-and this plan is archived. Publication approval remains pending for the story's
-merge into develop and both refs' push to origin. The pre-existing IOP-262 plan
-edit is preserved and excluded from this story's commit.
+and this plan is archived. The owner subsequently approved the story's merge into
+develop and publication to origin, with no wait for GitHub Actions; see the
+[publication plan](../active/IOP-265-publication-plan.md). The pre-existing IOP-262
+plan edit was preserved and excluded from implementation commit `b2131df`.
 
 ## Verified evidence
 
