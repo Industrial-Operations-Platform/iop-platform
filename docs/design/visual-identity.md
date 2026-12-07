@@ -39,10 +39,15 @@ remain in the shared [component stylesheet](../../apps/web/src/design/components
 
 Under the owner's [IOP-260](../planning/items/IOP-260-sensor-metric-highlights.md)
 request, Locator analytical markers use orange frequency and violet accumulated
-alarm time, distinct from blue/teal component materials. Paired 3D bars and ring
-segments use independent labelled scales; component selection uses the shared
-gold focus color and an outline while preserving metric colors. Hover labels
-show exact component/source identifiers and available values in both appearances.
+alarm time, distinct from blue/teal component materials. The owner's subsequent
+[IOP-261](../planning/items/IOP-261-transparent-metric-crowns.md) choice replaces
+detached bars with two concentric annular crowns at 42% opacity. Their nominal
+heights use independent, labelled logarithmic scales bounded by the selected
+positive minima/maxima; zero rings stay flat and unavailable data has no marker.
+These heights express relative analytical magnitude, not physical dimensions.
+Component selection uses the shared gold focus color and an outline while
+preserving metric colors. Hover labels show exact component/source identifiers
+and available values in both appearances.
 
 ## Selectable appearance and balanced layout — IOP-202
 

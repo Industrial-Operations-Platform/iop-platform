@@ -17,6 +17,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await installDesktopConsistencyFixture(page);
     const errors: string[] = [], writes: string[] = [];
     let includeIdle = false;
+    let clustered = false;
     let locationReads = 0;
     const reports: ReportRequest[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -32,7 +33,13 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await page.route('**/api/v1/locator/locate-equipment', route => {
       locationReads++;
       expect(route.request().postDataJSON()).toEqual({ sector: 'Hall A', area: 'Area A', codes: familySelection.filters!.equipment });
-      return route.fulfill({ json: equipmentLocations(includeIdle) });
+      const locations = structuredClone(equipmentLocations(includeIdle));
+      if (clustered) for (const scene of locations.scenes) for (const component of scene.content.components) {
+        const index = ['Sensor S1', 'Motor M1', 'Idle sensor'].indexOf(component.id);
+        if (index >= 0) Object.assign(component, { x: .478 + index * .022, elevation: .03,
+          width: component.kind === 'motor' ? .012 : .008, depth: .014, height: .016 });
+      }
+      return route.fulfill({ json: locations });
     });
     await page.goto('/');
     await page.getByRole('navigation', { name: t('Main navigation'), exact: true }).getByRole('button', { name: t('Data analysis'), exact: true }).click();
@@ -84,11 +91,13 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('both');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Frequency'));
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Alarm minutes'));
+    await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
+    await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeEnabled();
     await model.getByRole('button', { name: t('Top view'), exact: true }).click();
     await hoverTopView(page, canvas, [-20, 3.4, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
-    await hoverTopView(page, canvas, [-18.4, 8, 0]);
+    await hoverTopView(page, canvas, [-18.7, 7, 0]);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
     await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-metric-hover.png') });
     await hoverTopView(page, canvas, [20, 3.4, 0]);
@@ -196,6 +205,20 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(data.getByRole('heading', { name: t('Equipment frequency'), exact: true })).toBeVisible();
     await expect(data.getByRole('table')).toHaveCount(0);
     await expect(page.getByRole('button', { name: t('Back to general analysis'), exact: true })).toHaveCount(0);
+    clustered = true;
+    await modes.getByRole('button', { name: t('Data and model'), exact: true }).click();
+    await expect(model.locator('.locator-canvas canvas')).toBeVisible();
+    await expect(model.getByRole('combobox', { name: t('Heat measure'), exact: true })).toHaveValue('both');
+    await model.getByText(t('Equipment location details'), { exact: true }).click();
+    await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
+    await model.getByRole('button', { name: t('Top view'), exact: true }).click();
+    await hoverTopView(page, model.locator('.locator-canvas canvas'), [-.9, 5.3, 0]);
+    await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+    await model.locator('.locator-scene-canvas').scrollIntoViewIfNeeded();
+    await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('transparent-crowns-clustered.png') });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(errors).toEqual([]); expect(writes).toEqual([]);
   });
 }

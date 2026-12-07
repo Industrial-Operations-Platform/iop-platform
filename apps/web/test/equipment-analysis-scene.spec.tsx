@@ -28,6 +28,7 @@ test('one placement focuses directly, multiple placements require a choice, and 
   await waitFor(() => expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', 'Sensor S1'));
   const latest = () => jest.mocked(SceneViewport).mock.calls.at(-1)![0];
   expect(latest().heat!.metric).toBe('both');
+  expect(latest().heat!.minimumPositive).toEqual({ frequency: 4, seconds: 1200 });
   expect(latest().heat!.values.get('Sensor S1')).toEqual({ frequency: 6, seconds: 0, codes: ['=ZONE-S1'] });
   expect(latest().componentCodes?.get('Sensor S1')).toEqual(['=ZONE-S1']);
   fireEvent.change(screen.getByRole('combobox', { name: 'Heat measure' }), { target: { value: 'seconds' } });

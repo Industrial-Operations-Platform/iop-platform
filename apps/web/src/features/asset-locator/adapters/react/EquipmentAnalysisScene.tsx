@@ -10,6 +10,7 @@ import './locator.css';
 
 const noProblems = new Set<string>();
 const number = (value: number) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(value);
+const positiveRange = (minimum: number, maximum: number) => minimum === maximum ? number(maximum) : `${number(minimum)}–${number(maximum)}`;
 const placementKey = (sceneId: string, componentId: string) => JSON.stringify([sceneId, componentId]);
 const stateLabel = (item: EquipmentLocations['equipment'][number]) => item.state === 'mapped'
   ? item.placements.length ? t('Located') : t('No saved placement')
@@ -37,7 +38,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const heat = useMemo(() => {
     if (!result || !scene) return undefined;
     const all = equipmentHeat(result, measures);
-    return { metric, maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
+    return { metric, minimumPositive: all.minimumPositive, maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
       const value = all.values.get(placementKey(scene.id, component.id));
       return value === undefined ? [] : [[component.id, value] as const];
     })) };
@@ -105,10 +106,10 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
         </Actions>
         {!measures.length && <p>{t('Complete equipment totals are unavailable for this period. The model has no analytical colors.')}</p>}
         {heat && measures.length > 0 && <div className="locator-heat-legend" role="note" aria-label={t('Analytical heat scale')}>
-          {metric !== 'seconds' && <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>}
-          {metric !== 'frequency' && <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>}
+          {metric !== 'seconds' && <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: {positiveRange(heat.minimumPositive.frequency, heat.maximum.frequency)} {t('occurrences')}</span>}
+          {metric !== 'frequency' && <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: {positiveRange(heat.minimumPositive.seconds / 60, heat.maximum.seconds / 60)}</span>}
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
-          <span>{t('Bar heights and ring segments use a separate scale for each measure. No marker: no selected analytical data. Gold outline: selected component.')}</span>
+          <span>{t('Transparent crowns use bounded relative heights on a logarithmic scale. Ranges show the smallest and largest positive values for each measure. Flat rings: zero. No marker: no selected data. Gold outline: selected component.')}</span>
         </div>}
       </>}
       {focused && <div className="locator-analysis-selection" aria-live="polite">
