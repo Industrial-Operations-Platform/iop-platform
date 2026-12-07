@@ -74,4 +74,6 @@ identity semantics, report totals, permissions and private data remain unchanged
 Keep this plan active and the item In progress until real PostgreSQL validation
 passes; then record results and move the plan to `completed/`. Commit the locally
 validated implementation/documentation increment and request publication approval
-for the story/develop to origin. No merge, push or deployment has been performed.
+for the story/develop to origin. The owner authorized that publication on
+2026-12-07 and delegated remote-result follow-up to themselves; see the
+[publication plan](IOP-268-publication-plan.md). No remote validation result is inferred.
