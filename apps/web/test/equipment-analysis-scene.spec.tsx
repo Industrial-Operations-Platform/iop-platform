@@ -31,7 +31,12 @@ test('one placement focuses directly, multiple placements require a choice, and 
   expect(latest().heat!.maximum).toEqual({ frequency: 6, seconds: 1200 });
   expect(latest().heat!.values.get('Sensor S1')).toEqual({ frequency: 6, seconds: 0, codes: ['=ZONE-S1'] });
   expect(latest().componentCodes?.get('Sensor S1')).toEqual(['=ZONE-S1']);
-  fireEvent.change(screen.getByRole('combobox', { name: 'Heat measure' }), { target: { value: 'seconds' } });
+  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(expect.arrayContaining(['Dual rings', 'Frequency surface', 'Alarm-time surface']));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Visualization' }), { target: { value: 'frequency' } });
+  expect(latest().heat!.metric).toBe('frequency');
+  expect(latest().selectedId).toBe('Sensor S1');
+  expect(screen.getByRole('note', { name: 'Analytical heat scale' })).toHaveTextContent('interpolated');
+  fireEvent.change(screen.getByRole('combobox', { name: 'Visualization' }), { target: { value: 'seconds' } });
   expect(latest().heat!.values.get('Motor M1')?.seconds).toBe(1200);
   expect(latest().heat!.metric).toBe('seconds');
   expect(latest().heat!.values.has('Idle sensor')).toBe(false);
@@ -40,6 +45,8 @@ test('one placement focuses directly, multiple placements require a choice, and 
   expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', '');
   fireEvent.change(screen.getByRole('combobox', { name: 'Equipment placement' }), { target: { value: JSON.stringify(['second-model', 'Motor M1']) } });
   expect(latest().scene.id).toBe('second-model'); expect(latest().focusRequest?.componentId).toBe('Motor M1');
+  expect(latest().heat!.metric).toBe('seconds');
+  expect(latest().heat!.maximum).toEqual({ frequency: 6, seconds: 1200 });
   fireEvent.click(screen.getByRole('button', { name: 'Pick model motor' }));
   await waitFor(() => expect(screen.getByTestId('viewport')).toHaveAttribute('data-selected', 'Motor M1'));
   expect(latest().scene.id).toBe('second-model');

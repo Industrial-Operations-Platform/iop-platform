@@ -50,6 +50,17 @@ Component selection uses the shared gold focus color and an outline while
 preserving metric colors. Hover labels show exact component/source identifiers
 and available values in both appearances.
 
+The owner's [IOP-265](../planning/items/IOP-265-spatial-activity-surfaces.md)
+terrain references add **Frequency surface** and **Alarm-time surface** alongside
+the default **Dual rings**. Only this analytical surface and its labeled scale use
+a continuous violet/coral/yellow ramp: shared `locatorSurfaceLow` (`#431c76`),
+`locatorSurfaceMid` (`#e85b63`) and `locatorSurfaceHigh` (`#ffe66b`) in both appearances.
+Height and color compare the chosen measure with its maximum across the selected
+scenes; the interpolation does not add neighboring values. Mask unsupported space,
+retain exact-value dots and identify missing data separately from zero. Surface
+height is a visual scale, independent of physical dimensions. Controls, typography,
+component materials and gold selection retain the existing shared identity.
+
 ## Selectable appearance and balanced layout — IOP-202
 
 The owner requested platform-wide dark mode and visual/code consistency on

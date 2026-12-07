@@ -48,6 +48,8 @@
 .locator-frequency-swatch, .locator-duration-swatch, .locator-selected-swatch { display: inline-block; width: 18px; height: 14px; border: 1px solid var(--iop-line); }
 .locator-frequency-swatch { background: var(--iop-locatorFrequency); }
 .locator-duration-swatch { background: var(--iop-locatorDuration); }
+.locator-surface-scale { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.locator-surface-gradient { display: inline-block; width: 120px; height: 14px; border: 1px solid var(--iop-line); background: linear-gradient(to right, var(--iop-locatorSurfaceLow), var(--iop-locatorSurfaceMid), var(--iop-locatorSurfaceHigh)); }
 .locator-selected-swatch { background: var(--iop-focus); }
 .locator-readiness { padding: 12px; border: 1px solid var(--iop-line); border-radius: var(--iop-cardRadius); background: var(--iop-warningSurface); color: var(--iop-warningInk); }
 .locator-problems { display: grid; gap: 6px; }

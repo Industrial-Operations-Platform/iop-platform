@@ -99,16 +99,24 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           <CompactSelect caption="3D" label="Analysis scene" value={scene.id}
             choices={result.scenes.map(value => ({ id: value.id, label: value.content.name }))}
             onChange={id => { setSceneId(id); setComponentId(''); setPlacement(''); }} />
-          <CompactSelect caption="Heat measure" value={metric}
-            choices={[{ id: 'both', label: t('Frequency and alarm time') }, { id: 'frequency', label: t('Frequency') }, { id: 'seconds', label: t('Accumulated alarm minutes') }]}
+          <CompactSelect caption="Visualization" value={metric}
+            choices={[{ id: 'both', label: t('Dual rings') }, { id: 'frequency', label: t('Frequency surface') }, { id: 'seconds', label: t('Alarm-time surface') }]}
             onChange={value => setMetric(value as typeof metric)} />
         </Actions>
         {!measures.length && <p>{t('Complete equipment totals are unavailable for this period. The model has no analytical colors.')}</p>}
         {heat && measures.length > 0 && <div className="locator-heat-legend" role="note" aria-label={t('Analytical heat scale')}>
-          {metric !== 'seconds' && <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>}
-          {metric !== 'frequency' && <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>}
+          {metric === 'both' ? <>
+            <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>
+            <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>
+          </> : <span className="locator-surface-scale">
+            <strong>{t(metric === 'frequency' ? 'Frequency' : 'Accumulated alarm minutes')}</strong>
+            <span>0</span><i className="locator-surface-gradient" aria-hidden="true" />
+            <span>{number(metric === 'frequency' ? heat.maximum.frequency : heat.maximum.seconds / 60)} {t(metric === 'frequency' ? 'occurrences' : 'min')}</span>
+          </span>}
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
-          <span>{t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.')}</span>
+          <span>{metric === 'both'
+            ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.')
+            : t('Height and color compare values with the selected maximum. The surface between components is interpolated. Dots identify exact component values; flat dots are zero. Missing data has no dot. Gold outline: selected component.')}</span>
         </div>}
       </>}
       {focused && <div className="locator-analysis-selection" aria-live="polite">
