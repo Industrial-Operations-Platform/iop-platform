@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createEquipmentSurface, equipmentHitComponent, sampleEquipmentSurface } from '../src/features/asset-locator/adapters/three/equipment-surface';
+import { createEquipmentSurface, equipmentHitComponent, pickEquipmentIntersection, sampleEquipmentSurface, selectEquipmentSurface } from '../src/features/asset-locator/adapters/three/equipment-surface';
 import { identity, darkIdentity } from '../src/design/identity';
 
 test('local interpolation preserves exact anchors, zero valleys and bounded nearby peaks without adding totals', () => {
@@ -67,4 +67,53 @@ test('all-zero and equal or extreme positive selections produce finite surfaces'
     expect([...positions.array].every(Number.isFinite)).toBe(true);
     expect(group.children[1].position.y).toBeCloseTo(.5 + .6 + (value ? 12 : 0) + .12);
   }
+});
+
+test.each([identity, darkIdentity])('selection identifies exact positive and zero anchors above terrain without changing values or geometry', palette => {
+  const surface = createEquipmentSurface([object('A', -10), object('Z', 10)], { metric: 'frequency',
+    maximum: { frequency: 10, seconds: 0 }, values: new Map([
+      ['A', { frequency: 10, seconds: 0, codes: ['A'] }], ['Z', { frequency: 0, seconds: 0, codes: ['Z'] }],
+    ]) }, palette, 100, 60)!;
+  const anchors = surface.children.filter(child => child.name === 'analytical-surface-anchor') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[];
+  const positions = anchors.map(anchor => anchor.position.toArray());
+  const geometry = (surface.children[0] as THREE.Mesh).geometry;
+  for (const id of ['A', 'Z']) {
+    selectEquipmentSurface(surface, new Set([id]), palette);
+    for (const anchor of anchors) {
+      const active = anchor.userData.componentId === id;
+      expect(anchor.scale.x > 1).toBe(active);
+      expect(anchor.getObjectByName('analytical-surface-halo')!.visible).toBe(active);
+      expect(anchor.material.depthTest).toBe(!active);
+      expect(anchor.material.depthWrite).toBe(!active);
+      expect(anchor.material.transparent).toBe(active);
+      expect(anchor.material.color.getHexString()).toBe((active ? palette.focus : palette.ink).slice(1));
+      if (active) {
+        expect(anchor.renderOrder).toBeGreaterThan(surface.children[0].renderOrder);
+        expect(equipmentHitComponent({ object: anchor, point: anchor.position, distance: 0 })).toBe(id);
+      }
+    }
+  }
+  selectEquipmentSurface(surface, new Set(), palette);
+  expect(anchors.every(anchor => anchor.scale.x === 1 && !anchor.children[0].visible)).toBe(true);
+  expect(anchors.map(anchor => anchor.position.toArray())).toEqual(positions);
+  expect((surface.children[0] as THREE.Mesh).geometry).toBe(geometry);
+});
+
+test('picking an overlaid zero anchor through a higher peak retains the visible exact source', () => {
+  const surface = createEquipmentSurface([object('A', -10), object('Z', 10)], { metric: 'frequency',
+    maximum: { frequency: 10, seconds: 0 }, values: new Map([
+      ['A', { frequency: 10, seconds: 0, codes: ['A'] }], ['Z', { frequency: 0, seconds: 0, codes: ['Z'] }],
+    ]) }, identity, 100, 60)!;
+  selectEquipmentSurface(surface, new Set(['Z']), identity);
+  surface.updateMatrixWorld(true);
+  const anchor = surface.children.find(child => child.userData.componentId === 'Z')!;
+  const camera = new THREE.Vector3(-50, 5, 0);
+  const ray = new THREE.Raycaster(camera, anchor.position.clone().sub(camera).normalize());
+  const hits = ray.intersectObject(surface, true);
+  expect(equipmentHitComponent(hits[0])).toBe('A');
+  expect(equipmentHitComponent(pickEquipmentIntersection(hits)!)).toBe('Z');
+  selectEquipmentSurface(surface, new Set(), identity);
+  surface.updateMatrixWorld(true);
+  expect(equipmentHitComponent(pickEquipmentIntersection(ray.intersectObject(surface, true))!)).toBe('A');
+  expect(pickEquipmentIntersection([])).toBeUndefined();
 });

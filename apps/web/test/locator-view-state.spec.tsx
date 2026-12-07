@@ -131,6 +131,21 @@ test('multiple highlights and additive picks preserve the camera; bottom view hi
   expect(latest().controls.focus).toHaveBeenLastCalledWith(['sensor-a', 'sensor-b']);
 });
 
+test('transient chart previews reuse the renderer and camera, then restore the persistent selection', async () => {
+  const props = { scene, selectedId: 'sensor-a', problemAssetIds: problems, onSelect: jest.fn() };
+  const view = render(<SceneViewport {...props} />);
+  const renderer = await rendererReady(scene.id), count = views.length;
+  renderer.move(camera);
+  const focusCount = jest.mocked(renderer.controls.focus).mock.calls.length;
+  view.rerender(<SceneViewport {...props} previewId="sensor-b" />);
+  expect(renderer.controls.select).toHaveBeenLastCalledWith('sensor-b');
+  view.rerender(<SceneViewport {...props} previewId="" />);
+  expect(renderer.controls.select).toHaveBeenLastCalledWith('sensor-a');
+  expect(views).toHaveLength(count); expect(renderer.controls.snapshot()).toEqual(camera);
+  expect(renderer.controls.focus).toHaveBeenCalledTimes(focusCount);
+  expect(props.onSelect).not.toHaveBeenCalled();
+});
+
 test('camera icons and keyboard arrows pan and orbit without changing component geometry', async () => {
   render(<IdentityRoot><SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/></IdentityRoot>);
   const view = await rendererReady(scene.id);

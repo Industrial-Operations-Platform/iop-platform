@@ -10,11 +10,13 @@ export function Plot({
   kind,
   report,
   onSelect,
+  onHover,
   title,
 }: {
   kind: ChartKind;
   report: Report;
   onSelect: (key: string) => void;
+  onHover?: (key: string) => void;
   title: string;
 }) {
   const element = useRef<HTMLDivElement>(null);
@@ -31,8 +33,8 @@ export function Plot({
     };
   }, [resolved]);
   useEffect(() => {
-    chart.current?.update(kind, report, onSelect);
-  }, [kind, report, onSelect, resolved]);
+    chart.current?.update(kind, report, onSelect, onHover);
+  }, [kind, report, onSelect, onHover, resolved]);
   return (
     <Panel variant="chart">
       <h2>{title}</h2>
@@ -70,6 +72,7 @@ export function Plot({
         className="analysis-plot"
         role="img"
         aria-label={title + t("; values available in the data tables below")}
+        onPointerLeave={() => onHover?.('')}
       />
     </Panel>
   );

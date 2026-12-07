@@ -146,6 +146,25 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('tooltip')).toContainText(t('Frequency: {0} · Alarm minutes: {1}').replace('{0}', '6').replace('{1}', '0'));
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
     await captureSurface('frequency-surface.png');
+    // A chart preview identifies the peak above the terrain and restores the
+    // explicitly chosen component without replacing the canvas or issuing reads.
+    await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
+    await model.getByRole('combobox', { name: t('Equipment placement'), exact: true })
+      .selectOption(JSON.stringify(['area-model', 'Motor M1']));
+    await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+    await captureSurface('surface-persistent-motor.png');
+    const retainedCanvas = await canvas.elementHandle();
+    const previewPlot = spatial.locator('.analysis-spatial-comparison .analysis-plot').first();
+    const readsBeforePreview = locationReads, reportsBeforePreview = reports.length;
+    await previewPlot.locator(`svg path[fill="${palette.chartFrequency}"]`).first().hover({ force: true });
+    await expect(model.getByRole('heading', { name: '=ZONE-M1', exact: true })).toBeAttached();
+    await expect(model.getByRole('combobox', { name: t('Equipment placement'), exact: true })).toHaveValue(JSON.stringify(['area-model', 'Motor M1']));
+    expect(await canvas.evaluate((element, retained) => element === retained, retainedCanvas)).toBe(true);
+    await page.screenshot({ path: info.outputPath('surface-chart-hover.png'), fullPage: true });
+    await previewPlot.dispatchEvent('pointerleave');
+    await captureSurface('surface-restored-motor.png');
+    expect(locationReads).toBe(readsBeforePreview); expect(reports.length).toBe(reportsBeforePreview);
+    await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
     await model.getByRole('combobox', { name: t('Visualization'), exact: true }).selectOption('seconds');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText('20');
     await expect(model.getByRole('note', { name: t('Analytical heat scale') })).not.toContainText(t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.'));

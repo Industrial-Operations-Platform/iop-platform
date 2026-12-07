@@ -537,6 +537,15 @@ show the higher peak; the component list retains access to every individual item
 Terrain height is analytical and does not represent physical elevation. Switching
 visualizations retains the scene, camera, selected equipment and reporting filters.
 
+The highlighted surface dot enlarges and turns gold with a contrasting halo above
+the terrain, so the selected sensor remains identifiable even when the surface
+covers its physical component. In **Data and model**, hovering an equipment bar
+or cumulative point previews its explicit placement in the current scene without
+moving the camera or reloading locations. Leaving the chart restores the selected
+component. Choosing **Locate in 3D model** keeps the selected dot highlighted.
+Equipment with several placements requires an explicit placement choice; hovering
+does not guess one or switch scenes. Known-zero dots can also be highlighted.
+
 The combined family activity trend follows the Pareto charts. **Place and component
 summaries** and **Individual equipment contributions** start collapsed below the
 graphs. Expand them when needed; an opened section remains open across period

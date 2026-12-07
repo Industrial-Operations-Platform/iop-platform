@@ -574,7 +574,7 @@ export function mountChart(
   tokens: Identity = identity,
 ) {
   const chart = init(element, chartTheme(tokens), { renderer: "svg" });
-  let current: { kind: ChartKind; report: Report; onSelect: (key: string) => void } | undefined;
+  let current: { kind: ChartKind; report: Report; onSelect: (key: string) => void; onHover?: (key: string) => void } | undefined;
   chart.on("click", (params) => {
     if (!current) return;
     const { kind, report, onSelect } = current;
@@ -596,15 +596,24 @@ export function mountChart(
     )
       onSelect(params.name);
   });
+  const clearHover = () => current?.onHover?.('');
+  chart.on('mouseover', params => {
+    if (current && (current.kind === 'frequency' || current.kind === 'duration'))
+      current.onHover?.(params.name && current.report.groups.some(group => group.key === params.name) ? params.name : '');
+  });
+  chart.on('mouseout', clearHover);
+  chart.on('globalout', clearHover);
   const observer = new ResizeObserver(() => chart.resize());
   observer.observe(element);
   return {
-    update(kind: ChartKind, report: Report, onSelect: (key: string) => void) {
+    update(kind: ChartKind, report: Report, onSelect: (key: string) => void, onHover?: (key: string) => void) {
       const changed = current?.kind !== kind || current.report !== report;
-      current = { kind, report, onSelect };
+      if (changed) clearHover();
+      current = { kind, report, onSelect, onHover };
       if (changed) chart.setOption(options(kind, report, tokens), { notMerge: true });
     },
     dispose() {
+      clearHover();
       observer.disconnect();
       chart.dispose();
     },

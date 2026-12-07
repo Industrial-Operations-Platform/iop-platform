@@ -16,10 +16,10 @@ const stateLabel = (item: EquipmentLocations['equipment'][number]) => item.state
   : item.state === 'ambiguous' ? t('Ambiguous identity') : item.state === 'pending' ? t('Mapping pending')
     : item.state === 'rejected' ? t('Mapping rejected') : t('Not linked');
 
-export function EquipmentAnalysisScene({ application, sector, area, codes, measures, focusedCode, focusVisit = 0, onFocus }: {
+export function EquipmentAnalysisScene({ application, sector, area, codes, measures, focusedCode, previewCode, focusVisit = 0, onFocus }: {
   application: LocatorApplication; sector: string; area: string; codes: string[];
   measures: EquipmentMeasure[];
-  focusedCode: string; focusVisit?: number; onFocus: (code: string) => void;
+  focusedCode: string; previewCode?: string; focusVisit?: number; onFocus: (code: string) => void;
 }) {
   const key = JSON.stringify([sector, area, codes]);
   const [loaded, setLoaded] = useState<{ key: string; value: EquipmentLocations }>();
@@ -33,6 +33,10 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const failure = failed?.key === key ? failed.message : undefined;
   const focused = result?.equipment.find(item => item.code === focusedCode);
   const scene = result?.scenes.find(value => value.id === sceneId) ?? result?.scenes[0];
+  const preview = result?.equipment.find(item => item.code === previewCode && item.state === 'mapped');
+  const previewPlacement = preview?.placements.length === 1 ? preview.placements[0]
+    : previewCode === focusedCode ? preview?.placements.find(value => placementKey(value.sceneId, value.componentId) === placement) : undefined;
+  const previewId = previewPlacement?.sceneId === scene?.id ? previewPlacement?.componentId : undefined;
   const measureKey = JSON.stringify(measures);
   const heat = useMemo(() => {
     if (!result || !scene) return undefined;
@@ -93,7 +97,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
     {result && <>
       {!!result.scenes.length && scene && <>
         <SceneViewport scene={scene} reference={result.referenceDimensions.find(value => value.id === scene.content.referenceId)}
-          selectedId={componentId} problemAssetIds={noProblems} heat={heat} componentCodes={componentCodes} compact onSelect={selectComponent}
+          selectedId={componentId} previewId={previewId} problemAssetIds={noProblems} heat={heat} componentCodes={componentCodes} compact onSelect={selectComponent}
           focusRequest={componentId ? { componentId, visit } : undefined} />
         <Actions>
           <CompactSelect caption="3D" label="Analysis scene" value={scene.id}
@@ -116,7 +120,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
           <span>{metric === 'both'
             ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.')
-            : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. Gold outline: selected component.')}</span>
+            : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. The enlarged gold dot and halo identify the highlighted component. Hover a chart to preview; select equipment to keep it highlighted.')}</span>
         </div>}
       </>}
       {focused && <div className="locator-analysis-selection" aria-live="polite">

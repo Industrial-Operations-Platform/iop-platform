@@ -76,12 +76,43 @@ export function createEquipmentSurface(objects: readonly THREE.Group[], heat: Eq
       new THREE.MeshBasicMaterial({ color: palette.ink }));
     marker.position.set(sample.x, base + sample.value * height + .12, sample.z);
     marker.userData.componentId = sample.id; marker.name = 'analytical-surface-anchor';
+    // A camera-independent silhouette remains legible over every part of the ramp.
+    const halo = new THREE.Mesh(new THREE.SphereGeometry(.54, 16, 12),
+      new THREE.MeshBasicMaterial({ color: palette.canvas, side: THREE.BackSide, transparent: true, depthTest: false, depthWrite: false }));
+    halo.name = 'analytical-surface-halo'; halo.visible = false; halo.renderOrder = 3;
+    halo.raycast = () => {};
+    marker.add(halo);
     group.add(marker);
   }
   return group;
 }
 
+/** Update exact-value markers in place without rebuilding terrain or moving its anchors. */
+export function selectEquipmentSurface(surface: THREE.Group, selected: ReadonlySet<string>, palette: Identity): void {
+  for (const child of surface.children) {
+    if (child.name !== 'analytical-surface-anchor') continue;
+    const marker = child as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+    const active = selected.has(marker.userData.componentId as string);
+    marker.scale.setScalar(active ? 1.8 : 1);
+    marker.material.color.set(active ? palette.focus : palette.ink);
+    // Three.js draws transparent terrain after opaque meshes regardless of order.
+    // Highlighted anchors join that pass so their explicit order stays on top.
+    if (marker.material.transparent !== active) {
+      marker.material.transparent = active; marker.material.needsUpdate = true;
+    }
+    marker.material.depthTest = !active; marker.material.depthWrite = !active;
+    marker.renderOrder = active ? 4 : 0;
+    marker.getObjectByName('analytical-surface-halo')!.visible = active;
+  }
+}
+
 /** A terrain hit identifies the nearest contributing source, with exact values supplied by React. */
 export function equipmentHitComponent(hit: THREE.Intersection): string {
   return hit.object.userData.componentAt?.(hit.point) ?? hit.object.userData.componentId ?? '';
+}
+
+/** Picking follows the visible overlay even when another peak is physically in front. */
+export function pickEquipmentIntersection(hits: readonly THREE.Intersection[]): THREE.Intersection | undefined {
+  return hits.find(hit => hit.object.name === 'analytical-surface-anchor' && hit.object.renderOrder > 0)
+    ?? hits.find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit));
 }

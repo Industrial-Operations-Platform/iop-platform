@@ -4,8 +4,8 @@ import { SpatialEquipmentAnalysis, type EquipmentAnalysisMode, type EquipmentLoc
 import { AnalysisWorkspace, type AnalysisGateway } from '../src/features/analysis/application/workspace';
 import { familyReport, familySelection } from './fixtures/equipment-family';
 
-jest.mock('../src/features/analysis/adapters/react/Plot', () => ({ Plot: ({ title, onSelect }: { title: string; onSelect: (code: string) => void }) =>
-  <button onClick={() => onSelect('=ZONE-S1')}>{title}</button> }));
+jest.mock('../src/features/analysis/adapters/react/Plot', () => ({ Plot: ({ title, onSelect, onHover }: { title: string; onSelect: (code: string) => void; onHover?: (code: string) => void }) =>
+  <button onClick={() => onSelect('=ZONE-S1')} onMouseEnter={() => onHover?.('=ZONE-M1')} onMouseLeave={() => onHover?.('')}>{title}</button> }));
 function Model({ code }: { code: string }) {
   const [camera, setCamera] = useState(0);
   return <div><output aria-label="Focused equipment">{code}</output><button onClick={() => setCamera(value => value + 1)}>Camera {camera}</button></div>;
@@ -51,6 +51,27 @@ test('without a model contribution, statistical content remains available in eve
   expect(screen.getByText('Supporting statistical detail')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Equipment frequency' }));
   expect(onEquipment).toHaveBeenCalledWith('=ZONE-S1');
+});
+
+test('chart hover previews independently, restores persistent focus and cannot survive a hidden chart or changed report', async () => {
+  const { locate, onEquipment, content } = await fixture(); const view = render(content('combined'));
+  const chart = screen.getByRole('button', { name: 'Equipment frequency' });
+  fireEvent.click(chart);
+  const selected = locate.mock.calls.at(-1)![0];
+  fireEvent.mouseEnter(chart);
+  expect(locate.mock.calls.at(-1)![0]).toMatchObject({ focusedCode: '=ZONE-S1', previewCode: '=ZONE-M1', focusVisit: selected.focusVisit });
+  expect(locate.mock.calls.at(-1)![0].measures).toBe(selected.measures);
+  expect(onEquipment).toHaveBeenCalledTimes(1);
+  fireEvent.mouseLeave(chart);
+  expect(locate.mock.calls.at(-1)![0]).toMatchObject({ focusedCode: '=ZONE-S1', previewCode: '' });
+  fireEvent.mouseEnter(chart);
+  view.rerender(content('model'));
+  expect(locate.mock.calls.at(-1)![0].previewCode).toBe('');
+  view.rerender(content('combined'));
+  expect(locate.mock.calls.at(-1)![0].previewCode).toBe('');
+  const report = familyReport({ ...familySelection, filters: { ...familySelection.filters, equipment: ['=ZONE-M1'] } });
+  view.rerender(<SpatialEquipmentAnalysis report={report} mode="combined" renderLocation={locate} />);
+  expect(locate.mock.calls.at(-1)![0].previewCode).toBe('');
 });
 
 test('single equipment keeps its own statistics without redundant comparisons and directly identifies the model target', async () => {
