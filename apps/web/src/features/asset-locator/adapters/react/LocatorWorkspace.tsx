@@ -9,6 +9,7 @@ import { referenceUrl } from '../http/gateway';
 import { SceneViewport } from './SceneViewport';
 import { ComponentEditor } from './ComponentEditor';
 import { AssetLinkPicker } from './AssetLinkPicker';
+import { assignedAssetIds, type ReportedEquipmentLookup } from '../../application/asset-link-options';
 import { ComponentFilters } from './ComponentFilters';
 import { SelectionEditor, useSelectionSettings } from './SelectionEditor';
 import { SceneScaleEditor } from './SceneScaleEditor';
@@ -30,7 +31,7 @@ import { EditorToolSection } from './EditorToolSection';
 import { setToolOpen, toolFocus, toolIds, toolLabels, type ToolId } from './tool-state';
 import './locator.css';
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Asset Locator is unavailable.';
-export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, registerAsset, homeVisit = 0 }: {
+export function LocatorWorkspace({ application, profile, onAsset, onProblem, initialSceneId = '', initialAssetId = '', readOnly = false, onCreateAsset, registerAsset, reportedEquipment, homeVisit = 0 }: {
   application: LocatorApplication;
   profile?: string;
   onAsset?: (id: string) => void;
@@ -40,6 +41,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   readOnly?: boolean;
   onCreateAsset?: () => void;
   registerAsset?: RegisterAsset;
+  reportedEquipment?: ReportedEquipmentLookup;
   homeVisit?: number;
 }) {
   const [context, setContext] = useState<Context>(), [scenes, setScenes] = useState<Scene[]>([]), [detail, setDetail] = useState<Detail>(), [baseDraft, setDraft] = useState<Content>(), [selectedIds, setSelectedIds] = useState<string[]>([]), [dirty, setDirty] = useState(false);
@@ -320,9 +322,12 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const measurements = metricScale(draft?.widthMeters, sceneAspect);
   const linkedAssets = useMemo(() => [...new Map([...resolvedAssets, ...(detail?.assets ?? [])].map(a => [a.id, a])).values()], [resolvedAssets, detail?.assets]);
   const assetLinkControl = component && <AssetLinkPicker key={component.id} application={application} value={component.assetId}
+    reportedEquipment={reportedEquipment}
+    sceneId={detail?.scene.id}
+    assignedIds={assignedAssetIds(scenes, detail?.scene.id ?? '', draft?.components ?? [], component.id)}
     registration={canEdit && registerAsset ? {
       newKey: () => application.newId(),
-      register: (code, key) => registerAsset({ key, code, type: templateDefinition(component.kind).label, locationId: draft?.locationId ?? '' }),
+      register: (code, key, source, assetId) => registerAsset({ key, code, type: templateDefinition(component.kind).label, locationId: draft?.locationId ?? '', ...(source ? { source, assetId } : {}) }),
     } : undefined}
     asset={linkedAssets.find(asset => asset.id === component.assetId)} change={asset => {
       const retained = new Set(draft?.components.filter(item => item.id !== component.id).map(item => item.assetId));

@@ -152,3 +152,36 @@ test('a registration that finishes after component unmount cannot change a diffe
   unmount(); await act(async () => resolve(asset(9)));
   expect(change).not.toHaveBeenCalled();
 });
+
+test('partial source search offers an explicit exact code and confirmation preserves its analytical context', async () => {
+  const source = { namespace: 'analytics' as const, sourceId: 'hitliste', code: '=P74+74.36.04-B502.4', sector: 'Hall', area: 'Area', departmentId: 'hall', areaId: 'area' };
+  const reportedEquipment = jest.fn(async () => [source]), register = jest.fn(async () => asset(7)), change = jest.fn();
+  render(<AssetLinkPicker application={{ search: async () => page([]) }} value={selected.id} asset={selected} change={change}
+    reportedEquipment={reportedEquipment} registration={{ register, newKey: () => 'source-key' }}/>);
+  const input = screen.getByRole('combobox', { name: 'Registered asset link' });
+  fireEvent.change(input, { target: { value: '=P74+74.36.04-B' } }); await tick();
+  expect(reportedEquipment).toHaveBeenCalledWith('=P74+74.36.04-B');
+  expect(screen.queryByRole('button', { name: 'Register and link asset' })).toBeNull();
+  fireEvent.keyDown(input, { key: 'ArrowDown' }); fireEvent.keyDown(input, { key: 'Enter' });
+  expect(screen.getByRole('dialog')).toHaveTextContent('hitliste · Hall / Area');
+  expect(register).not.toHaveBeenCalled(); expect(change).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  fireEvent.click(screen.getByRole('option', { name: source.code + ' — Hall / Area' }));
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Confirm registration' })));
+  expect(register).toHaveBeenCalledWith(source.code, 'source-key', source, undefined);
+  expect(change).toHaveBeenCalledWith(asset(7));
+});
+
+test('already assigned codes cannot be chosen or registered again and source failures cannot offer manual creation', async () => {
+  const linked = asset(7), register = jest.fn(async () => linked), reportedEquipment = jest.fn(async () => [{ namespace: 'analytics' as const,
+    sourceId: 'hitliste', code: linked.code, sector: 'Hall', area: 'Area', departmentId: '', areaId: '' }]);
+  render(<AssetLinkPicker application={{ search: async () => page([linked]) }} value="" change={jest.fn()} assignedIds={[linked.id]}
+    reportedEquipment={reportedEquipment} registration={{ register, newKey: () => 'source-key' }}/>);
+  const input = screen.getByRole('combobox', { name: 'Registered asset link' });
+  fireEvent.change(input, { target: { value: linked.code } }); await tick();
+  expect(screen.queryByRole('option')).toBeNull(); expect(screen.queryByRole('button', { name: 'Register and link asset' })).toBeNull();
+  reportedEquipment.mockRejectedValueOnce(new Error('Source unavailable'));
+  fireEvent.change(input, { target: { value: 'another' } }); await tick();
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Register and link asset' })).toBeNull(); expect(register).not.toHaveBeenCalled();
+});

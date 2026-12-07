@@ -72,7 +72,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
     if (path.endsWith("/search")) {
       searches.push(input);
       const matches = registeredAssets.filter(asset => `${asset.code} ${asset.name}`.toLowerCase().includes(input.search.toLowerCase()));
-      return route.fulfill({ json: { results: matches.slice(0, 200).map(asset => ({ asset, placements: [] })), problems: { items: [], coverage: [] }, total: matches.length, limit: 200 } });
+      return route.fulfill({ json: { results: matches.slice(0, 200).map(asset => ({ asset, placements: scenes.flatMap(scene => scene.content.components.filter(component => component.assetId === asset.id).map(component => ({ sceneId: scene.id, sceneName: scene.content.name, componentId: component.id, label: component.label, verification: component.verification }))) })), problems: { items: [], coverage: [] }, total: matches.length, limit: 200 } });
     }
     throw new Error(`Unexpected Locator fixture request ${path}`);
   });
@@ -322,7 +322,7 @@ for (const scenario of [
     await expect(input).toBeFocused(); await expect(input).toHaveAttribute('aria-expanded', 'false');
     await expect(main.locator('.locator-asset-current')).toContainText('VR-076 — Drive 76');
     await input.fill('not-registered');
-    await expect(main.getByText(de ? 'Keine passenden registrierten Betriebsmittel. Einen anderen Code oder Namen eingeben.' : 'No registered assets match. Try another code or name.')).toBeVisible();
+    await expect(main.getByText(de ? 'Kein verfügbares Betriebsmittel gefunden. Verknüpfte Kennzeichen sind ausgeblendet; das Kennzeichen für eine neue Suche genauer eingeben.' : 'No available equipment matches. Linked codes are hidden; refine the code to search again.')).toBeVisible();
     await expect(main.locator('.locator-asset-current')).toContainText('VR-076 — Drive 76');
     await input.fill('Drive 125');
     await main.getByRole('option', { name: 'VR-125 — Drive 125', exact: true }).click();
@@ -339,6 +339,81 @@ for (const scenario of [
     expect(fixture.saves[1].content.components[0].assetId).toBe('');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(fixture.unexpectedRequests).toEqual([]);
+  });
+
+  test(`Locator preserves reported source links and hides placed codes on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    const de = scenario.language === 'de', main = page.getByRole('main'), requests: RegisterAssetInput[] = [];
+    const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+    const source = { namespace: 'analytics', sourceId: 'daily-alarms', code: '=SENSOR-NEW', sector: 'Assembly', area: 'Line 1', departmentId: 'assembly', areaId: 'assembly-line1' };
+    const sources = [source, { ...source, code: '=SENSOR-PLACED' }, { ...source, code: '=SENSOR-UNPLACED' }];
+    fixture.registeredAssets.push({ id: 'placed', code: '=SENSOR-PLACED', name: '=SENSOR-PLACED', status: 'unverified', locationId: 'assembly' },
+      { id: 'unplaced', code: '=SENSOR-UNPLACED', name: '=SENSOR-UNPLACED', status: 'unverified', locationId: 'assembly' });
+    fixture.scenes[1].content.components.push({ ...fixture.scenes[0].content.components[0], id: 'already-placed', assetId: 'placed' });
+    await page.route('**/api/v1/assets/equipment-catalog', route => {
+      const input = route.request().postDataJSON(), candidates = sources.filter(source => source.code.includes(input.search));
+      return route.fulfill({ json: { candidates, total: candidates.length, nextCursor: '', sources: ['daily-alarms'], sectors: ['Assembly'], areas: ['Line 1'] } });
+    });
+    await page.route('**/api/v1/locator/locate-equipment', route => {
+      const input = route.request().postDataJSON();
+      return route.fulfill({ json: { equipment: input.codes.map((code: string) => {
+        const asset = fixture.registeredAssets.find(asset => asset.code === code);
+        return { code, state: asset ? 'mapped' : 'unmapped', assetId: asset?.id ?? '', placements: [] };
+      }), scenes: [], referenceDimensions: [] } });
+    });
+    await page.route('**/api/v1/assets/save', route => {
+      const input: RegisterAssetInput = route.request().postDataJSON(); requests.push(input);
+      const saved = { id: 'new-source-sensor', revision: 1, authorId: 'admin', authorName: 'Administrator', createdAt: '2026-12-07T10:00:00Z', updatedAt: '2026-12-07T10:00:00Z', content: input.content };
+      fixture.registeredAssets.push({ id: saved.id, ...saved.content });
+      return route.fulfill({ json: saved });
+    });
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await main.locator('summary', { hasText: de ? 'Anlagenzuordnung und Nachweise' : 'Asset link and evidence' }).click();
+    const input = main.getByRole('combobox', { name: de ? 'Verknüpfung mit registrierter Anlage' : 'Registered asset link', exact: true });
+    await input.fill('=SENSOR-');
+    const option = main.getByRole('option', { name: '=SENSOR-NEW — Assembly / Line 1', exact: true });
+    await expect(option).toBeVisible();
+    await expect(main.getByRole('option', { name: /=SENSOR-PLACED/ })).toHaveCount(0);
+    await expect(main.getByRole('option', { name: /=SENSOR-UNPLACED/ })).toBeVisible();
+    await expect(button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen')).toHaveCount(0);
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('reported-equipment-options.png') });
+    await option.click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('daily-alarms');
+    expect(requests).toHaveLength(0);
+    await dialog.getByRole('button', { name: de ? 'Abbrechen' : 'Cancel', exact: true }).click();
+    await option.click();
+    await dialog.screenshot({ path: info.outputPath('reported-equipment-confirmation.png') });
+    await dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].content).toMatchObject({ code: source.code, locationId: source.areaId, status: 'unverified', aliases: [
+      { namespace: 'analytics', sourceId: source.sourceId, code: source.code, sector: source.sector, area: source.area, departmentId: '', areaId: '' },
+      { namespace: 'site-equipment', sourceId: '', code: source.code, sector: '', area: '', departmentId: source.departmentId, areaId: source.areaId },
+    ] });
+    // The first link is still only a draft; it must nevertheless disappear for another component.
+    await button('Drive A — motor', 'Drive A — Motor').click();
+    await main.locator('summary', { hasText: de ? 'Anlagenzuordnung und Nachweise' : 'Asset link and evidence' }).click();
+    await input.fill('=SENSOR-');
+    await expect(main.getByRole('option', { name: /=SENSOR-UNPLACED/ })).toBeVisible();
+    await expect(main.getByRole('option', { name: /=SENSOR-NEW/ })).toHaveCount(0);
+    await expect(main.getByRole('option', { name: /=SENSOR-PLACED/ })).toHaveCount(0);
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Place explicitly selected reported equipment');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].content.components[0].assetId).toBe('new-source-sensor');
+    await page.reload();
+    await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await button('Edit model', 'Modell bearbeiten').click();
+    await button('Guard sensor — sensor', 'Guard sensor — Sensor').click();
+    await expect(main.locator('.locator-asset-current')).toContainText(source.code);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
   });
 
   test(`Locator confirms missing asset registration and persists the exact link on ${scenario.name}`, async ({ page }, info) => {

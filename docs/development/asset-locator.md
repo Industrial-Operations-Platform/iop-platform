@@ -10,14 +10,31 @@ grants. Technician access remains denied even if an obsolete Locator assignment
 survives. Standalone Assets and Asset management are Administrator-only; compact
 operational identity ports independently authorize reader navigation.
 
-When an equipment-code lookup returns no registered match in the component editor,
-choose **Register and link asset** and confirm the exact code. Assets immediately
-saves an unverified manual identity using the scene location and component geometry
-type, without inferring source aliases. The returned identity is linked in the
-scene draft; **Save scene revision** preserves that link. Cancellation or a failed
-registration keeps the previous link. Retrying the confirmation retains its request
-key; duplicate-code conflicts require searching for the existing identity.
-Physical placement remains provisional until separately verified.
+In the component editor, type part of an equipment code to search registered
+identities and reported source codes. Suggestions exclude identities linked to
+another 3D component, including unsaved links in the current draft. Registered
+identities without a placement remain available. The current component's link is
+retained; unlink it before placing that identity elsewhere.
+
+Choose a reported code with its exact source Halle/area and confirm the selection.
+Assets retains the selected analytical alias and configured location, creating an
+unverified identity when needed or reusing the existing unplaced identity. This
+does not establish physical verification. Source mapping decisions that require
+review cannot be bypassed with a new registration. Refine broad searches to see
+other candidates; displayed suggestions are bounded.
+
+If neither registered nor reported equipment matches, **Register and link asset**
+still supports a confirmed manual code using the scene location and component
+type. A manual registration has no analytical alias. An empty lookup caused by a
+request failure never offers registration. Assets saves immediately; **Save scene
+revision** separately preserves the component link. Cancellation or a failed save
+keeps the previous link, and confirmation retries retain their request key.
+
+In Data Analysis, refresh equipment locations after adding or repairing source
+links. Rings and surfaces require an exact resolved source identity, a saved
+placement and measures for the selected reporting filters. Geometry alone does
+not establish analytical coverage; equipment absent from admitted source data has
+no analytical marker. Physical placement remains provisional until verified.
 
 Each registered asset may occupy only one current component in the site, across
 all scenes. Saving a second link returns `locator_asset_already_placed` (HTTP 409)
