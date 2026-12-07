@@ -5,6 +5,7 @@ import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
 import type { CameraControls, CameraState, HoverTarget } from '../three/renderer';
+import { CameraPresetSelect } from './CameraToolbar';
 /** Area tiles are navigation cards, explicitly unrelated to physical adjacency. */
 export function PlantOverview({ scenes, references, onScene, cameraState, onCameraChange }: {
   scenes: Scene[];
@@ -54,7 +55,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
   return <div className="locator-viewer">
     <Actions>
       <Button variant="secondary" onClick={() => controls.current?.reset()} disabled={failed}>{t("Reset overview")}</Button>
-      <Button variant="secondary" onClick={() => controls.current?.top()} disabled={failed}>{t("Top view")}</Button>
+      <CameraPresetSelect unavailable={failed} onPreset={preset => controls.current?.preset(preset)}/>
       <Button variant="secondary" onClick={() => controls.current?.zoom(.85)} disabled={failed}>{t("Zoom in")}</Button>
       <Button variant="secondary" onClick={() => controls.current?.zoom(1.15)} disabled={failed}>{t("Zoom out")}</Button>
     </Actions>

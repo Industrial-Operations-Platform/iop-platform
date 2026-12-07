@@ -116,7 +116,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
           <span>{metric === 'both'
             ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.')
-            : t('Height and color compare values with the selected maximum. The surface between components is interpolated. Dots identify exact component values; flat dots are zero. Missing data has no dot. Gold outline: selected component.')}</span>
+            : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. Gold outline: selected component.')}</span>
         </div>}
       </>}
       {focused && <div className="locator-analysis-selection" aria-live="polite">

@@ -103,7 +103,7 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await main.locator('.locator-scene-card').first().click();
     const canvas = main.locator('.locator-canvas canvas');
     await expect(canvas).toBeVisible();
-    await main.getByRole('button', { name: variant.language === 'de' ? 'Draufsicht' : 'Top view', exact: true }).click();
+    await main.getByRole('combobox', { name: variant.language === 'de' ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await hoverTopView(page, canvas, [-10, 2.2, -5]);
     await expect(main.getByRole('tooltip')).toContainText('=REGISTERED-S1');
     await expect(main.getByRole('tooltip')).toContainText('Guard sensor');
@@ -114,6 +114,14 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await expect(main.getByRole('button', { name: variant.language === 'de' ? 'Ausgewählte Komponente fokussieren' : 'Focus selected component', exact: true })).toBeEnabled();
     await expect(main.getByRole('tooltip')).toHaveCount(0);
     await main.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('locator-selected-sensor.png') });
+    const presets = main.getByRole('combobox', { name: variant.language === 'de' ? 'Ansichtsvorlage' : 'View preset', exact: true });
+    await main.getByRole('button', { name: variant.language === 'de' ? 'Ausgewählte Komponente fokussieren' : 'Focus selected component', exact: true }).click();
+    for (const value of ['isometric-front-left', 'front', 'right', 'isometric-back-right', 'top']) await presets.selectOption(value);
+    await hoverTopView(page, canvas, [-10, 2.2, -5], [-10, 1.12, -5], 45);
+    await expect(main.getByRole('tooltip')).toContainText('=REGISTERED-S1');
+    await presets.selectOption('isometric-front-right');
+    await main.locator('.locator-camera-toolbar').scrollIntoViewIfNeeded();
+    await main.locator('.locator-camera-toolbar').screenshot({ path: info.outputPath('locator-grouped-camera-controls.png') });
     expect(fixture.saves).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
@@ -414,7 +422,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('One grouped section — Motorized roller conveyor', 'One grouped section — Motorrollenförderer').click();
     await button('Edit model', 'Modell bearbeiten').click();
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
     const groups = number('Number of groups', 'Anzahl der Gruppen'), size = number('Rollers per group', 'Rollen pro Gruppe');
     await groups.fill('5'); await size.fill('8');
@@ -459,7 +467,7 @@ for (const scenario of [
     await main.locator('.locator-scene-card').first().click();
     await button('Editable rollers — Motorized roller conveyor', 'Editable rollers — Motorrollenförderer').click();
     await button('Edit model', 'Modell bearbeiten').click();
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
     for (const [first, second] of [[number('Length', 'Länge'), number('Width', 'Breite')],
       [number('Height', 'Höhe'), number('Transport surface height', 'Transportoberkante')],
@@ -482,7 +490,7 @@ for (const scenario of [
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-first-group-count.png') });
     const up = button('Move up', 'Nach oben verschieben'), down = button('Move down', 'Nach unten verschieben');
     const left = button('Move left', 'Nach links verschieben'), right = button('Move right', 'Nach rechts verschieben');
-    await main.locator('.locator-direction-pad').scrollIntoViewIfNeeded();
+    await main.locator('.locator-movement-controls .locator-direction-pad').scrollIntoViewIfNeeded();
     const u = await up.boundingBox(), d = await down.boundingBox(), l = await left.boundingBox(), r = await right.boundingBox();
     expect(u!.x).toBeCloseTo(d!.x, 0); expect(l!.y).toBeCloseTo(r!.y, 0);
     expect(u!.y).toBeLessThan(l!.y); expect(d!.y).toBeGreaterThan(l!.y);
@@ -497,7 +505,7 @@ for (const scenario of [
     await expect(number('Position X', 'Position X')).toHaveValue('9.9');
     await expect(number('Position Y', 'Position Y')).toHaveValue('4.9');
     await expect(number('Elevation (unknown if empty)', 'Höhe (leer bedeutet unbekannt)')).toHaveValue('0.7');
-    await main.locator('.locator-direction-pad').scrollIntoViewIfNeeded();
+    await main.locator('.locator-movement-controls .locator-direction-pad').scrollIntoViewIfNeeded();
     for (const control of [up, down, left, right]) await expect(control).toBeInViewport({ ratio: 1 });
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-movement-pad.png') });
     await expect(canvas).toBeInViewport();
@@ -548,7 +556,7 @@ for (const scenario of [
     await focus.selectOption('modify');
     await number('Roller diameter', 'Rollendurchmesser').fill('4');
     await number('Roller axial length', 'Axiale Rollenlänge').fill('0.42');
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await main.locator('.locator-inspector-body').evaluate(element => { element.scrollTop = 0; });
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-metric-template.png') });
     await number('Roller diameter', 'Rollendurchmesser').focus();
@@ -755,7 +763,7 @@ for (const scenario of [
     await expect.poll(() => inspector.evaluate(element => element.scrollTop)).toBeGreaterThan(100);
     await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('filters');
     await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await button('Zoom in', 'Vergrößern').click();
     await button('Zoom in', 'Vergrößern').click();
     await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
@@ -804,7 +812,7 @@ for (const scenario of [
     await expect(main.getByRole('combobox', { name: `${de ? 'Rollen je Gruppe' : 'Rollers in group'} 2`, exact: true })).toHaveValue('10');
     await page.screenshot({ path: info.outputPath('locator-roller-drive-groups.png'), fullPage: true });
     await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await button('Zoom in', 'Vergrößern').click();
     await button('Zoom in', 'Vergrößern').click();
     // Keep the rollers neutral while inspecting the paired optics.
@@ -895,7 +903,7 @@ for (const scenario of [
     await expect(main.getByRole('spinbutton', { name: de ? 'Höhe' : 'Height', exact: true })).toHaveValue('9');
     await expect(main.locator('.locator-measurement-reference')).toContainText('15 m');
     await main.getByRole('checkbox', { name: de ? 'Vorlagenbild anzeigen' : 'Show guide image', exact: true }).uncheck();
-    await button('Top view', 'Draufsicht').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('top');
     await page.screenshot({ path: info.outputPath('locator-metric-reference.png'), fullPage: true });
     await length.fill('.35'); await expect(lengthUnit).toHaveValue('m');
     await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
@@ -940,7 +948,7 @@ for (const scenario of [
     await button('Select all visible', 'Alle sichtbaren auswählen').click();
     await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
     await button('Move lower', 'Tiefer verschieben').click();
-    await button('Bottom view', 'Ansicht von unten').click();
+    await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('bottom');
     await button('Focus selected components', 'Ausgewählte Komponenten fokussieren').click();
     await expect(main.getByRole('checkbox', { name: de ? 'Basisebene anzeigen' : 'Show base plane', exact: true })).not.toBeChecked();
     const canvas = main.locator('.locator-canvas canvas');
@@ -1060,12 +1068,13 @@ for (const viewport of viewports) {
       await expect(page.locator('.iop-ui').first()).toHaveAttribute('data-appearance', appearance);
       const canvas = main.locator('.locator-canvas canvas');
       await expect(canvas).toBeVisible();
-      await main.getByRole('button', { name: 'Top view', exact: true }).click();
+      await main.getByRole('button', { name: 'Reset overview', exact: true }).click();
+      await main.getByRole('combobox', { name: 'View preset', exact: true }).selectOption('top');
       await canvas.scrollIntoViewIfNeeded();
       const bounds = (await canvas.boundingBox())!;
       const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
       // The top camera sees row 3, column 5 at the center of the 11-column grid.
-      const column = (100 / 11) * bounds.height / (2 * 140 * Math.tan(Math.PI / 8));
+      const column = (100 / 11) * bounds.height / (2 * Math.hypot(80, 95, 105) * Math.tan(Math.PI / 8));
       const tooltip = page.getByRole('tooltip');
       await page.mouse.move(center.x, center.y);
       await expect(tooltip).toHaveText('Assembly area 38');
@@ -1100,7 +1109,8 @@ for (const viewport of viewports) {
       await page.mouse.up();
       await expect(tooltip).toHaveCount(0);
       await expect(main.locator('.locator-scene-card')).toHaveCount(71);
-      await main.getByRole('button', { name: 'Top view', exact: true }).click();
+      await main.getByRole('button', { name: 'Reset overview', exact: true }).click();
+      await main.getByRole('combobox', { name: 'View preset', exact: true }).selectOption('top');
       await canvas.scrollIntoViewIfNeeded();
       const resetBounds = (await canvas.boundingBox())!;
       await page.mouse.move(resetBounds.x + resetBounds.width / 2, resetBounds.y + resetBounds.height / 2);
@@ -1188,6 +1198,8 @@ for (const viewport of viewports) {
     const fallback = main.getByAltText("Private source schematic — historical reference only", { exact: true });
     await expect(fallback).toBeVisible();
     await expect.poll(() => fallback.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await fallback.scrollIntoViewIfNeeded();
+    await expect(fallback).toBeInViewport({ ratio: .5 });
     expect((await fallback.boundingBox())!.height).toBeGreaterThan(0);
     await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('locator-reference-fallback.png') });
     await main.getByRole("button", { name: "Finish editing", exact: true }).click();

@@ -1,5 +1,18 @@
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
-import { panCamera, tiltCamera } from '../src/features/asset-locator/adapters/three/camera-motion';
+import { cameraPresets, panCamera, presetCamera, tiltCamera, type CameraPreset } from '../src/features/asset-locator/adapters/three/camera-motion';
+
+test.each(Object.keys(cameraPresets) as CameraPreset[])('%s preserves a focused off-center target and close zoom', preset => {
+  const camera = new PerspectiveCamera(), target = new Vector3(-20, 3, 12), original = target.clone();
+  camera.position.copy(target).add(new Vector3(9, 12, 0));
+  presetCamera(camera, target, preset);
+  expect(target).toEqual(original); expect(camera.position.distanceTo(target)).toBeCloseTo(15);
+  expect(camera.position.clone().sub(target).normalize().dot(new Vector3(...cameraPresets[preset]).normalize())).toBeCloseTo(1);
+  const point = target.clone().project(camera);
+  expect(point.x).toBeCloseTo(0); expect(point.y).toBeCloseTo(0);
+  expect([...camera.position.toArray(), ...point.toArray()].every(Number.isFinite)).toBe(true);
+  presetCamera(camera, target, preset);
+  expect(camera.position.distanceTo(target)).toBeCloseTo(15);
+});
 
 test.each([[80, 95, 105], [0, 140, .01], [0, -140, .01]])('screen-relative panning preserves orbit and distance from %j', (...position) => {
   const camera = new PerspectiveCamera(45), target = new Vector3(12, 4, -8);

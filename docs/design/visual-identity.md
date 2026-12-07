@@ -56,10 +56,25 @@ the default **Dual rings**. Only this analytical surface and its labeled scale u
 a continuous violet/coral/yellow ramp: shared `locatorSurfaceLow` (`#431c76`),
 `locatorSurfaceMid` (`#e85b63`) and `locatorSurfaceHigh` (`#ffe66b`) in both appearances.
 Height and color compare the chosen measure with its maximum across the selected
-scenes; the interpolation does not add neighboring values. Mask unsupported space,
-retain exact-value dots and identify missing data separately from zero. Surface
+scenes; the interpolation does not add neighboring values. Under the owner's
+[IOP-266](../planning/items/IOP-266-3d-navigation-surface.md) refinement, color
+continues over the full scene plane, with the low ramp color as an illustrative
+background outside local contributions. This background does not establish
+measured zero and cannot select an invented source. Retain exact-value dots and
+identify missing data separately from zero. Surface
 height is a visual scale, independent of physical dimensions. Controls, typography,
 component materials and gold selection retain the existing shared identity.
+
+IOP-266 groups the shared scene camera controls into visibly labeled movement,
+orbit, zoom and view sections. Movement/orbit arrows form separate cross-shaped
+pads, with the existing 44px shared buttons. A compact native preset selector
+offers four isometric orientations and six orthogonal views, replacing the separate
+top/bottom buttons. Presets keep the current target and distance; reset explicitly
+returns to the overall scene. Groups wrap as units on narrow screens; editor
+controls stay bounded so the model retains visible space.
+Keep the preset selector within its group without feature overrides of shared
+controls. When rendering is unavailable, omit unusable camera controls and retain
+reachable editor reference imagery in the bounded viewer.
 
 ## Selectable appearance and balanced layout — IOP-202
 

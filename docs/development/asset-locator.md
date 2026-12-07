@@ -446,7 +446,14 @@ never overwrites an existing classification automatically.
 The renderer uses Three.js behind an adapter, including
 [OrbitControls](https://threejs.org/docs/pages/OrbitControls.html). Drag to orbit,
 right-drag to pan and scroll to zoom. The focused scene region also supports arrow
-keys to rotate, plus/minus to zoom, Home to reset and T for top view. To inspect
+keys to pan, Shift plus arrows to orbit, plus/minus to zoom, Home to reset and
+T for top view. The shared camera controls have visibly labeled **Move view** and
+**Orbit view** cross-shaped pads, **Zoom view** and **View presets**. The compact
+**View preset** selector offers four isometric angles plus top, bottom, front,
+back, left and right. Every orientation preserves the current center and camera
+distance, so an explicitly focused component/group stays close and centered.
+**Reset view** explicitly returns to the overall scene; **Reset overview** does
+the same for the area overview, which shares the preset selector. To inspect
 the model from underneath, use
 **Bottom view** (B), or orbit freely below zero. Bottom view unchecks **Show base
 plane**; this control also hides the guide surface and grid. The base automatically
@@ -460,6 +467,9 @@ Component selection updates the existing materials without recreating the contex
 Reference textures use at most 2048 pixels per side (also limited by the device),
 no mipmap copies, and a maximum render pixel ratio of 1.5. Context loss activates
 the accessible list; the private-image fallback is available only while editing.
+Unavailable camera controls are omitted. In editor fallback, the authorized
+reference image retains visible space and the viewer scrolls when necessary, so
+the grouped controls cannot collapse the image to zero height on narrow screens.
 Original private files retain their
 integrity, dimensions and authorized delivery rules.
 
@@ -518,8 +528,11 @@ scale across all scenes, labeled in occurrences or accumulated alarm minutes.
 Dots mark the exact component values; a known zero sits at the surface baseline,
 and unavailable data has no dot. Hovering/clicking the terrain identifies a nearby
 contributing component and retains its exact source measures. Between components,
-the surface is a local interpolation that fades at its edge; unsupported space is
-omitted. Neighboring values are never added into a new total. Coincident positions
+the surface is a local interpolation that fades into a continuous low-color
+background over the entire scene plane, with no white holes or clipped islands.
+Background color is illustrative: it establishes neither measured activity nor
+a known zero, and it does not identify a source on hover/click. Neighboring values
+are never added into a new total. Coincident positions
 show the higher peak; the component list retains access to every individual item.
 Terrain height is analytical and does not represent physical elevation. Switching
 visualizations retains the scene, camera, selected equipment and reporting filters.
