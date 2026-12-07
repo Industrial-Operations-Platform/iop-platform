@@ -1,6 +1,7 @@
 # IOP-266 — Continuous surface and 3D camera execution
 
-Status: Completed locally on 2026-12-07. Owner authorization: 2026-12-07.
+Status: Completed on 2026-12-07; story and develop published to origin.
+Owner authorization: 2026-12-07.
 Branch: `feature/IOP-266-3d-navigation-surface`, from clean develop `7f29c3f`.
 [Item](../items/IOP-266-3d-navigation-surface.md).
 
@@ -46,9 +47,9 @@ IDs/statuses, whitespace and changed-file secret hygiene before committing.
 
 All acceptance criteria are complete locally. The item/backlog are synchronized
 and this plan is archived. The owner subsequently approved merging the story into
-develop and publishing both refs to origin without waiting for GitHub Actions;
-see the [publication plan](../active/IOP-266-publication-plan.md). No remote
-validation or delivery success is claimed.
+develop and publishing both refs to origin, which succeeded without waiting for
+GitHub Actions; see the [publication evidence](IOP-266-publication-plan.md).
+No remote validation or delivery success is claimed.
 
 ## Verified evidence
 
