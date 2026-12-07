@@ -1,6 +1,7 @@
 # IOP-263 — Confirmed registration from Locator
 
-Status: Completed locally; publication approval pending.
+Status: Completed and published through develop. Remote runtime validation is in
+progress at [publication closure](IOP-263-publication-plan.md).
 [Authorized scope](../items/IOP-263-locator-asset-registration.md).
 Branch `feature/IOP-263-locator-asset-registration` starts from develop `ca81663` in
 an isolated ignored worktree. The original worktree's unrelated IOP-262 publication
@@ -55,5 +56,7 @@ Item/backlog and Locator guide are synchronized; the plan is completed. Local
 documentation links and matching IDs/statuses were checked. Whitespace and bounded
 secret hygiene passed for all 13 changed files (four documentation files).
 The original worktree's unrelated edit
-remains untouched. No API/schema, architectural pattern or source-alias change;
-no merge, push, activation or deployment. Publication requires owner approval.
+remains untouched. No API/schema, architectural pattern or source-alias change.
+The implementation slice performed no publication or deployment; the subsequent
+owner-approved merge/push and pending remote checks are recorded in the linked
+publication plan.
