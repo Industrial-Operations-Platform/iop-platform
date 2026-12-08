@@ -1,6 +1,6 @@
 # IOP-270 — Linked component naming execution
 
-Status: Completed on 2026-12-07; local validation passed, publication approval pending.
+Status: Completed on 2026-12-07; published through develop on 2026-12-08.
 Authorized by the owner's 2026-12-07 correction request.
 Branch: `fix/IOP-270-linked-component-names`, created from clean `develop` at `9fb47c6`.
 [Scope](../items/IOP-270-linked-component-names.md).
@@ -55,5 +55,7 @@ remains open and this correction does not claim to resolve it.
 ## Closure
 
 Acceptance is verified and item/backlog/operator guidance are synchronized. The
-finished plan is archived for the bounded local commit. Request owner approval
-before merging the story into develop and pushing both branches to origin.
+finished plan is archived. The owner authorized develop/origin publication on
+2026-12-08; [Git publication](IOP-270-publication-plan.md) is verified. The subsequent
+[draft-registration follow-up](../active/IOP-270-draft-registration-plan.md) retains
+its own pending PostgreSQL validation; publication does not close the parent item.

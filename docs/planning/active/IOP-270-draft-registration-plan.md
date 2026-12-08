@@ -1,9 +1,10 @@
 # IOP-270 — Save pending equipment links with the scene
 
-Status: In progress; implementation validated locally, PostgreSQL validation pending.
+Status: In progress; implementation published through develop, PostgreSQL validation pending.
 Owner-authorized correction on 2026-12-08, continuing
-`fix/IOP-270-linked-component-names` after local commit `ece58b6`; no merge or
-publication is authorized. [Scope](../items/IOP-270-linked-component-names.md).
+`fix/IOP-270-linked-component-names` after local commit `ece58b6`.
+The owner subsequently authorized develop/origin publication on 2026-12-08.
+[Scope](../items/IOP-270-linked-component-names.md).
 
 ## Changes and steps
 
@@ -79,8 +80,9 @@ failed detail refresh cannot leave committed temporary links staged for another 
 
 ## Closure
 
-Commit the locally verified implementation/documentation increment under the
-owner's automatic-commit rule. Keep this plan active and the item In progress until
+Implementation/documentation increment `0a7c6d6` is committed and published under
+the owner's explicit approval. Keep this plan active and the item In progress until
 the PostgreSQL regression passes, then record evidence and archive it. IOP-268's
-separate validation remains open. Publication requires explicit owner approval
-for merging this story into develop and pushing both branches to origin.
+separate validation remains open. The owner instructed the agent not to wait for
+GitHub Actions; no remote result is inferred. See the
+[verified publication](../completed/IOP-270-publication-plan.md).

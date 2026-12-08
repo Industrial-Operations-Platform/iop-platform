@@ -1,6 +1,6 @@
 # IOP-270 — Owner-approved develop publication
 
-Status: In progress. The owner explicitly authorized merging and pushing the story
+Status: Completed Git publication on 2026-12-08. The owner explicitly authorized merging and pushing the story
 and develop to origin, leaving the primary checkout clean on develop, and not
 waiting for GitHub Actions on 2026-12-08.
 Branch: `fix/IOP-270-linked-component-names`; implementation commits `ece58b6`
@@ -32,4 +32,21 @@ The primary story checkout is clean. Local develop and origin/develop are both
 completed without incoming changes. Develop is available in the primary checkout;
 no auxiliary worktree needs switching. Existing local validation is recorded in
 the [naming plan](../completed/IOP-270-linked-component-names-plan.md) and
-[draft-registration plan](IOP-270-draft-registration-plan.md).
+[draft-registration plan](../active/IOP-270-draft-registration-plan.md).
+
+## Verified publication and closure
+
+- Authorization commit `1c3dd30` retains both reviewed fixes. Normal merge
+  `df27a69` integrated the story into develop without conflicts. The entire merged
+  tree matches the tested story exactly, so no implementation checks were repeated.
+- Atomic push succeeded. Independent server-head readback confirmed develop
+  `df27a69c0ada92ecba6f7d4d1ce79496733ff84a` and story
+  `1c3dd303a15d2750f0f7550d7feb8d713b1a4f08`, with both branches tracking origin.
+- This documentation-only closure updates the item/backlog and implementation
+  records, archives the publication plan, and remains on the story for the final
+  normal merge and atomic push under the same authorization. Verify final server
+  heads, zero divergence and a clean primary develop checkout after that push.
+- No GitHub Actions or automatic delivery status was requested. The owner's
+  explicit instruction is not to wait for those results. Real PostgreSQL validation
+  remains pending in the active implementation plan; Git publication does not
+  complete that acceptance criterion. No other branch/worktree was changed.
