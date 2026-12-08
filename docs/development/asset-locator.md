@@ -620,6 +620,36 @@ mappings and scene component links. **Refresh equipment locations** discovers
 these links while retaining the analysis. No inferred association, physical survey
 or plant data mutation is performed by opening this view.
 
+## Workspace continuity and registered types
+
+Changing workspace sections retains the current Locator scene, camera, selection,
+filters and unsaved model edits within the current user/site/profile session.
+Hidden viewers release WebGL resources; returning restores their camera without
+reloading the scene. Explicit overview/reset and asset navigation remain available.
+Reloading the browser still requires saving the scene; unsaved changes trigger the
+existing unload confirmation. Shared camera controls center and wrap on narrow views.
+
+Saving a linked component also writes its catalog name, or its English geometry
+classification when untyped, through Assets on the same transaction. Changing its
+type or link permits a later correction; moving or renaming alone preserves an
+existing explicit registry classification. Blank registry types can be filled from
+the saved component. Identity, source aliases and verification remain unchanged;
+full catalog names up to 160 characters are retained.
+
+The configured Hitliste source adapter interprets the supplied SIT electrical
+layout manual's class legend as a provisional default for blank registry types.
+`B` remains the broad photoelectric/proximity/PPI class. Unknown codes remain
+unclassified; explicit registry classifications take precedence. Source inference
+does not register physical survey evidence or move an asset.
+
+The owner's IOP-273 registry completion registered 2,631 missing exact source codes,
+filled 4,881 supported blank classifications and added 31 manual definitions in
+development. The resulting registry has 8,297 identities and the catalog 155 types;
+948 unsupported classifications remain review input. `SIT/SN` disambiguates the
+manual's emergency-stop class from the retained vendor `SN` scanner definition.
+Private manifests and verification stay outside Git. See the
+[execution record](../planning/completed/IOP-273-locator-continuity-plan.md).
+
 ## Verification
 
 Focused API tests cover admission, bootstrap preservation, asset/reference validation,

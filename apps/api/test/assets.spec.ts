@@ -74,7 +74,7 @@ const analyticAlias = {
   sector: "Workshop",
   area: "Area",
 };
-function fixture() {
+function fixture(inferType?: (code: string) => string) {
   let saved: Asset | null = null,
     prior: { fingerprint: string; asset: Asset } | null = null;
   const revisions: AssetRevision[] = [];
@@ -131,9 +131,40 @@ function fixture() {
     "Europe/Zurich",
     () => "asset-id",
     () => "2026-10-05T12:00:00.000Z",
+    inferType,
   );
   return { app, tx, revisions };
 }
+
+test('source classification fills blank registry types while explicit corrections remain authoritative', async () => {
+  const { app, revisions } = fixture(() => 'Provisional electrical class');
+  const created = await app.save('admin', { ...create, content: { ...content, type: '' } });
+  expect(created.content.type).toBe('Provisional electrical class');
+  await app.classify('admin', created.id, 'Reviewed device type');
+  expect((await app.detail('admin', created.id)).content.type).toBe('Reviewed device type');
+  expect((await app.query('admin', { search: '', status: '', locationId: '', cursor: '' })).assets[0].content.type).toBe('Reviewed device type');
+  expect(revisions[0].asset.content.type).toBe('Provisional electrical class');
+});
+
+test('Locator classification revisions preserve identity, source aliases and verification and allow corrections', async () => {
+  const { app, tx, revisions } = fixture();
+  const first = await app.save('admin', { ...create, content: { ...content, aliases: [handoverAlias] } });
+  await app.classify('admin', first.id, 'Photoelectric sensor');
+  const second = await app.detail('admin', first.id);
+  expect(second.content).toEqual({ ...first.content, type: 'Photoelectric sensor' });
+  expect(second.revision).toBe(2);
+  await app.classify('admin', first.id, 'Photoelectric sensor');
+  await app.classify('admin', first.id, 'Sensor', false);
+  expect(revisions).toHaveLength(2);
+  const fullCatalogName = 'Special drive '.padEnd(160, 'X');
+  await app.classify('admin', first.id, fullCatalogName);
+  expect((await app.detail('admin', first.id)).content.type).toBe(fullCatalogName);
+  expect(() => app.classify('admin', first.id, fullCatalogName + 'X')).toThrow('invalid_asset');
+  expect(revisions[0].asset).toEqual(first);
+  tx.canManage = false;
+  await expect(app.classify('admin', first.id, 'Sensor')).rejects.toMatchObject({ code: 'asset_denied' });
+  expect(revisions).toHaveLength(3);
+});
 test("registration preserves leading zeros and explicit unverified identity without inferred aliases", async () => {
   const { app, tx, revisions } = fixture();
   const first = await app.save("admin", create);

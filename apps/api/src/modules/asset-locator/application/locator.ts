@@ -6,8 +6,10 @@ import { modelState, type ModelCandidate, type ModelPreview } from '../domain/mo
 import { importTypes, saveType, type ComponentTypeStore } from './component-types';
 import type { ComponentType } from '../domain/component-types';
 import { assertUniqueAssetPlacements } from '../domain/placements';
+import { componentTypeNames } from './asset-classification';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
+  classifyAsset?(id: string, classification: string, replace: boolean): Promise<void>;
   registerAsset?(request: unknown): Promise<Asset>;
   componentTypes?(): Promise<ComponentType[]>;
   saveComponentType?(value: ComponentType, beforeRevision: number, at: string): Promise<void>;
@@ -199,6 +201,15 @@ export class Locator {
       const at = this.now();
       const scene: Scene = { id: id || this.ids(), revision: (previous?.revision ?? 0) + 1, authorId: previous?.authorId ?? actor, createdAt: previous?.createdAt ?? at, updatedAt: at, content };
       await this.saveScene(tx, scene, { scene, actorId: actor, note, at });
+      if (tx.classifyAsset) {
+        for (const component of content.components.filter(component => component.assetId)) {
+          const type = types.find(type => type.id === component.componentTypeId);
+          const before = previousComponents.get(component.id);
+          const changed = !before || before.assetId !== component.assetId || before.kind !== component.kind ||
+            before.componentTypeId !== component.componentTypeId;
+          await tx.classifyAsset(component.assetId, type?.name || componentTypeNames[component.kind], changed);
+        }
+      }
       return scene;
     });
   }

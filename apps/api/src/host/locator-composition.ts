@@ -1,3 +1,4 @@
+import { sitEquipmentType } from './adapters/sit-equipment-types';
 import { siteMaterialAudit } from "../modules/audit/adapters/postgres/site-material";
 import type {Pool} from 'pg';
 import {composeLocator} from '../modules/asset-locator/adapters/composition';
@@ -44,18 +45,25 @@ export function composePlatformLocator(pool:Pool,scope:{organizationId:string;si
         coverage:references.totalSources>sources.length||sources.some(value=>value.total>value.evidence.length)?'limited':
           sources.some(value=>value.total>0)?'available':'unmapped'};
     });
+  const assetsInTransaction = (tx: SiteTransaction) => {
+    return new Assets(assetStoreInTransaction(tx, {
+      allowed, audit: siteMaterialAudit, sources: [],
+      names: (handle, ids) => sitePersonNames(handle, scope.organizationId, scope.siteId, ids),
+      equipment: async (handle, selection) => {
+        if (!await allowed(handle, handle.context.userId, 'analytics.read')) throw new SiteAccessDeniedError();
+        if (!registration) throw new LocatorError('locator_reference_unavailable');
+        return assetEquipmentCatalog(handle, registration.source, assetLocations, selection);
+      },
+    }), assetLocations, registration?.source.siteTimeZone ?? 'UTC', randomUUID, () => new Date().toISOString(), sitEquipmentType(scope));
+  };
   return composeLocator({pool,scope,locations,referenceRoot,classificationEvidence,lookups:{
+    classifyAsset: async (tx, id, classification, replace) => {
+      await requireAssets(tx);
+      await assetsInTransaction(tx).classify(tx.context.userId, id, classification, replace);
+    },
     registerAsset: async (tx, request) => {
       await requireAssets(tx);
-      const assets = new Assets(assetStoreInTransaction(tx, {
-        allowed, audit: siteMaterialAudit, sources: [],
-        names: (handle, ids) => sitePersonNames(handle, scope.organizationId, scope.siteId, ids),
-        equipment: async (handle, selection) => {
-          if (!await allowed(handle, handle.context.userId, 'analytics.read')) throw new SiteAccessDeniedError();
-          if (!registration) throw new LocatorError('locator_reference_unavailable');
-          return assetEquipmentCatalog(handle, registration.source, assetLocations, selection);
-        },
-      }), assetLocations, registration?.source.siteTimeZone ?? 'UTC', randomUUID, () => new Date().toISOString());
+      const assets = assetsInTransaction(tx);
       const saved = await assets.save(tx.context.userId, request as SaveAsset);
       return { id: saved.id, ...saved.content };
     },

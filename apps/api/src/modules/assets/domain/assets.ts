@@ -291,7 +291,7 @@ export function validContent(
   return {
     code,
     name: code,
-    type: text(value.type, 100),
+    type: text(value.type, 160),
     locationId,
     status,
     validationNote: prose(value.validationNote, 2000, status === "validated"),

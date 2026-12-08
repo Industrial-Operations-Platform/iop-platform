@@ -7,6 +7,7 @@ import type { EquipmentLink, EquipmentLocationRequest } from '../../application/
 import { componentTypeLimit, type ComponentType } from '../../domain/component-types';
 import { assertUniqueAssetPlacements } from '../../domain/placements';
 export interface LocatorLookups {
+  classifyAsset?(tx: SiteTransaction, id: string, classification: string, replace: boolean): Promise<void>;
   registerAsset?(tx: SiteTransaction, request: unknown): Promise<Asset>;
   audit?: SiteMaterialAudit;
   allowed(tx: SiteTransaction, actor: string, permission: string): Promise<boolean>;
@@ -75,6 +76,13 @@ class PgLocatorTransaction implements Transaction {
   }
   async history(id: string, before: number): Promise<Revision[]> { const result = await this.tx.query('SELECT snapshot FROM asset_locator.revisions WHERE organization_id=$1 AND site_id=$2 AND scene_id=$3 AND revision<$4 ORDER BY revision DESC LIMIT 31', [...this.scope, id, before]); return result.rows.map(r => r.snapshot as Revision); }
   asset(id: string) { return this.lookups.asset(this.tx, id); }
+  get classifyAsset() {
+    const classify = this.lookups.classifyAsset;
+    return classify ? async (id: string, classification: string, replace: boolean) => {
+      if (!this.canManage) throw new LocatorError('locator_denied');
+      await classify(this.tx, id, classification, replace);
+    } : undefined;
+  }
   registerAsset(request: unknown) {
     if (!this.canManage || !this.lookups.registerAsset) throw new LocatorError('locator_denied');
     return this.lookups.registerAsset(this.tx, request);

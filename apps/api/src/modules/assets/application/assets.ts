@@ -79,6 +79,7 @@ export class Assets {
     private readonly timeZone: string,
     private readonly ids: () => string,
     private readonly now: () => string,
+    private readonly inferType: (code: string) => string = () => '',
   ) {}
   context(actor: string) {
     return this.store.run(actor, "assets.read", async (tx) => ({
@@ -99,7 +100,7 @@ export class Assets {
         ...result,
         assets: result.assets.map((asset) => ({
           ...asset,
-          content: readableContent(asset.content),
+          content: this.displayContent(asset.content),
         })),
       };
     });
@@ -188,7 +189,29 @@ export class Assets {
   }
   detail(actor: string, id: string) {
     identifier(id, true);
-    return this.store.run(actor, "assets.read", (tx) => this.existing(tx, id));
+    return this.store.run(actor, "assets.read", async (tx) => {
+      const asset = await this.existing(tx, id);
+      return { ...asset, content: this.displayContent(asset.content) };
+    });
+  }
+  private displayContent(content: AssetContent): AssetContent {
+    return readableContent({ ...content, type: content.type || this.inferType(content.code) });
+  }
+  /** Locator supplies classification; Assets retains identity, evidence and revisions. */
+  classify(actor: string, id: string, type: string, replace = true): Promise<void> {
+    identifier(id, true);
+    const classification = text(type, 160, true);
+    return this.store.run(actor, 'assets.manage', async tx => {
+      if (!tx.canManage) throw new AssetError('asset_denied');
+      const existing = await this.existing(tx, id);
+      if (existing.content.status === 'retired') throw new AssetError('invalid_asset');
+      if (existing.content.type === classification || (!replace && existing.content.type)) return;
+      const at = this.now(), actorName = await tx.name(actor);
+      const asset = { ...existing, revision: existing.revision + 1, updatedAt: at,
+        content: { ...existing.content, type: classification } };
+      await tx.save(asset, { asset, actorId: actor, actorName, action: 'updated',
+        note: 'Updated component classification from the saved Locator placement.', at });
+    });
   }
   async save(actor: string, input: SaveAsset): Promise<Asset> {
     exact(input, ["key", "id", "expectedRevision", "note", "content"]);
@@ -196,6 +219,7 @@ export class Assets {
       key = identifier(input.key, !id),
       note = prose(input.note, 2000, !!id),
       content = validContent(input.content, this.locations);
+    if (!content.type) content.type = this.inferType(content.code);
     if (
       !Number.isSafeInteger(input.expectedRevision) ||
       input.expectedRevision < 0 ||

@@ -77,6 +77,23 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setAppearance('light'); });
 
+test('suspending a hidden scene disposes WebGL and restores its camera and selection on return', async () => {
+  const props = { scene, selectedId: component.id, problemAssetIds: problems, onSelect: jest.fn() };
+  const view = render(<SceneViewport {...props}/>);
+  const first = await rendererReady(scene.id);
+  act(() => first.move(camera));
+  view.rerender(<SceneViewport {...props} active={false}/>);
+  expect(first.controls.dispose).toHaveBeenCalledTimes(1);
+  const count = views.length;
+  view.rerender(<SceneViewport {...props} active={false}/>);
+  expect(views).toHaveLength(count);
+  view.rerender(<SceneViewport {...props}/>);
+  await waitFor(() => expect(views).toHaveLength(count + 1));
+  const restored = views.at(-1)!;
+  expect(restored.controls.snapshot()).toEqual(camera);
+  expect(restored.controls.select).toHaveBeenCalledWith(component.id);
+});
+
 test('component hover exposes exact source codes and both measures, and clears on navigation, Escape, context loss and scene changes', async () => {
   const heat = { metric: 'both' as const, values: new Map([[component.id, { frequency: 8, seconds: 90, codes: ['=EXACT-S1'] }]]),
     maximum: { frequency: 8, seconds: 90 } };

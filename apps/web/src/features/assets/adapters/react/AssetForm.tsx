@@ -158,7 +158,7 @@ export function AssetForm({
               <Field>
                 {t("Other component type")}
                 <Input
-                  maxLength={100}
+                  maxLength={160}
                   value={content.type}
                   onChange={(event) => change("type", event.target.value)}
                 />
