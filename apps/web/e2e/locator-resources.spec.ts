@@ -1151,7 +1151,7 @@ for (const scenario of [
   { name: 'mobile English', width: 390, height: 844, language: 'en', appearance: 'light', canManage: true },
   { name: 'mobile German dark', width: 390, height: 844, language: 'de', appearance: 'dark', canManage: false },
 ] as const) {
-  test(`Locator return navigation preserves groups and sidebar opens all scenes on ${scenario.name}`, async ({ page }, info) => {
+  test(`Locator return navigation preserves groups and sidebar retains the scene on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, scenario.canManage, scenario.appearance, scenario.language);
     const main = page.getByRole('main');
@@ -1192,6 +1192,15 @@ for (const scenario of [
     await cards.first().click();
     await expect(back).toBeVisible();
     await page.getByRole('navigation', { name: german ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await expect(back).toBeVisible();
+    await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Assembly area 70');
+    await expect(cards).toHaveCount(0);
+    await back.click();
+    await expect(group).toHaveValue('Packing');
+    await expect(search).toHaveValue('');
+    await expect(cards).toHaveCount(1);
+    await cards.first().click();
+    await all.click();
     await expect(group).toHaveValue('');
     await expect(search).toHaveValue('');
     await expect(cards).toHaveCount(71);

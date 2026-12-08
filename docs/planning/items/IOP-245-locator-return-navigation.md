@@ -28,3 +28,8 @@ On 2026-11-26 the owner approved merging `fix/IOP-245-locator-return-navigation`
 into develop and pushing both branches to origin.
 [Verified publication](../completed/IOP-245-publication-plan.md).
 Service activation remains outside this increment.
+
+The owner's later [IOP-273](IOP-273-locator-continuity.md) request supersedes only
+the sidebar-reset expectation: entering Locator through workspace navigation now
+retains its current scene and filters. Back to overview still preserves the group
+and search; All scenes and the module heading remain explicit overview resets.
