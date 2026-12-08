@@ -48,7 +48,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-270 — Rename linked components without registering their links again](items/IOP-270-linked-component-names.md) | In progress; correction validated locally, PostgreSQL transaction validation pending |
+| [IOP-270 — Rename linked components without registering their links again](items/IOP-270-linked-component-names.md) | In progress; story and develop published to origin, PostgreSQL transaction validation pending |
 | [IOP-268 — One current physical point per registered asset](items/IOP-268-unique-equipment-placement.md) | In progress; published through develop, real PostgreSQL validation pending |
 | [IOP-269 — Preserve analytical links when locating equipment](items/IOP-269-locator-source-links.md) | Completed; story and develop published to origin |
 | [IOP-211 — Locator equipment models and administrator-owned editing](items/IOP-211-locator-models-and-access.md) | Completed; published through develop |

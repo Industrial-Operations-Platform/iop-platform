@@ -1,6 +1,6 @@
 # IOP-270 — Rename linked components without registering their links again
 
-Status: In progress; correction validated locally, PostgreSQL transaction validation pending.
+Status: In progress; story and develop published to origin, PostgreSQL transaction validation pending.
 Owner request on 2026-12-07: initialize the component label from the selected
 registered asset name on linking/registration confirmation, and allow later label
 edits without unlinking or re-registering the analytical association.
@@ -42,7 +42,10 @@ must prepare a draft only; persistence belongs to the explicit scene save.
 Application, HTTP/adapter and desktop/narrow browser checks pass. The additional
 PostgreSQL rollback regression is implemented but could not start without a
 working container runtime. Keep the item and follow-up plan open for that evidence;
-the bounded implementation increment is ready for local review. No private scenes
+the bounded implementation increment is published through develop. No private scenes
 or previously abandoned registry records were changed.
 
 [Follow-up plan](../active/IOP-270-draft-registration-plan.md).
+
+The owner authorized publication on 2026-12-08 and instructed the agent not to wait
+for GitHub Actions. [Verified Git publication](../completed/IOP-270-publication-plan.md).
