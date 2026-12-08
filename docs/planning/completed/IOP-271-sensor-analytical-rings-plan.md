@@ -1,6 +1,6 @@
 # IOP-271 — Sensor analytical rings execution
 
-Status: Completed on 2026-12-08; publication approval pending.
+Status: Completed on 2026-12-08; story and develop published to origin.
 Authorized by the owner's 2026-12-08 request.
 Branch: `fix/IOP-271-sensor-analytical-rings`, created from clean develop `d732313`.
 [Item](../items/IOP-271-sensor-analytical-rings.md).
@@ -43,8 +43,8 @@ change or new architectural pattern. Update the canonical visual/operator guidan
 and English/German legend to explain that empty tracks alone do not assert zero.
 Expected implementation files: `equipment-heat.ts`, `EquipmentAnalysisScene.tsx`,
 Three.js `equipment-metrics.ts`/`renderer.ts`, existing spatial/geometry/scene tests,
-the spatial browser scenario and locator localization resource. No publication or
-deployment is authorized.
+the spatial browser scenario and locator localization resource. Publication was
+excluded from the original implementation scope and was later separately approved.
 
 ## Final evidence and closure
 
@@ -77,5 +77,7 @@ deployment is authorized.
   passed and bounded secret hygiene found no issues across all 14 changed files.
 - Updated operator guidance, canonical visual semantics, English/German legend,
   item/backlog and this archived record. No new architectural pattern, schema,
-  physical geometry, source values or registration changes. Publication is pending
-  owner approval; the current Railway build still has the original behavior.
+  physical geometry, source values or registration changes. The owner later approved
+  publication and instructed the agent not to wait for GitHub Actions. See the
+  [verified Git publication](IOP-271-publication-plan.md); automatic delivery was
+  not polled or claimed complete.
