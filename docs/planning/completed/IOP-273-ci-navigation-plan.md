@@ -1,6 +1,6 @@
 # IOP-273 CI navigation correction
 
-Status: Completed local correction; publication approved and underway.
+Status: Completed; correction published through develop to origin.
 Branch: `fix/IOP-273-ci-navigation`, from clean develop
 `af82373`. Owner request: correct the reported GitHub Actions failure.
 
@@ -54,4 +54,4 @@ synthetic browser evidence stay outside Git. All read story contexts are English
   success is claimed before publishing and observing a new run.
 
 The owner approved publishing the correction story and its develop merge on
-2026-12-08. [Publication execution](../active/IOP-273-ci-publication-plan.md).
+2026-12-08. [Verified publication](IOP-273-ci-publication-plan.md).
