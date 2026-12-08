@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Owner-requested publication workflow
+
+| Task context | Status |
+| --- | --- |
+| [IOP-272 — Complete approved publication on clean synchronized develop](items/IOP-272-publication-completion.md) | In progress |
+
 ## Owner-requested equipment family analysis
 
 | Task context | Status |

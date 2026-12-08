@@ -94,6 +94,15 @@ or master, force pushes, history rewrites or deleting branches. Stage is the cho
 name for the intermediate branch. These refs alone do not create deployment or
 branch-protection configuration. Keep each pending review branch intact.
 
+Under the owner's standing instruction on 2026-12-08, each affirmative publication
+approval also covers required documentation closure and finishing with the primary
+checkout clean on develop, with local develop and origin/develop synchronized.
+Preserve unrelated work. Verify the remote Git heads directly; do not wait for or
+poll GitHub Actions or automatic deployment. Git publication does not establish
+CI/delivery success; report those results only when separately verified. A later
+narrower owner instruction overrides this default. See
+[IOP-272](items/IOP-272-publication-completion.md).
+
 Commit validated increments locally without a reminder. At session end ask whether
 to push and identify the exact refs and remote. Never push or change the remote
 default branch without authorization. The local main → master rename preserves
