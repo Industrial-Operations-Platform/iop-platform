@@ -1,7 +1,7 @@
 # IOP-273 — Balanced Locator controls, retained navigation and asset classification
 
-Status: In progress; implementation and CI correction published through develop to
-origin; owner-requested test stabilization and Railway delivery verification remain.
+Status: Completed; implementation and test stabilization published through develop
+to origin; full hosted validation and Railway application delivery verified.
 Owner request: 2026-12-08.
 
 ## Scope and acceptance
@@ -51,4 +51,6 @@ No production behavior or CI bypass was needed.
 
 The owner requested resolving the remaining blocking tests and delivering all
 pending developed features to Railway on 2026-12-08.
-[Delivery recovery plan](../active/IOP-273-railway-delivery-plan.md).
+[Verified delivery recovery](../completed/IOP-273-railway-delivery-plan.md):
+all 351 PostgreSQL tests and 198 browser tests passed in run #174; Railway serves
+revision `d13430e`, whose application inputs match the latest develop revision.

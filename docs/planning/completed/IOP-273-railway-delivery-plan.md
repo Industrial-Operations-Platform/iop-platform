@@ -1,6 +1,6 @@
 # IOP-273 Railway delivery recovery
 
-Status: In progress. Owner request: 2026-12-08, deploy the latest developed
+Status: Completed. Owner request: 2026-12-08, deploy the latest developed
 features missing from Railway after failed validation and documentation-only pushes.
 Branch: `fix/IOP-273-railway-delivery`, from develop `d13430e`.
 
@@ -60,3 +60,27 @@ pushing both branches to origin and completing Railway delivery and documentatio
 closure on 2026-12-08. Run #174 has passed full hosted platform validation and is
 building the containers. The stabilization increment changes tests/documentation
 only; the runtime revision being validated already contains all pending features.
+
+## Verified delivery and closure
+
+- Stabilization `6ee0253` and approval `162d208` were merged normally into develop
+  as `54bd540`; atomic publication and remote readback verified both branches.
+- Run #174 completed successfully, including all 351 PostgreSQL tests in 32
+  suites, 198 browser tests, all container builds, the synthetic Railway container
+  check and the Railway deployment/smoke job. The earlier failures are historical.
+- Independent HTTPS readback returned `/build-revision.json` HTTP 200 with
+  `d13430e0c37f54fc3ab6d1389ec3f32d06504611`, `/health` HTTP 200 and anonymous
+  `/api/v1/users` HTTP 401. Health alone is process liveness; the exact revision
+  and completed delivery smoke check establish this publication.
+- The deployed revision includes every pending application feature. There is no
+  application/build-input difference between it and develop `54bd540`: subsequent
+  edits affect tests and documentation only. No private installed data was edited
+  manually. The test-only develop push starts a separate validation run (#175);
+  its result is not claimed here and it does not independently trigger deployment.
+- All eight local links in the recovery plan/item resolved before archival;
+  updated closure links and whitespace are checked again before publication.
+  Repository secret hygiene passed for 1,762 indexed files. Private logs stay ignored.
+
+Publish this documentation closure through the approved story/develop sequence,
+verify exact remote refs and finish clean on synchronized develop. No stage/master
+promotion, force push, branch deletion or additional runtime change is included.
