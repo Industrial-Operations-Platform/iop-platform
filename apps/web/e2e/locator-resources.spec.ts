@@ -65,8 +65,17 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
     }
     if (path.endsWith("/save")) {
       saves.push(input);
+      const content: Scene['content'] = structuredClone(input.content);
+      for (const registration of input.registrations ?? []) {
+        const request = registration.request as RegisterAssetInput;
+        const id = request.id || 'registered-' + request.key;
+        const asset = { id, ...request.content };
+        const existing = registeredAssets.findIndex(value => value.id === id);
+        if (existing >= 0) registeredAssets[existing] = asset; else registeredAssets.push(asset);
+        content.components = content.components.map(component => component.id === registration.componentId ? { ...component, assetId: id } : component);
+      }
       const index = scenes.findIndex(scene => scene.id === input.id);
-      scenes[index] = { ...scenes[index], revision: scenes[index].revision + 1, content: input.content };
+      scenes[index] = { ...scenes[index], revision: scenes[index].revision + 1, content };
       return route.fulfill({ json: scenes[index] });
     }
     if (path.endsWith("/search")) {
@@ -390,12 +399,8 @@ for (const scenario of [
     await dialog.screenshot({ path: info.outputPath('reported-equipment-confirmation.png') });
     await dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    expect(requests).toHaveLength(1);
+    expect(requests).toHaveLength(0); expect(fixture.registeredAssets).toHaveLength(2);
     await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue(source.code);
-    expect(requests[0].content).toMatchObject({ code: source.code, locationId: source.areaId, status: 'unverified', aliases: [
-      { namespace: 'analytics', sourceId: source.sourceId, code: source.code, sector: source.sector, area: source.area, departmentId: '', areaId: '' },
-      { namespace: 'site-equipment', sourceId: '', code: source.code, sector: '', area: '', departmentId: source.departmentId, areaId: source.areaId },
-    ] });
     // The first link is still only a draft; it must nevertheless disappear for another component.
     await button('Drive A — motor', 'Drive A — Motor').click();
     await main.locator('summary', { hasText: de ? 'Anlagenzuordnung und Nachweise' : 'Asset link and evidence' }).click();
@@ -406,16 +411,22 @@ for (const scenario of [
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Place explicitly selected reported equipment');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
-    expect(fixture.saves[0].content.components[0].assetId).toBe('new-source-sensor');
+    const registration = fixture.saves[0].registrations![0].request as RegisterAssetInput;
+    expect(registration.content).toMatchObject({ code: source.code, locationId: source.areaId, status: 'unverified', aliases: [
+      { namespace: 'analytics', sourceId: source.sourceId, code: source.code, sector: source.sector, area: source.area, departmentId: '', areaId: '' },
+      { namespace: 'site-equipment', sourceId: '', code: source.code, sector: '', area: '', departmentId: source.departmentId, areaId: source.areaId },
+    ] });
+    const canonicalId = 'registered-' + registration.key;
+    expect(fixture.scenes[0].content.components[0].assetId).toBe(canonicalId);
     expect(fixture.saves[0].content.components[0].label).toBe(source.code);
     await button(`${source.code} — sensor`, `${source.code} — Sensor`).click();
     await main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true }).fill('Renamed reported sensor');
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Rename while retaining the analytical association');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(2);
-    expect(fixture.saves[1].content.components[0]).toMatchObject({ id: 'sensor-a', label: 'Renamed reported sensor', assetId: 'new-source-sensor' });
-    expect(requests).toHaveLength(1);
-    expect(fixture.registeredAssets.find(asset => asset.id === 'new-source-sensor')).toMatchObject({ aliases: requests[0].content.aliases });
+    expect(fixture.saves[1].content.components[0]).toMatchObject({ id: 'sensor-a', label: 'Renamed reported sensor', assetId: canonicalId });
+    expect(fixture.saves[1].registrations).toBeUndefined(); expect(requests).toHaveLength(0);
+    expect(fixture.registeredAssets.find(asset => asset.id === canonicalId)).toMatchObject({ aliases: registration.content.aliases });
     await page.reload();
     await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
     await main.locator('.locator-scene-card').first().click();
@@ -430,20 +441,15 @@ for (const scenario of [
   test(`Locator confirms missing asset registration and persists the exact link on ${scenario.name}`, async ({ page }, info) => {
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
-    const requests: RegisterAssetInput[] = [], errors: string[] = [];
+    const attempts: Save[] = [], writes: unknown[] = [], errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     fixture.registeredAssets.push({ id: 'retained-sensor', code: 'OLD', name: 'OLD', locationId: 'assembly', status: 'unverified' });
     fixture.scenes[0].content.components[0].assetId = 'retained-sensor';
     const untouched = structuredClone(fixture.scenes[0].content.components.slice(1));
-    await page.route('**/api/v1/assets/save', async route => {
-      const input: RegisterAssetInput = route.request().postDataJSON(); requests.push(input);
-      const saved = { id: 'new-sensor', revision: 1, authorId: 'admin', authorName: 'Administrator', createdAt: '2026-12-07T10:00:00Z', updatedAt: '2026-12-07T10:00:00Z', content: input.content };
-      if (requests.length === 1) {
-        fixture.registeredAssets.push({ id: saved.id, ...saved.content });
-        // Simulate a committed save whose first response cannot be confirmed.
-        return route.fulfill({ status: 503, json: { code: 'unavailable' } });
-      }
-      return route.fulfill({ json: saved });
+    await page.route('**/api/v1/assets/save', route => { writes.push(route.request().postDataJSON()); return route.fulfill({ status: 500, json: {} }); });
+    await page.route('**/api/v1/locator/save', route => {
+      attempts.push(route.request().postDataJSON());
+      return attempts.length === 1 ? route.fulfill({ status: 409, json: { code: 'locator_asset_already_placed' } }) : route.fallback();
     });
     const main = page.getByRole('main'), de = scenario.language === 'de';
     const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
@@ -453,57 +459,98 @@ for (const scenario of [
     const input = main.getByRole('combobox', { name: de ? 'Verknüpfung mit registrierter Anlage' : 'Registered asset link', exact: true });
     await input.fill('=SENSOR-NEW');
     const register = button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen');
-    await expect(register).toBeVisible();
     await register.click();
-    const dialog = page.getByRole('dialog', { name: de ? 'Fehlendes Betriebsmittel registrieren?' : 'Register missing asset?' });
-    await expect(dialog).toContainText('=SENSOR-NEW');
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText(de ? 'nur diesen Entwurf' : 'only this draft');
     await dialog.getByRole('button', { name: de ? 'Abbrechen' : 'Cancel', exact: true }).click();
-    expect(requests).toHaveLength(0);
+    expect(writes).toHaveLength(0); expect(attempts).toHaveLength(0);
     await expect(main.locator('.locator-asset-current')).toContainText('OLD');
-    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
     await register.click();
-    await expect(dialog).toBeVisible();
-    await page.screenshot({ path: info.outputPath('locator-registration-confirmation.png'), fullPage: true });
-    const confirm = dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true });
-    await confirm.click();
-    await expect(dialog.getByRole('alert')).toBeVisible();
-    await expect(main.locator('.locator-asset-current')).toContainText('OLD');
-    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue('Guard sensor');
-    await confirm.click();
+    await dialog.screenshot({ path: info.outputPath('locator-registration-confirmation.png') });
+    await dialog.getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    expect(requests).toHaveLength(2); expect(requests[0]).toEqual(requests[1]);
-    expect(requests[0]).toMatchObject({ id: '', expectedRevision: 0, content: { code: '=SENSOR-NEW', name: '=SENSOR-NEW', type: 'sensor', locationId: 'assembly', status: 'unverified', aliases: [] } });
-    expect(requests[0].key).toBeTruthy();
-    expect(fixture.saves).toHaveLength(0);
-    await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
+    expect(writes).toHaveLength(0); expect(attempts).toHaveLength(0); expect(fixture.registeredAssets).toHaveLength(1);
     const label = main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true });
     await expect(label).toHaveValue('=SENSOR-NEW');
+    await expect(button('Refresh', 'Aktualisieren')).toBeDisabled();
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Link the confirmed new sensor');
     await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect(main.getByRole('alert')).toContainText(de ? 'Jedes Betriebsmittel' : 'Each asset');
+    await expect(label).toHaveValue('=SENSOR-NEW');
+    expect(fixture.registeredAssets).toHaveLength(1); expect(fixture.saves).toHaveLength(0);
+    await expect(button('Refresh', 'Aktualisieren')).toBeDisabled();
+    await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
-    expect(fixture.saves[0].content.components[0]).toMatchObject({ label: '=SENSOR-NEW', assetId: 'new-sensor', verification: 'provisional' });
+    expect(attempts[0]).toEqual(attempts[1]); expect(writes).toHaveLength(0);
+    const registration = fixture.saves[0].registrations![0].request as RegisterAssetInput;
+    expect(registration).toMatchObject({ id: '', expectedRevision: 0, content: { code: '=SENSOR-NEW', name: '=SENSOR-NEW', type: 'sensor', locationId: 'assembly', status: 'unverified', aliases: [] } });
+    const canonicalId = 'registered-' + registration.key;
+    expect(fixture.scenes[0].content.components[0]).toMatchObject({ label: '=SENSOR-NEW', assetId: canonicalId });
     expect(fixture.saves[0].content.components.slice(1)).toEqual(untouched);
-    await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
-    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
+    await expect(button('Refresh', 'Aktualisieren')).toBeEnabled();
     await label.fill('Renamed guard sensor');
-    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Rename the existing component without registering its link again');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Rename without registering again');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(2);
-    expect(fixture.saves[1].content.components[0]).toMatchObject({ id: 'sensor-a', label: 'Renamed guard sensor', assetId: 'new-sensor' });
-    expect(requests).toHaveLength(2);
-    await expect(button('Save scene revision', 'Szenenversion speichern')).toBeDisabled();
-    await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-registration-saved.png') });
+    expect(fixture.saves[1].registrations).toBeUndefined(); expect(writes).toHaveLength(0);
     await page.reload();
     await page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
     await main.locator('.locator-scene-card').first().click();
     await button('Edit model', 'Modell bearbeiten').click();
     await button('Renamed guard sensor — sensor', 'Renamed guard sensor — Sensor').click();
     await expect(main.locator('.locator-asset-current')).toContainText('=SENSOR-NEW');
-    await expect(label).toHaveValue('Renamed guard sensor');
-    await label.scrollIntoViewIfNeeded();
+    await expect(label).toHaveValue('Renamed guard sensor'); await label.scrollIntoViewIfNeeded();
     await main.locator('.locator-layout').screenshot({ path: info.outputPath('locator-renamed-link-reloaded.png') });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(fixture.unexpectedRequests).toEqual([]); expect(errors).toEqual([]);
+  });
+
+  test(`Locator stages new component links and releases discarded codes on ${scenario.name}`, async ({ page }, info) => {
+    await page.setViewportSize(scenario);
+    const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
+    fixture.registeredAssets.push({ id: 'unplaced-existing', code: '=UNPLACED', name: 'Previously registered equipment', status: 'unverified', locationId: 'assembly' });
+    const writes: unknown[] = [];
+    await page.route('**/api/v1/assets/save', route => { writes.push(route.request().postDataJSON()); return route.fulfill({ status: 500, json: {} }); });
+    const main = page.getByRole('main'), de = scenario.language === 'de';
+    const button = (en: string, german: string) => main.getByRole('button', { name: de ? german : en, exact: true });
+    const focus = main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true });
+    const input = main.getByRole('combobox', { name: de ? 'Verknüpfung mit registrierter Anlage' : 'Registered asset link', exact: true });
+    const add = async () => {
+      await focus.selectOption('add');
+      await main.getByRole('combobox', { name: de ? 'Vorlagenfamilie' : 'Template family', exact: true }).selectOption('sensors');
+      await main.getByRole('combobox', { name: de ? 'Komponentenvorlage' : 'Component template', exact: true }).selectOption('sensor');
+      await button('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen').click();
+      await focus.selectOption('modify');
+      await main.locator('summary', { hasText: de ? 'Anlagenzuordnung und Nachweise' : 'Asset link and evidence' }).click();
+    };
+    await main.locator('.locator-scene-card').first().click(); await button('Edit model', 'Modell bearbeiten').click();
+    await add();
+    await input.fill('=DRAFT-POINT');
+    await button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen').click();
+    await page.getByRole('dialog').getByRole('button', { name: de ? 'Registrierung bestätigen' : 'Confirm registration', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(fixture.registeredAssets).toHaveLength(1); expect(fixture.saves).toHaveLength(0); expect(writes).toHaveLength(0);
+    await add(); await input.fill('=DRAFT-POINT');
+    await expect(main.getByRole('listbox')).toHaveAttribute('aria-busy', 'false');
+    await expect(button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen')).toHaveCount(0);
+    await expect(main.getByRole('listbox').getByRole('option')).toHaveCount(0);
+    await expect(button('Refresh', 'Aktualisieren')).toBeDisabled();
+    await main.locator('.locator-layout').screenshot({ path: info.outputPath('pending-component-link.png') });
+    await button('Discard draft changes', 'Entwurfsänderungen verwerfen').click();
+    await expect(button('Refresh', 'Aktualisieren')).toBeEnabled();
+    expect(fixture.registeredAssets).toHaveLength(1); expect(fixture.saves).toHaveLength(0);
+    await add(); await input.fill('=DRAFT-POINT');
+    await expect(button('Register and link asset', 'Betriebsmittel registrieren und verknüpfen')).toBeVisible();
+    await input.fill('=UNPLACED');
+    await main.getByRole('option', { name: '=UNPLACED — Previously registered equipment', exact: true }).click();
+    await main.getByRole('spinbutton', { name: 'X (0–1)', exact: true }).fill('0.613');
+    await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Place the existing unplaced identity without registering again');
+    await button('Save scene revision', 'Szenenversion speichern').click();
+    await expect.poll(() => fixture.saves.length).toBe(1);
+    expect(fixture.saves[0].registrations).toBeUndefined();
+    expect(fixture.scenes[0].content.components.at(-1)).toMatchObject({ assetId: 'unplaced-existing', x: .613, label: 'Previously registered equipment' });
+    expect(fixture.scenes[0].content.components).toHaveLength(8); expect(writes).toHaveLength(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
   test(`Locator creates five eight-roller groups within one component on ${scenario.name}`, async ({ page }, info) => {

@@ -98,6 +98,7 @@ export interface Problems {
   }[];
 }
 export interface SaveScene {
+  registrations?: { componentId: string; request: unknown }[];
   referenceChange?: { fromReferenceId: string; keepComponents: boolean };
   id: string;
   expectedRevision: number;

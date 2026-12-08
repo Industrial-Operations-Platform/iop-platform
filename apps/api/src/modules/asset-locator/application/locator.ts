@@ -8,6 +8,7 @@ import type { ComponentType } from '../domain/component-types';
 import { assertUniqueAssetPlacements } from '../domain/placements';
 export interface ModelSource { list(): Promise<ModelCandidate[]>; }
 export interface Transaction {
+  registerAsset?(request: unknown): Promise<Asset>;
   componentTypes?(): Promise<ComponentType[]>;
   saveComponentType?(value: ComponentType, beforeRevision: number, at: string): Promise<void>;
   recordReference?(id: string, at: string): Promise<void>;
@@ -107,13 +108,23 @@ export class Locator {
   }
   async save(actor: string, input: SaveScene) {
     const changesReference = !!input && typeof input === 'object' && Object.hasOwn(input, 'referenceChange');
-    exact(input, ['id', 'expectedRevision', 'note', 'content', ...(changesReference ? ['referenceChange'] : [])]);
+    const hasRegistrations = !!input && typeof input === 'object' && Object.hasOwn(input, 'registrations');
+    exact(input, ['id', 'expectedRevision', 'note', 'content', ...(changesReference ? ['referenceChange'] : []), ...(hasRegistrations ? ['registrations'] : [])]);
     if (changesReference) {
       exact(input.referenceChange, ['fromReferenceId', 'keepComponents']);
       identifier(input.referenceChange.fromReferenceId);
       if (typeof input.referenceChange.keepComponents !== 'boolean') throw new LocatorError('invalid_locator');
     }
     const id = identifier(input.id), note = text(input.note, 2000, true), content = validContent(input.content);
+    const registrations = hasRegistrations ? input.registrations : [];
+    if (!Array.isArray(registrations) || registrations.length > content.components.length) throw new LocatorError('invalid_locator');
+    const registering = new Set<string>();
+    for (const registration of registrations) {
+      exact(registration, ['componentId', 'request']);
+      const componentId = identifier(registration.componentId, true);
+      if (registering.has(componentId) || !content.components.some(component => component.id === componentId && component.assetId)) throw new LocatorError('invalid_locator');
+      registering.add(componentId);
+    }
     if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 || (!id && input.expectedRevision !== 0))
       throw new LocatorError('invalid_locator');
     if (content.locationId && !this.locations.some(l => l.id === content.locationId))
@@ -175,6 +186,11 @@ export class Locator {
       }
       if (content.referenceId && !(await this.references.list()).some(r => r.id === content.referenceId && r.kind === 'schematic'))
         throw new LocatorError('invalid_locator');
+      for (const registration of registrations) {
+        if (!tx.registerAsset) throw new LocatorError('locator_reference_unavailable');
+        const asset = await tx.registerAsset(registration.request);
+        content.components = content.components.map(component => component.id === registration.componentId ? { ...component, assetId: asset.id } : component);
+      }
       for (const assetId of new Set(content.components.map(c => c.assetId).filter(Boolean))) {
         const asset = await tx.asset(assetId);
         if (!asset || asset.status === 'retired')

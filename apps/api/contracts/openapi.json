@@ -7391,6 +7391,146 @@
           "problems"
         ]
       },
+      "AssetAliasDto": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "description": "Exact source namespace; site-equipment for handover, analytics for analytical rows."
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Required for analytics; empty for site-equipment."
+          },
+          "code": {
+            "type": "string"
+          },
+          "departmentId": {
+            "type": "string"
+          },
+          "areaId": {
+            "type": "string"
+          },
+          "sector": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "namespace",
+          "sourceId",
+          "code",
+          "departmentId",
+          "areaId",
+          "sector",
+          "area"
+        ]
+      },
+      "AssetContentDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "locationId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "validated",
+              "retired"
+            ]
+          },
+          "validationNote": {
+            "type": "string",
+            "description": "Required evidence when validating a manually registered asset."
+          },
+          "description": {
+            "type": "string"
+          },
+          "locationDetails": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Manual location/group details within the configured area; not physical validation."
+          },
+          "aliases": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetAliasDto"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "type",
+          "locationId",
+          "status",
+          "validationNote",
+          "description",
+          "aliases"
+        ]
+      },
+      "AssetSaveDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Idempotency key for a new asset; empty for edits."
+          },
+          "id": {
+            "type": "string",
+            "description": "Empty for a new registration."
+          },
+          "expectedRevision": {
+            "type": "number"
+          },
+          "note": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/AssetContentDto"
+          }
+        },
+        "required": [
+          "key",
+          "id",
+          "expectedRevision",
+          "note",
+          "content"
+        ]
+      },
+      "LocatorRegistrationDto": {
+        "type": "object",
+        "properties": {
+          "componentId": {
+            "type": "string"
+          },
+          "request": {
+            "description": "Assets-owned registration or source update, committed atomically with the scene.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssetSaveDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "componentId",
+          "request"
+        ]
+      },
       "LocatorReferenceChangeDto": {
         "type": "object",
         "properties": {
@@ -7411,6 +7551,13 @@
       "LocatorSaveDto": {
         "type": "object",
         "properties": {
+          "registrations": {
+            "maxItems": 1000,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocatorRegistrationDto"
+            }
+          },
           "referenceChange": {
             "description": "Explicit reviewed image replacement; never an implicit reassignment of surveyed positions.",
             "allOf": [
@@ -9399,97 +9546,6 @@
           "cursor"
         ]
       },
-      "AssetAliasDto": {
-        "type": "object",
-        "properties": {
-          "namespace": {
-            "type": "string",
-            "description": "Exact source namespace; site-equipment for handover, analytics for analytical rows."
-          },
-          "sourceId": {
-            "type": "string",
-            "description": "Required for analytics; empty for site-equipment."
-          },
-          "code": {
-            "type": "string"
-          },
-          "departmentId": {
-            "type": "string"
-          },
-          "areaId": {
-            "type": "string"
-          },
-          "sector": {
-            "type": "string"
-          },
-          "area": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "namespace",
-          "sourceId",
-          "code",
-          "departmentId",
-          "areaId",
-          "sector",
-          "area"
-        ]
-      },
-      "AssetContentDto": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "locationId": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "unverified",
-              "validated",
-              "retired"
-            ]
-          },
-          "validationNote": {
-            "type": "string",
-            "description": "Required evidence when validating a manually registered asset."
-          },
-          "description": {
-            "type": "string"
-          },
-          "locationDetails": {
-            "type": "string",
-            "maxLength": 2000,
-            "description": "Manual location/group details within the configured area; not physical validation."
-          },
-          "aliases": {
-            "maxItems": 30,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/AssetAliasDto"
-            }
-          }
-        },
-        "required": [
-          "code",
-          "name",
-          "type",
-          "locationId",
-          "status",
-          "validationNote",
-          "description",
-          "aliases"
-        ]
-      },
       "AssetDto": {
         "type": "object",
         "properties": {
@@ -9545,35 +9601,6 @@
           "assets",
           "total",
           "nextCursor"
-        ]
-      },
-      "AssetSaveDto": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string",
-            "description": "Idempotency key for a new asset; empty for edits."
-          },
-          "id": {
-            "type": "string",
-            "description": "Empty for a new registration."
-          },
-          "expectedRevision": {
-            "type": "number"
-          },
-          "note": {
-            "type": "string"
-          },
-          "content": {
-            "$ref": "#/components/schemas/AssetContentDto"
-          }
-        },
-        "required": [
-          "key",
-          "id",
-          "expectedRevision",
-          "note",
-          "content"
         ]
       },
       "AssetEquipmentSelectionDto": {

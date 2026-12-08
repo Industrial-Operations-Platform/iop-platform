@@ -2599,6 +2599,45 @@ export interface components {
             assets: components["schemas"]["LocatorAssetDto"][];
             problems: components["schemas"]["LocatorProblemsDto"];
         };
+        AssetAliasDto: {
+            /** @description Exact source namespace; site-equipment for handover, analytics for analytical rows. */
+            namespace: string;
+            /** @description Required for analytics; empty for site-equipment. */
+            sourceId: string;
+            code: string;
+            departmentId: string;
+            areaId: string;
+            sector: string;
+            area: string;
+        };
+        AssetContentDto: {
+            code: string;
+            name: string;
+            type: string;
+            locationId: string;
+            /** @enum {string} */
+            status: "unverified" | "validated" | "retired";
+            /** @description Required evidence when validating a manually registered asset. */
+            validationNote: string;
+            description: string;
+            /** @description Manual location/group details within the configured area; not physical validation. */
+            locationDetails?: string;
+            aliases: components["schemas"]["AssetAliasDto"][];
+        };
+        AssetSaveDto: {
+            /** @description Idempotency key for a new asset; empty for edits. */
+            key: string;
+            /** @description Empty for a new registration. */
+            id: string;
+            expectedRevision: number;
+            note: string;
+            content: components["schemas"]["AssetContentDto"];
+        };
+        LocatorRegistrationDto: {
+            componentId: string;
+            /** @description Assets-owned registration or source update, committed atomically with the scene. */
+            request: components["schemas"]["AssetSaveDto"];
+        };
         LocatorReferenceChangeDto: {
             /** @description Original reference from the expected saved revision. */
             fromReferenceId: string;
@@ -2606,6 +2645,7 @@ export interface components {
             keepComponents: boolean;
         };
         LocatorSaveDto: {
+            registrations?: components["schemas"]["LocatorRegistrationDto"][];
             /** @description Explicit reviewed image replacement; never an implicit reassignment of surveyed positions. */
             referenceChange?: components["schemas"]["LocatorReferenceChangeDto"];
             id: string;
@@ -3098,31 +3138,6 @@ export interface components {
             locationId: string;
             cursor: string;
         };
-        AssetAliasDto: {
-            /** @description Exact source namespace; site-equipment for handover, analytics for analytical rows. */
-            namespace: string;
-            /** @description Required for analytics; empty for site-equipment. */
-            sourceId: string;
-            code: string;
-            departmentId: string;
-            areaId: string;
-            sector: string;
-            area: string;
-        };
-        AssetContentDto: {
-            code: string;
-            name: string;
-            type: string;
-            locationId: string;
-            /** @enum {string} */
-            status: "unverified" | "validated" | "retired";
-            /** @description Required evidence when validating a manually registered asset. */
-            validationNote: string;
-            description: string;
-            /** @description Manual location/group details within the configured area; not physical validation. */
-            locationDetails?: string;
-            aliases: components["schemas"]["AssetAliasDto"][];
-        };
         AssetDto: {
             id: string;
             revision: number;
@@ -3136,15 +3151,6 @@ export interface components {
             assets: components["schemas"]["AssetDto"][];
             total: number;
             nextCursor: string;
-        };
-        AssetSaveDto: {
-            /** @description Idempotency key for a new asset; empty for edits. */
-            key: string;
-            /** @description Empty for a new registration. */
-            id: string;
-            expectedRevision: number;
-            note: string;
-            content: components["schemas"]["AssetContentDto"];
         };
         AssetEquipmentSelectionDto: {
             /** @description Configured location and descendants; empty includes the exact site catalog. */

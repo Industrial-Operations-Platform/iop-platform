@@ -61,6 +61,21 @@ const timeline: Timeline = {
     },
   ],
 };
+test('preparing a Locator registration returns a draft request without writing or replacing an existing name', async () => {
+  const { application, gateway } = fixture();
+  const prepared = await application.prepareRegistration({ key: 'draft-key', code: 'NEW', type: 'Sensor', locationId: '' });
+  expect(prepared.asset).toMatchObject({ id: 'pending-draft-key', content: { code: 'NEW', name: 'NEW' } });
+  expect(prepared.request).toMatchObject({ key: 'draft-key', expectedRevision: 0 });
+  expect(gateway.save).not.toHaveBeenCalled();
+  const source: EquipmentCandidate = { namespace: 'analytics', sourceId: 'source', code: asset.content.code, sector: 'Hall', area: 'Area', departmentId: '', areaId: '' };
+  const existing = await application.prepareRegistration({ key: 'unused', code: source.code, type: 'Sensor', locationId: '', source, assetId: asset.id });
+  expect(existing.asset.content.name).toBe(asset.content.name);
+  expect(existing.request).toMatchObject({ id: asset.id, expectedRevision: asset.revision });
+  expect(gateway.save).not.toHaveBeenCalled();
+  const unchanged = await application.prepareRegistration({ key: 'unused', code: source.code, type: '', locationId: '', assetId: asset.id });
+  expect(unchanged.request).toBeUndefined();
+});
+
 function fixture(overrides: Partial<Gateway> = {}) {
   const gateway: Gateway = {
     context: jest.fn(async () => context),

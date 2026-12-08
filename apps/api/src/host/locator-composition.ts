@@ -9,17 +9,25 @@ import {equipmentMessageEvidence} from '../modules/oip/adapters/postgres/equipme
 import type {ClassificationEvidenceSource, ClassificationSourceEvidence} from '../modules/asset-locator/application/classification-evidence';
 import {locatorHandoverProblems} from '../modules/shift-handover/adapters/postgres/locator-problems';
 import {locatorMaintenanceProblems} from '../modules/maintenance/adapters/postgres/locator-problems';
-import {sitePersonProfile} from '../modules/users-rbac/adapters/postgres/site-people';
+import {sitePersonProfile, sitePersonNames} from '../modules/users-rbac/adapters/postgres/site-people';
 import {evaluateSiteAccess} from '../modules/users-rbac';
 import {runSiteOperation,SiteAccessDeniedError,type SiteTransaction} from '../persistence/site-operation';
 import {LocatorError,type Problems} from '../modules/asset-locator/domain/locator';
+import { Assets, type SaveAsset } from '../modules/assets/application/assets';
+import { assetStoreInTransaction } from '../modules/assets/adapters/postgres/store';
+import type { Location } from '../modules/assets/domain/assets';
+import { assetEquipmentCatalog } from './adapters/asset-equipment-catalog';
+import { randomUUID } from 'node:crypto';
+import type { ImportSource } from '../modules/integrations';
 export function composePlatformLocator(pool:Pool,scope:{organizationId:string;siteId:string;sourceId?:string},
-  locations:readonly {id:string;label:string;parentId:string}[],referenceRoot:string) {
+  locations:readonly {id:string;label:string;parentId:string}[],referenceRoot:string,
+  registration?: { source: ImportSource; locations: Location[] }) {
   const allowed=async(tx:SiteTransaction,actor:string,permission:string)=>
     (await evaluateSiteAccess(tx,{...scope,userId:actor,permissions:[permission]})).allowed;
   const requireAssets=async(tx:SiteTransaction)=>{
     if(!await allowed(tx,tx.context.userId,'assets.read'))throw new SiteAccessDeniedError();
   };
+  const assetLocations: Location[] = registration?.locations ?? locations.map(location => ({ role: '', sectorKey: '', ...location }));
   const classificationEvidence:ClassificationEvidenceSource=(actor,assetId)=>runSiteOperation(pool,
     {...scope,userId:actor,permissions:['locator.manage','assets.read','analytics.read']},async tx=>{
       await tx.query("SELECT pg_advisory_xact_lock_shared(hashtext('iop-access'),hashtext($1))",[scope.organizationId]);
@@ -37,6 +45,20 @@ export function composePlatformLocator(pool:Pool,scope:{organizationId:string;si
           sources.some(value=>value.total>0)?'available':'unmapped'};
     });
   return composeLocator({pool,scope,locations,referenceRoot,classificationEvidence,lookups:{
+    registerAsset: async (tx, request) => {
+      await requireAssets(tx);
+      const assets = new Assets(assetStoreInTransaction(tx, {
+        allowed, audit: siteMaterialAudit, sources: [],
+        names: (handle, ids) => sitePersonNames(handle, scope.organizationId, scope.siteId, ids),
+        equipment: async (handle, selection) => {
+          if (!await allowed(handle, handle.context.userId, 'analytics.read')) throw new SiteAccessDeniedError();
+          if (!registration) throw new LocatorError('locator_reference_unavailable');
+          return assetEquipmentCatalog(handle, registration.source, assetLocations, selection);
+        },
+      }), assetLocations, registration?.source.siteTimeZone ?? 'UTC', randomUUID, () => new Date().toISOString());
+      const saved = await assets.save(tx.context.userId, request as SaveAsset);
+      return { id: saved.id, ...saved.content };
+    },
     audit: siteMaterialAudit,
     allowed,profile:(tx,actor)=>sitePersonProfile(tx,scope.organizationId,scope.siteId,actor),
     asset:async(tx,id)=>{await requireAssets(tx);return locatorAsset(tx,id);},

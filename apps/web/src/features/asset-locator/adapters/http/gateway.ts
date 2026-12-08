@@ -5,6 +5,12 @@ import type { EquipmentLocationRequest } from '../../domain/models';
 import type { SaveComponentType, ComponentTypeDefinition } from '../../domain/models';
 type Schema = components["schemas"];
 const messages: Record<string, string> = {
+  asset_conflict: 'This code is already registered or this asset changed. Search the directory or reload before saving.',
+  asset_alias_conflict: 'This source link is already assigned to another asset. Choose its registered identity.',
+  invalid_asset: 'Check the equipment code and selected source link before saving the scene.',
+  asset_denied: 'Your current profile or grants do not allow asset registration.',
+  asset_missing: 'This registered asset is unavailable. Search for the code again.',
+  asset_capacity: 'The bounded asset registry capacity has been reached.',
   invalid_locator: 'Check the scene fields, normalized coordinates and explicit asset links.',
   locator_denied: 'Your current profile or grants do not allow Asset Locator access.',
   locator_missing: 'This scene or private reference is unavailable.',

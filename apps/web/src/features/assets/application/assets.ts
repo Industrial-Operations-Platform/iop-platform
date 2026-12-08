@@ -97,22 +97,28 @@ export class AssetsApplication {
     return this.gateway.save(input);
   }
   async register(input: { key: string; code: string; type: string; locationId: string; source?: EquipmentCandidate; assetId?: string }) {
+    const prepared = await this.prepareRegistration(input);
+    return prepared.request ? this.gateway.save(prepared.request) : prepared.asset;
+  }
+  async prepareRegistration(input: { key: string; code: string; type: string; locationId: string; source?: EquipmentCandidate; assetId?: string }) {
     const code = input.code.trim();
     const existing = input.assetId ? await this.gateway.detail(input.assetId) : undefined;
     if (existing && existing.content.code !== code) throw new Error('The selected source code does not match this registered asset.');
     const original = existing?.content ?? { ...emptyAsset(), code, name: code, type: input.type, locationId: input.locationId };
     if (input.source && input.source.code !== code) throw new Error('The selected source code does not match this registered asset.');
     const prepared = input.source ? contentFromEquipment(original, input.source) : original;
-    const content = existing ? { ...prepared, status: original.status, validationNote: original.validationNote,
+    const content = existing ? { ...prepared, name: original.name, status: original.status, validationNote: original.validationNote,
       locationId: original.locationId || prepared.locationId } : prepared;
-    if (existing && JSON.stringify(content) === JSON.stringify(original)) return existing;
-    return this.gateway.save({
+    const asset = existing ? { ...existing, content } : { id: 'pending-' + input.key, revision: 0, authorId: '', authorName: '', createdAt: '', updatedAt: '', content };
+    if (existing && JSON.stringify(content) === JSON.stringify(original)) return { asset, request: undefined };
+    const request: SaveInput = {
       key: existing ? '' : input.key,
       id: existing?.id ?? '',
       expectedRevision: existing?.revision ?? 0,
       note: existing ? 'Explicitly linked the selected reported equipment to its registered component.' : '',
       content,
-    });
+    };
+    return { asset, request };
   }
   detail(id: string) {
     return this.gateway.detail(id);

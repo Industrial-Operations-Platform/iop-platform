@@ -61,6 +61,34 @@ test('component catalog import rolls back all entries on conflict and uses safe 
  expect(events.rows.length).toBeGreaterThan(0);expect(JSON.stringify(events.rows)).not.toContain('Synthetic import equipment');
 });
 test('real scoped runtime persists placements and immutable revisions; concurrent stale save loses cleanly',async()=>{const app=service(),content=demonstration();content.components[0].assetId=asset.id;const created=await app.save('locator-admin',{id:'',expectedRevision:0,note:'Explicit fixture link',content});const updates=await Promise.allSettled([app.save('locator-admin',{id:created.id,expectedRevision:1,note:'First revision',content:{...content,name:'First revision'}}),app.save('locator-admin',{id:created.id,expectedRevision:1,note:'Second revision',content:{...content,name:'Second revision'}})]);expect(updates.filter(r=>r.status==='fulfilled')).toHaveLength(1);expect(updates.find(r=>r.status==='rejected').reason.code).toBe('locator_conflict');const history=await app.history('locator-admin',created.id);expect(history.revisions.map(r=>r.scene.revision)).toEqual([2,1]);expect(history.revisions[1].scene.content.name).toBe('Component demonstration');const placements=await runSiteOperation(pool,{...scope,userId:'locator-admin',permissions:['locator.read']},tx=>tx.query('SELECT current,revision FROM asset_locator.placements WHERE organization_id=$1 AND site_id=$2 AND scene_id=$3 ORDER BY revision',[scope.organizationId,scope.siteId,created.id]));expect(placements.rows).toEqual([{current:false,revision:1},{current:true,revision:2}]);});
+test('pending registration, aliases and scene placements roll back together and can be retried', async () => {
+ referenceRoot ??= mkdtempSync(join(tmpdir(), 'locator-draft-'));
+ const app = composePlatformLocator(pool, scope, locations, referenceRoot), occupied = await registerAsset('draft-occupied');
+ const occupiedContent = demonstration(); occupiedContent.components[0].assetId = occupied.id;
+ await app.save('locator-admin', { id: '', expectedRevision: 0, note: 'Existing occupied point', content: occupiedContent });
+ const registration = { key: randomUUID(), id: '', expectedRevision: 0, note: '', content: { code: 'draft-new-equipment', name: 'Draft equipment', type: 'Sensor', locationId: 'area', status: 'unverified', validationNote: '', description: '', aliases: [{ namespace: 'site-equipment', sourceId: '', code: 'draft-new-equipment', sector: '', area: '', departmentId: 'area', areaId: '' }] } };
+ const content = demonstration(); content.components[0].assetId = 'pending-equipment'; content.components[1].assetId = occupied.id;
+ const input = { id: '', expectedRevision: 0, note: 'Commit pending equipment with scene', content, registrations: [{ componentId: content.components[0].id, request: registration }] };
+ const state = () => admin(async client => {
+  const result = {};
+  for (const table of ['assets.records','assets.aliases','assets.revisions','asset_locator.scenes','asset_locator.revisions','asset_locator.placements','audit.site_events'])
+   result[table] = (await client.query(`SELECT to_jsonb(record) AS data FROM ${table} record WHERE organization_id=$1 AND site_id=$2 ORDER BY to_jsonb(record)::text`, [scope.organizationId, scope.siteId])).rows;
+  return result;
+ });
+ const before = await state();
+ await expect(app.save('locator-admin', input)).rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+ expect(await state()).toEqual(before);
+ expect((await app.search('locator-admin', { search: registration.content.code, unplacedOnly: false })).results).toHaveLength(0);
+ const corrected = structuredClone(input); corrected.content.components[1].assetId = '';
+ const saved = await app.save('locator-admin', corrected), canonical = saved.content.components[0].assetId;
+ expect(canonical).not.toBe('pending-equipment');
+ expect((await app.locate('locator-admin', canonical)).results[0].placements).toHaveLength(1);
+ expect((await app.search('locator-admin', { search: registration.content.code, unplacedOnly: false })).results).toHaveLength(1);
+ const renamed = { ...saved.content, components: saved.content.components.map(component => ({ ...component, label: 'Renamed saved component' })) };
+ await app.save('locator-admin', { id: saved.id, expectedRevision: 1, note: 'Rename without registering again', content: renamed });
+ expect((await app.locate('locator-admin', canonical)).results[0].placements[0].label).toBe('Renamed saved component');
+});
+
 test('concurrent claims across scenes admit one point; duplicate rejection is atomic and relocation retains history', async () => {
  const asset = await registerAsset('unique-placement-fixture'), app = composePlatformLocator(pool, scope, locations, referenceRoot ??= mkdtempSync(join(tmpdir(), 'unique-placement-')));
  const content = demonstration(); content.components[0].assetId = asset.id;

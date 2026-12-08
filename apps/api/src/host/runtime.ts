@@ -303,7 +303,7 @@ export class PlatformRuntime {
       this.source.siteTimeZone,
     );
     this.formalHandover = composeFormalHandover(pool, this.source, catalog.locations, this.source.siteTimeZone);
-    this.locator = composePlatformLocator(pool, this.source, catalog.locations, config.locatorReferenceRoot ?? resolve(__dirname, "../../../../.local-platform/locator"));
+    this.locator = composePlatformLocator(pool, this.source, catalog.locations, config.locatorReferenceRoot ?? resolve(__dirname, "../../../../.local-platform/locator"), { source: this.source, locations: catalog.locations });
     const operationalDirectory = {
       audit: siteMaterialAudit,
       allowed: async (

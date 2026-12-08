@@ -8,7 +8,7 @@ import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '
 import { defaultBeltLayout } from '../domain/multi-belt';
 import type { ReportedEquipment } from './asset-link-options';
 /** Assets owns registration; the host supplies its authorized application adapter. */
-export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string; source?: ReportedEquipment; assetId?: string }) => Promise<Asset>;
+export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string; source?: ReportedEquipment; assetId?: string }) => Promise<{ asset: Asset; request?: unknown }>;
 export interface Gateway {
   componentTypes?(): Promise<{ types: ComponentType[] }>;
   saveComponentType?(input: SaveComponentType): Promise<ComponentType>;

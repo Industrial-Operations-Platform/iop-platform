@@ -26,6 +26,34 @@ test('multi-belt admission checks count, finite width, available footprint and g
   expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('beltLayout');
 });
 const reference: Reference = { id: 'a'.repeat(64), name: 'Area drawing', group: 'Area group', sourcePath: 'External/Area.png', sha256: 'a'.repeat(64), width: 1600, height: 900, bytes: 24, importedAt: '2026-10-14T12:00:00.000Z', kind: 'schematic' };
+
+test('scene save resolves pending registration through its transaction before claiming the canonical placement', async () => {
+  const h = harness(), content = demonstration(), request = { key: 'retained-request' };
+  content.components[0].assetId = 'pending-request'; content.components[0].label = 'Renamed before saving';
+  h.tx.registerAsset = jest.fn(async input => { expect(input).toEqual(request); return h.assets[0]; });
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Commit draft link and scene together', content,
+    registrations: [{ componentId: content.components[0].id, request }] });
+  expect(saved.content.components[0]).toMatchObject({ assetId: 'asset-a', label: 'Renamed before saving' });
+  expect(content.components[0].assetId).toBe('pending-request');
+  expect(h.tx.registerAsset).toHaveBeenCalledTimes(1);
+  expect(h.revisions[0].scene).toEqual(saved);
+  const stale = { ...saved.content };
+  await expect(h.app.save('manager', { id: saved.id, expectedRevision: 0, note: 'Stale draft', content: stale,
+    registrations: [{ componentId: content.components[0].id, request }] })).rejects.toMatchObject({ code: 'locator_conflict' });
+  expect(h.tx.registerAsset).toHaveBeenCalledTimes(1);
+});
+
+test('pending registration cannot target absent components or leave duplicate canonical points', async () => {
+  const h = harness(), content = demonstration(); content.components[0].assetId = 'pending-request';
+  h.tx.registerAsset = jest.fn(async () => h.assets[0]);
+  for (const registrations of [[{ componentId: 'missing', request: {} }], [{ componentId: content.components[0].id, request: {} }, { componentId: content.components[0].id, request: {} }]])
+    await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Invalid registration target', content, registrations })).rejects.toMatchObject({ code: 'invalid_locator' });
+  expect(h.tx.registerAsset).not.toHaveBeenCalled();
+  content.components[1].assetId = 'asset-a';
+  await expect(h.app.save('manager', { id: '', expectedRevision: 0, note: 'Duplicate final identity', content,
+    registrations: [{ componentId: content.components[0].id, request: {} }] })).rejects.toMatchObject({ code: 'locator_asset_already_placed' });
+  expect(h.scenes.size).toBe(0); expect(h.revisions).toHaveLength(0);
+});
 test('one asset cannot claim two components in one scene or another current scene', async () => {
   const h = harness(), content = demonstration();
   content.components[0].assetId = 'asset-a';
