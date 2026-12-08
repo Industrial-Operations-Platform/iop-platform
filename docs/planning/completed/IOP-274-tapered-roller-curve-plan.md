@@ -1,6 +1,6 @@
 # IOP-274 — Belt-driven tapered roller curve
 
-Status: Completed locally; publication awaits owner approval.
+Status: Completed; integrated into develop and published to origin.
 Branch: `feature/IOP-274-tapered-roller-curve`, from clean `develop`.
 Scope: [context](../items/IOP-274-tapered-roller-curve.md).
 
@@ -22,8 +22,8 @@ No source drawing or private installation data enters Git. Read IOP-250/252 stor
 are English; no translation-only edits are needed. No new architectural pattern.
 
 Validation: API `npm test`, relevant web tests, web build/design and architecture
-guards, contract check and actual desktop/mobile preview inspection. Publication
-requires owner approval.
+guards, contract check and actual desktop/mobile preview inspection. The owner
+approved publication on 2026-12-08; see the [publication record](IOP-274-publication-plan.md).
 
 ## Results and evidence
 

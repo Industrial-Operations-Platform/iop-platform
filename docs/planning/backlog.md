@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-274 — Belt-driven tapered roller curve](items/IOP-274-tapered-roller-curve.md) | Completed locally; publication awaits owner approval |
+| [IOP-274 — Belt-driven tapered roller curve](items/IOP-274-tapered-roller-curve.md) | Completed; integrated into develop and published to origin |
 
 ## Owner-requested publication workflow
 

@@ -1,6 +1,6 @@
 # IOP-274 — Belt-driven tapered roller curve
 
-Status: Completed locally; publication awaits owner approval.
+Status: Completed; integrated into develop and published to origin.
 
 Owner request: add a distinct Live Roller Curve (historical external markcode LRC),
 using tapered rollers driven by a belt underneath, with an editable roller count.
@@ -22,3 +22,4 @@ Reuse existing Locator adapters under Accepted ADR-0032/0037; no new architectur
 pattern or migration. Related: [IOP-250](IOP-250-locator-rollers-photoeyes.md).
 
 [Execution evidence](../completed/IOP-274-tapered-roller-curve-plan.md).
+[Approved publication](../completed/IOP-274-publication-plan.md).
