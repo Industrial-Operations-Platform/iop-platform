@@ -1,6 +1,6 @@
 # IOP-272 — Publication completion convention execution
 
-Status: In progress. Authorized by the owner's explicit standing instruction on
+Status: Completed Git publication on 2026-12-08. Authorized by the owner's explicit standing instruction on
 2026-12-08, including publication of this workflow update.
 Branch: `docs/IOP-272-publication-completion`, from clean develop `0bd1c89` after
 the approved IOP-271 publication. [Item](../items/IOP-272-publication-completion.md).
@@ -30,3 +30,14 @@ AGENTS.md, workflow and ADR-0008 express the same standing default and retain
 explicit publication approval and the existing exclusions. All 299 relative links
 in the six changed/new documents resolve. IDs/statuses agree, `git diff --check`
 passed and bounded secret hygiene found no issues. No application files changed.
+
+## Verified publication and closure
+
+Commit `c936822` records the standing preference. Normal merge `8da0019` integrated
+it without conflicts. Atomic push succeeded; independent Git readback confirmed
+develop `8da0019f950cf6705020323bc8d7aeab6c3335e8` and story
+`c9368225441263554f19cffb5472e39af17aee86`, both tracking origin.
+This documentation-only closure archives the plan and marks the item/backlog
+complete; its final merge/push uses the same explicit instruction. Verify final
+remote heads and clean synchronized develop after that push. No GitHub Actions or
+automatic deployment status was polled or claimed, and no other worktree changed.
