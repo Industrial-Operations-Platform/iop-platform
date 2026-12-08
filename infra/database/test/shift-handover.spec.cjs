@@ -260,7 +260,9 @@ beforeAll(async () => {
   pool = new Pool({ ...configs.runtime, max: 5 });
   app = service();
   access = composeAccess(pool, scope);
-}, 90000);
+// Container startup and both migration passes share this bounded setup budget.
+// Keep it above Testcontainers' startup timeout so Jest cannot tear down a live setup.
+}, 180000);
 afterAll(async () => {
   if (pool) await pool.end();
   if (container) await container.stop();

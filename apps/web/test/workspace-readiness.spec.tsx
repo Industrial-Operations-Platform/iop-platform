@@ -456,6 +456,20 @@ test("administration landing loads its latest file and analysis retains admin na
   await screen.findByRole("button", { name: "Save historical preparation" });
 });
 
+test("analysis refresh recovers after a failed report", async () => {
+  const gateway = setup();
+  fireEvent.click(await screen.findByRole("button", { name: "Data analysis" }));
+  const refresh = await screen.findByRole("button", { name: "Refresh history" });
+  await waitFor(() => expect(refresh).toBeEnabled());
+  gateway.report.mockRejectedValueOnce(new Error("Synthetic report unavailable"));
+  fireEvent.click(refresh);
+  await screen.findByRole("alert");
+  await waitFor(() => expect(refresh).toBeEnabled());
+  fireEvent.click(refresh);
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  await waitFor(() => expect(refresh).toBeEnabled());
+});
+
 test("administration works before the first import without analytical requests", async () => {
   const gateway = setup();
   gateway.availability.mockResolvedValue({ dates: [] });
