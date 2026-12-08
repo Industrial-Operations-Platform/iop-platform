@@ -82,7 +82,8 @@ All dependency stories read are already English; no translation-only edits.
 - The disposable PostgreSQL suite was attempted and could not initialize:
   `Could not find a working container runtime strategy`. The new transaction/type
   regression is retained for CI; no pass is claimed. Parent remains open under the
-  [remaining validation plan](../active/IOP-273-postgresql-validation-plan.md).
+  [validation record](IOP-273-postgresql-validation-plan.md). This local limitation
+  was subsequently resolved by the successful GitHub PostgreSQL suite recorded there.
 
 Review: no new framework/storage dependency enters application/domain code, source
 vocabulary stays in adapters/private data, and no scene coordinates, source facts,
