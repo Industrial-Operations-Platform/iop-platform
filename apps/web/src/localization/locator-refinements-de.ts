@@ -41,7 +41,7 @@ export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
   'Registering asset…': 'Betriebsmittel wird registriert…',
   'Asset registration failed. Retry or search for the code again.': 'Die Registrierung ist fehlgeschlagen. Erneut versuchen oder nochmals nach dem Kennzeichen suchen.',
   'Frequency and alarm time': 'Häufigkeit und Alarmzeit',
-  'Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.': 'Äußerer Ring: Häufigkeit. Innerer Ring: Alarmzeit. Jeder Bogen zeigt den Wert im Verhältnis zum ausgewählten Maximum. Leere Ringe: null. Keine Markierung: keine ausgewählten Daten. Goldene Kontur: ausgewählte Komponente.',
+  'Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Registered components retain empty rings for zero or unavailable data; hover for values. Gold outline: selected component.': 'Äußerer Ring: Häufigkeit. Innerer Ring: Alarmzeit. Jeder Bogen zeigt den Wert im Verhältnis zum ausgewählten Maximum. Registrierte Komponenten behalten leere Ringe bei null oder fehlenden Daten; Werte werden beim Zeigen angezeigt. Goldene Kontur: ausgewählte Komponente.',
   'Selected component': 'Ausgewählte Komponente',
   'No selected analytical data': 'Keine ausgewählten Analysedaten',
   'Frequency: {0} · Alarm minutes: {1}': 'Häufigkeit: {0} · Alarmminuten: {1}',

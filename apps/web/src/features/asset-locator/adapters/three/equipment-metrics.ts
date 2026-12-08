@@ -10,8 +10,8 @@ export function metricRingProgress(value: number, maximum: number): number {
 
 /** Flat concentric arcs share an anchor and one selected-set maximum per measure. */
 export function addEquipmentMetrics(object: THREE.Group, activity: ComponentActivity | undefined,
-  maximum: EquipmentHeat['maximum'], metric: HeatMeasure, palette: Identity): void {
-  if (!activity) return;
+  maximum: EquipmentHeat['maximum'], metric: HeatMeasure, palette: Identity, registeredTracks = false): void {
+  if (!activity && !(registeredTracks && metric === 'both')) return;
   const bounds = new THREE.Box3().setFromObject(object);
   const anchor = new THREE.Group();
   anchor.name = 'analytical-metrics';
@@ -26,7 +26,7 @@ export function addEquipmentMetrics(object: THREE.Group, activity: ComponentActi
     baseline.name = `analytical-${key}-baseline`;
     anchor.add(baseline);
     const color = key === 'frequency' ? palette.locatorFrequency : palette.locatorDuration;
-    const progress = metricRingProgress(activity[key], maximum[key]);
+    const progress = activity ? metricRingProgress(activity[key], maximum[key]) : 0;
     if (!progress) continue;
     const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: .9, depthWrite: false });
     const arc = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 64, 1, Math.PI / 2, Math.PI * 2 * progress), material);

@@ -44,8 +44,12 @@ alarm time, distinct from blue/teal component materials. The owner's
 concentric progress rings: outer frequency and inner alarm time. Each colored arc
 is proportional to its value relative to that measure's selected maximum, using
 the same labelled zero-to-maximum scale across all scenes. Neutral full-ring tracks
-stay neutral during selection. Zero values have empty tracks; unavailable data has
-no marker. These are analytical marks with no vertical volume or physical-size claim.
+stay neutral during selection. Under the owner's
+[IOP-271](../planning/items/IOP-271-sensor-analytical-rings.md) correction, uniquely
+registered components retain empty tracks even without selected analytical data.
+Hover values distinguish measured zero from unavailable data; absent coverage never
+creates colored arcs or surface points. Unregistered or conflicting placements
+without activity have no tracks. These marks have no vertical volume or physical-size claim.
 Component selection uses the shared gold focus color and an outline while
 preserving metric colors. Hover labels show exact component/source identifiers
 and available values in both appearances.

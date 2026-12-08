@@ -3,7 +3,7 @@ import { Actions, Alert, Button, CompactSelect, DetailFacts, Disclosure, Panel, 
   Table, TableText, TableViewport } from '../../../../design/components';
 import { locale, t } from '../../../../localization/i18n';
 import type { LocatorApplication } from '../../application/locator';
-import { equipmentHeat, type HeatMeasure } from '../../application/equipment-heat';
+import { equipmentHeat, registeredRingTracks, type HeatMeasure } from '../../application/equipment-heat';
 import type { EquipmentLocations, EquipmentMeasure } from '../../domain/models';
 import { SceneViewport } from './SceneViewport';
 import './locator.css';
@@ -41,7 +41,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const heat = useMemo(() => {
     if (!result || !scene) return undefined;
     const all = equipmentHeat(result, measures);
-    return { metric, maximum: all.maximum, values: new Map(scene.content.components.flatMap(component => {
+    return { metric, maximum: all.maximum, registeredTracks: registeredRingTracks(result, scene.id), values: new Map(scene.content.components.flatMap(component => {
       const value = all.values.get(placementKey(scene.id, component.id));
       return value === undefined ? [] : [[component.id, value] as const];
     })) };
@@ -119,7 +119,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
           </span>}
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
           <span>{metric === 'both'
-            ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Empty rings: zero. No marker: no selected data. Gold outline: selected component.')
+            ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Registered components retain empty rings for zero or unavailable data; hover for values. Gold outline: selected component.')
             : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. The enlarged gold dot and halo identify the highlighted component. Hover a chart to preview; select equipment to keep it highlighted.')}</span>
         </div>}
       </>}

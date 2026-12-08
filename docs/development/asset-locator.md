@@ -39,10 +39,11 @@ leaving a dirty scene. Browser confirmation cannot recover an already discarded
 draft and does not provide durable draft storage.
 
 In Data Analysis, refresh equipment locations after adding or repairing source
-links. Rings and surfaces require an exact resolved source identity, a saved
-placement and measures for the selected reporting filters. Geometry alone does
-not establish analytical coverage; equipment absent from admitted source data has
-no analytical marker. Physical placement remains provisional until verified.
+links. Colored arcs and surfaces require an exact resolved source identity, a saved
+placement and measures for the selected reporting filters. Uniquely registered
+components retain neutral dual-ring tracks even without admitted source data;
+their tooltip still reports unavailable selected data. Geometry and empty tracks
+do not establish analytical coverage. Physical placement remains provisional until verified.
 
 Each registered asset may occupy only one current component in the site, across
 all scenes. Saving a second link returns `locator_asset_already_placed` (HTTP 409)
@@ -563,9 +564,11 @@ Neutral full-ring tracks remain neutral during component selection. Exact values
 stay in the tooltip and table. **Visualization** offers **Dual rings** (the default),
 **Frequency surface** and **Alarm-time surface**.
 Body materials retain their component colors. Multiple exact source codes
-linked to one component contribute additively, once per code. A baseline ring with
-no colored arc means known zero activity; no marker means unavailable analytical
-data. Hover over a component or its markers for exact source codes and both values.
+linked to one component contribute additively, once per code. Baseline rings without
+colored arcs can mean measured zero or unavailable selected data on a registered
+component. Hover over a component or its tracks for exact codes and available values;
+missing coverage stays explicitly unavailable and contributes no surface point or
+analytical value. Known duplicate/conflicting placements receive no neutral tracks.
 The main Asset Locator also shows the registered asset code and component label
 on hover, falling back to the component label when unlinked. Zero values require
 an eligible imported reporting date. Missing imports,

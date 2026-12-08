@@ -109,3 +109,18 @@ test('unregistered selections keep their statistics and missing analytical cover
   expect(screen.queryByRole('note', { name: 'Analytical heat scale' })).toBeNull();
   expect(screen.getByRole('table')).toHaveTextContent('Unavailable');
 });
+
+test('a registered component without an analytical alias keeps neutral tracks without invented activity', async () => {
+  const { app, gateway } = harness();
+  const locations: EquipmentLocations = JSON.parse(JSON.stringify(equipmentLocations()));
+  locations.scenes = locations.scenes.slice(0, 1);
+  gateway.locateEquipment.mockResolvedValue(locations);
+  render(<EquipmentAnalysisScene application={app} {...input} focusedCode="" onFocus={() => {}} />);
+  await screen.findByTestId('viewport');
+  const heat = jest.mocked(SceneViewport).mock.calls.at(-1)![0].heat!;
+  expect(heat.registeredTracks?.has('Idle sensor')).toBe(true);
+  expect(heat.values.has('Idle sensor')).toBe(false);
+  expect(heat.maximum).toEqual({ frequency: 6, seconds: 0 });
+  expect(heat.registeredTracks?.has('Motor M1')).toBe(false);
+  expect(screen.getByRole('note', { name: 'Analytical heat scale' })).toHaveTextContent('zero or unavailable data; hover for values');
+});
