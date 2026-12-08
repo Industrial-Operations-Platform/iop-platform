@@ -1,5 +1,5 @@
 import type { Pool } from 'pg';
-import { PgAssets } from '../src/modules/assets/adapters/postgres/store';
+import { PgAssets, assetStoreInTransaction } from '../src/modules/assets/adapters/postgres/store';
 import { PgAssetDomain } from '../src/modules/assets/adapters/postgres/enrichment';
 import { runSiteOperation, type SiteTransaction } from '../src/persistence/site-operation';
 import { sitePersonProfile } from '../src/modules/users-rbac/adapters/postgres/site-people';
@@ -37,4 +37,17 @@ test.each(['assets.read', 'assets.manage'] as const)('Administrator still needs 
 test('current Administrator and grants permit both standalone owners', async () => {
   for (const store of stores()) for (const permission of ['assets.read', 'assets.manage'] as const)
     await expect(store.run('actor', permission, work)).resolves.toBe(true);
+});
+
+test('coordinated Assets saves reuse the supplied scoped transaction and acquire only its owner lease', async () => {
+  const store = assetStoreInTransaction(tx, { allowed: granted, names: async () => new Map(), sources: [] });
+  await expect(store.run('actor', 'assets.manage', async transaction => transaction.canManage)).resolves.toBe(true);
+  expect(runSiteOperation).not.toHaveBeenCalled();
+  expect(tx.query).toHaveBeenCalledWith("SELECT pg_advisory_xact_lock(hashtext('iop-assets'),hashtext($1))", ['org:site']);
+  await expect(store.run('different-actor', 'assets.manage', work)).rejects.toBeInstanceOf(Error);
+  granted.mockResolvedValue(false);
+  await expect(store.run('actor', 'assets.manage', work)).rejects.toBeInstanceOf(Error);
+  granted.mockResolvedValue(true); jest.mocked(sitePersonProfile).mockResolvedValue('team-leader');
+  await expect(store.run('actor', 'assets.manage', work)).rejects.toBeInstanceOf(Error);
+  expect(work).not.toHaveBeenCalled();
 });

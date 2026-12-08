@@ -54,6 +54,21 @@ test('the persistence adapter rejects duplicate claims under the site lease befo
   expect(audit).not.toHaveBeenCalled();
 });
 
+test('the persistence adapter saves a renamed legacy link without replacing its component or asset identity', async () => {
+  const content = demonstration(); content.components[0].assetId = 'claimed-asset';
+  const existing: Scene = { id: 'existing', revision: 1, authorId: 'actor', createdAt: 'now', updatedAt: 'now', content };
+  const duplicate = { ...existing, id: 'legacy-duplicate' }, audit = jest.fn(async () => undefined);
+  (tx.query as jest.Mock).mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT snapshot FROM asset_locator.scenes')
+    ? [{ snapshot: existing }, { snapshot: duplicate }] : [] }));
+  const renamed = structuredClone(existing); renamed.revision = 2; renamed.content.components[0].label = 'Updated component name';
+  const store = new PgLocator({} as Pool, { organizationId: 'org', siteId: 'site' }, { ...lookups, audit });
+  await store.run('actor', 'locator.manage', transaction => transaction.save(renamed, { scene: renamed, actorId: 'actor', note: 'Rename retained link', at: 'now' }));
+  const insert = (tx.query as jest.Mock).mock.calls.find(([sql]) => sql.startsWith('INSERT INTO asset_locator.placements'));
+  expect(insert?.[1]).toEqual(['org', 'site', existing.id, 2, content.components[0].id, 'claimed-asset']);
+  expect(audit).toHaveBeenCalledTimes(1);
+  expect(existing.content.components[0].label).toBe(content.components[0].label);
+});
+
 test('component catalog queries pin site predicates and use the management lock with safe audit metadata', async () => {
   const type = { id: 'fixture-type', revision: 1, code: 'FX', name: 'Fixture equipment', nameDe: '', kind: 'equipment' as const, source: 'Synthetic test', sourcePage: 3 };
   (tx.query as jest.Mock).mockImplementation(async (sql: string) => ({ rows: sql.startsWith('SELECT snapshot FROM asset_locator.component_types') ? [{ snapshot: type }] : sql.startsWith('INSERT INTO asset_locator.component_types') ? [{ id: type.id }] : [] }));

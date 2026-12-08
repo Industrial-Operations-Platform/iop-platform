@@ -679,8 +679,8 @@ export function WorkspaceApp({
           reportedEquipment={reportedEquipment}
           onAsset={canManageAssets ? openAsset : undefined} onCreateAsset={canManageAssets && assets ? () => openAsset("") : undefined}
           registerAsset={canManageAssets && assets ? async input => {
-            const saved = await assets.register(input);
-            return { id: saved.id, ...saved.content };
+            const prepared = await assets.prepareRegistration(input);
+            return { asset: { id: prepared.asset.id, ...prepared.asset.content }, request: prepared.request };
           } : undefined}
           onProblem={(kind,id) => kind === "maintenance" ? openMaintenance(id) : openInformation(id)}/>
       ) : page === "integrations" && connections && canConfigure ? (

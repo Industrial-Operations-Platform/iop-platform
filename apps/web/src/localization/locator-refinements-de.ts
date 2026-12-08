@@ -1,4 +1,11 @@
 export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
+  'Confirmation updates only this draft. Registration, source links and placement are saved together when you save the scene. Physical verification is unchanged.': 'Die Bestätigung ändert nur diesen Entwurf. Registrierung, Quellenverknüpfungen und Platzierung werden gemeinsam beim Speichern der Szene gespeichert. Der physische Prüfstatus bleibt unverändert.',
+  'Save or discard the draft before refreshing.': 'Den Entwurf vor dem Aktualisieren speichern oder verwerfen.',
+  'This equipment is already linked to another component. Choose a different code.': 'Dieses Betriebsmittel ist bereits mit einer anderen Komponente verknüpft. Ein anderes Kennzeichen auswählen.',
+  'This source link is already assigned to another asset. Choose its registered identity.': 'Diese Quellenverknüpfung ist bereits einem anderen Betriebsmittel zugeordnet. Die registrierte Identität auswählen.',
+  'Check the equipment code and selected source link before saving the scene.': 'Betriebsmittelkennzeichen und ausgewählte Quellenverknüpfung vor dem Speichern der Szene prüfen.',
+  'This registered asset is unavailable. Search for the code again.': 'Dieses registrierte Betriebsmittel ist nicht verfügbar. Erneut nach dem Kennzeichen suchen.',
+  'The bounded asset registry capacity has been reached.': 'Die Kapazitätsgrenze des Betriebsmittelverzeichnisses wurde erreicht.',
   'Searching equipment…': 'Betriebsmittel werden gesucht…',
   'Choose an exact equipment code from the suggestions.': 'Ein genaues Betriebsmittelkennzeichen aus den Vorschlägen auswählen.',
   'Link reported equipment code {0} to this component?': 'Gemeldetes Betriebsmittelkennzeichen {0} mit dieser Komponente verknüpfen?',

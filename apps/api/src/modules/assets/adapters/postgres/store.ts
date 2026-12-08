@@ -74,33 +74,20 @@ export class PgAssets implements Store {
           "SELECT pg_advisory_xact_lock_shared(hashtext('iop-access'),hashtext($1))",
           [this.scope.organizationId],
         );
-        if (
-          (await sitePersonProfile(tx, this.scope.organizationId, this.scope.siteId, actor)) !== "administrator" ||
-          !(await this.lookup.allowed(tx, actor, permission))
-        )
-          throw new SiteAccessDeniedError();
-        const administrator = await sitePersonProfile(
-          tx, this.scope.organizationId, this.scope.siteId, actor,
-        ) === "administrator";
-        if (permission === "assets.manage" && !administrator)
-          throw new SiteAccessDeniedError();
-        if (permission === "assets.manage")
-          await tx.query(
-            "SELECT pg_advisory_xact_lock(hashtext('iop-assets'),hashtext($1))",
-            [this.scope.organizationId + ":" + this.scope.siteId],
-          );
-        return work(
-          new PgAssetTransaction(
-            tx,
-            this.scope,
-            actor,
-            administrator && await this.lookup.allowed(tx, actor, "assets.manage"),
-            this.lookup,
-          ),
-        );
+        return assetStoreInTransaction(tx, this.lookup).run(actor, permission, work);
       },
     );
   }
+}
+/** Compose Assets-owned writes on an already scoped transaction; never commit independently. */
+export function assetStoreInTransaction(tx: SiteTransaction, lookup: Lookup): Store {
+  return { run: async (actor, permission, work) => {
+    const scope = { organizationId: tx.context.organizationId, siteId: tx.context.siteId };
+    if (actor !== tx.context.userId || await sitePersonProfile(tx, scope.organizationId, scope.siteId, actor) !== 'administrator' ||
+      !await lookup.allowed(tx, actor, permission)) throw new SiteAccessDeniedError();
+    if (permission === 'assets.manage') await tx.query("SELECT pg_advisory_xact_lock(hashtext('iop-assets'),hashtext($1))", [scope.organizationId + ':' + scope.siteId]);
+    return work(new PgAssetTransaction(tx, scope, actor, await lookup.allowed(tx, actor, 'assets.manage'), lookup));
+  } };
 }
 class PgAssetTransaction implements Transaction {
   constructor(

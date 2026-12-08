@@ -7,6 +7,13 @@ const selected: Asset = { id: 'retained', code: 'OLD', name: 'Retained equipment
 const asset = (index: number): Asset => ({ ...selected, id: `asset-${index}`, code: index < 2 ? 'DUPLICATE' : `CODE-${index}`, name: `Equipment ${index}` });
 const page = (assets: Asset[]): SearchResults => ({ results: assets.map(asset => ({ asset, placements: [] })), total: assets.length, limit: 200, problems: { items: [], coverage: [] } });
 const deferred = <T = SearchResults,>() => { let resolve!: (value: T) => void, reject!: (reason: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
+test('codes assigned only in the unsaved draft cannot be registered for another component', async () => {
+  const register = jest.fn(async () => asset(7));
+  render(<AssetLinkPicker application={{ search: async () => page([]) }} value="" change={jest.fn()} assignedCodes={['NEW']}
+    registration={{ register, newKey: () => 'key' }} reportedEquipment={async () => []}/>);
+  fireEvent.change(screen.getByRole('combobox', { name: 'Registered asset link' }), { target: { value: 'NEW' } }); await tick();
+  expect(screen.queryByRole('button', { name: 'Register and link asset' })).toBeNull(); expect(register).not.toHaveBeenCalled();
+});
 const tick = async (milliseconds = 200) => { await act(async () => { jest.advanceTimersByTime(milliseconds); }); };
 function setup(search = jest.fn(async (_query: string) => page([])), registration?: Parameters<typeof AssetLinkPicker>[0]['registration']) {
   const change = jest.fn(), application = { search };
@@ -91,7 +98,7 @@ test('missing-code registration requires a completed empty search and explicit c
   expect(register).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Register and link asset' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('=P74+74.33.05-B417.4');
-  expect(screen.getByRole('dialog')).toHaveTextContent('Save the scene afterwards');
+  expect(screen.getByRole('dialog')).toHaveTextContent('Confirmation updates only this draft');
   expect(register).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(screen.queryByRole('dialog')).toBeNull();

@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { componentKinds, type ComponentKind } from '../modules/asset-locator/domain/locator';
 import { modelStates, type ModelState } from '../modules/asset-locator/domain/model-preparation';
+import { AssetSaveDto } from './assets-contracts';
 export class LocatorRollerGroupDto {
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 64 })
   rollerCount!: number;
@@ -235,7 +236,13 @@ export class LocatorReferenceChangeDto {
   @ApiProperty({ description: 'Explicitly retain provisional components for manual alignment. False starts from fresh component identities.' })
   keepComponents!: boolean;
 }
+export class LocatorRegistrationDto {
+  @ApiProperty() componentId!: string;
+  @ApiProperty({ type: AssetSaveDto, description: 'Assets-owned registration or source update, committed atomically with the scene.' }) request!: AssetSaveDto;
+}
 export class LocatorSaveDto {
+  @ApiPropertyOptional({ type: [LocatorRegistrationDto], maxItems: 1000 })
+  registrations?: LocatorRegistrationDto[];
   @ApiPropertyOptional({ type: LocatorReferenceChangeDto, description: 'Explicit reviewed image replacement; never an implicit reassignment of surveyed positions.' })
   referenceChange?: LocatorReferenceChangeDto;
   @ApiProperty()

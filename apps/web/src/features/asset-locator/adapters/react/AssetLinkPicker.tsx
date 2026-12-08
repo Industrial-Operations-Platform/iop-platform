@@ -22,7 +22,7 @@ interface RegistrationRequest {
 }
 
 /** A link changes only after an exact choice or explicitly confirmed registration. */
-export function AssetLinkPicker({ application, value, asset, change, registration, reportedEquipment, assignedIds = [], sceneId = '' }: {
+export function AssetLinkPicker({ application, value, asset, change, registration, reportedEquipment, assignedIds = [], assignedCodes = [], sceneId = '' }: {
   application: Pick<LocatorApplication, 'search'>;
   value: string;
   asset?: Asset;
@@ -30,6 +30,7 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
   registration?: Registration;
   reportedEquipment?: ReportedEquipmentLookup;
   assignedIds?: readonly string[];
+  assignedCodes?: readonly string[];
   sceneId?: string;
 }) {
   const id = useId(), root = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null), list = useRef<HTMLDivElement>(null);
@@ -58,10 +59,10 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
     return () => { current = false; clearTimeout(timer); };
   }, [application, query, open, reportedEquipment]);
   useEffect(() => { list.current?.children[active]?.scrollIntoView?.({ block: 'nearest' }); }, [active]);
-  const options = result ? assetLinkOptions(result, sources, assignedIds, sceneId) : [];
+  const options = result ? assetLinkOptions(result, sources, assignedIds, sceneId).filter(option => !assignedCodes.includes(option.source ? option.source.code : option.asset.code)) : [];
   const choices = options.slice(0, visibleLimit);
   const choose = (choice: Asset) => { input.current?.focus(); change(choice); setQuery(choice.code); setOpen(false); setActive(-1); };
-  const canRegister = !!registration && !!query.trim() && !!result && result.total === 0 && !sources.length && !loading && !error;
+  const canRegister = !!registration && !!query.trim() && !assignedCodes.includes(query.trim()) && !!result && result.total === 0 && !sources.length && !loading && !error;
   const askToRegister = () => {
     if (!registration || !canRegister) return;
     const code = query.trim();
@@ -81,6 +82,8 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
     if (!confirmation || submitting.current) return;
     submitting.current = true; setCreating(true); setRegistrationError('');
     try {
+      if (assignedCodes.includes(confirmation.code) || (confirmation.assetId && assignedIds.includes(confirmation.assetId)))
+        throw new Error('This equipment is already linked to another component. Choose a different code.');
       const saved = confirmation.source
         ? await confirmation.register(confirmation.code, confirmation.key, confirmation.source, confirmation.assetId)
         : await confirmation.register(confirmation.code, confirmation.key);
@@ -125,7 +128,7 @@ export function AssetLinkPicker({ application, value, asset, change, registratio
     {confirmation && <Dialog title={t(confirmation.assetId ? 'Connect reported equipment?' : 'Register missing asset?')} busy={creating} onClose={() => setConfirmation(undefined)}>
       <p>{t(confirmation.assetId ? 'Link reported equipment code {0} to this component?' : 'Register equipment code {0} and link it to this component?', [confirmation.code])}</p>
       {confirmation.source && <p>{t('Analytical source')}: {confirmation.source.sourceId} · {confirmation.source.sector} / {confirmation.source.area}</p>}
-      <p>{t(confirmation.assetId ? 'The existing asset will retain the selected source link. Save the scene afterwards to keep the placement. Physical verification is unchanged.' : 'The asset will be saved immediately as unverified. Save the scene afterwards to keep the link. Physical placement remains provisional.')}</p>
+      <p>{t('Confirmation updates only this draft. Registration, source links and placement are saved together when you save the scene. Physical verification is unchanged.')}</p>
       {registrationError && <Alert>{t(registrationError)}</Alert>}
       <Actions>
         <Button variant="secondary" disabled={creating} onClick={() => setConfirmation(undefined)}>{t('Cancel')}</Button>

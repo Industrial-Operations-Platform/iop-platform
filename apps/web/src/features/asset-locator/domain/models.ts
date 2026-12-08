@@ -123,6 +123,7 @@ export interface ComponentTypeDefinition {
 export interface ComponentType extends ComponentTypeDefinition { id: string; revision: number }
 export interface SaveComponentType extends ComponentTypeDefinition { id: string; expectedRevision: number }
 export interface Save {
+  registrations?: { componentId: string; request: unknown }[];
   referenceChange?: { fromReferenceId: string; keepComponents: boolean };
   id: string;
   expectedRevision: number;

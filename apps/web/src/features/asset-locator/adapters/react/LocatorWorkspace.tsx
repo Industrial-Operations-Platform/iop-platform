@@ -58,6 +58,13 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const setSelected = (id: string) => setSelectedIds(id ? [id] : []);
   const [loading, setLoading] = useState(true), [pending, setPending] = useState(false), [error, setError] = useState(''), [message, setMessage] = useState('');
   const [tab, setTab] = useState('overview'), [group, setGroup] = useState(''), [sceneSearch, setSceneSearch] = useState(''), [assetSearch, setAssetSearch] = useState(''), [unplaced, setUnplaced] = useState(false), [results, setResults] = useState<SearchResults>(), [resolvedAssets, setResolvedAssets] = useState<Asset[]>([]);
+  const [registrations, setRegistrations] = useState<Record<string, { assetId: string; request: unknown }>>({});
+  useEffect(() => {
+    if (!dirty) return;
+    const protectDraft = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', protectDraft);
+    return () => window.removeEventListener('beforeunload', protectDraft);
+  }, [dirty]);
   const [history, setHistory] = useState<History>(), [note, setNote] = useState(''), [kind, setKind] = useState<ComponentKind>('conveyor'), [placing, setPlacing] = useState<ComponentKind | ''>(''), [trace, setTrace] = useState(false), [traceStart, setTraceStart] = useState<{
     x: number;
     y: number;
@@ -150,6 +157,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       if (!mounted.current || token !== requestNumber.current)
         return;
       setDetail(result);
+      setRegistrations({});
       setResolvedAssets([]);
       setReferenceChange(undefined);
       setDraft({ ...result.scene.content, components: result.scene.content.components.map(c => ({ ...c })) });
@@ -220,6 +228,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     setDetail(undefined); setDraft(undefined); setHistory(undefined); setSelected('');
     setEditingModel(false); setFocusRequest(undefined); setDirty(false); setNote('');
     setResolvedAssets([]);
+    setRegistrations({});
     setReferenceChange(undefined);
     setPlacing(''); setTrace(false); setTraceStart(undefined);
     setError(''); setMessage(''); setLoading(false);
@@ -325,14 +334,27 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     reportedEquipment={reportedEquipment}
     sceneId={detail?.scene.id}
     assignedIds={assignedAssetIds(scenes, detail?.scene.id ?? '', draft?.components ?? [], component.id)}
+    assignedCodes={linkedAssets.filter(asset => draft?.components.some(item => item.id !== component.id && item.assetId === asset.id)).map(asset => asset.code)}
     registration={canEdit && registerAsset ? {
       newKey: () => application.newId(),
-      register: (code, key, source, assetId) => registerAsset({ key, code, type: templateDefinition(component.kind).label, locationId: draft?.locationId ?? '', ...(source ? { source, assetId } : {}) }),
+      register: async (code, key, source, assetId) => {
+        const prepared = await registerAsset({ key, code, type: templateDefinition(component.kind).label, locationId: draft?.locationId ?? '', ...(source ? { source, assetId } : {}) });
+        setRegistrations(previous => {
+          const next = { ...previous }; delete next[component.id];
+          if (prepared.request !== undefined) next[component.id] = { assetId: prepared.asset.id, request: prepared.request };
+          return next;
+        });
+        return prepared.asset;
+      },
     } : undefined}
     asset={linkedAssets.find(asset => asset.id === component.assetId)} change={asset => {
+      setRegistrations(previous => {
+        if (!previous[component.id] || previous[component.id].assetId === asset?.id) return previous;
+        const next = { ...previous }; delete next[component.id]; return next;
+      });
       const retained = new Set(draft?.components.filter(item => item.id !== component.id).map(item => item.assetId));
       setResolvedAssets(previous => [...previous.filter(item => item.id !== asset?.id && retained.has(item.id)), ...(asset ? [asset] : [])]);
-      modify({ ...component, assetId: asset?.id ?? '', verification: 'provisional' });
+      modify({ ...component, label: asset?.name ?? component.label, assetId: asset?.id ?? '', verification: 'provisional' });
     }}/>;
   const problemAssets = useMemo(() => new Set(detail?.problems.items.map(p => p.assetId) ?? []), [detail?.problems]);
   const visibleScenes = useMemo(() => scenes.filter(s => (!group || s.content.group === group) && (!sceneSearch || [s.content.name, s.content.group].some(v => v.toLowerCase().includes(sceneSearch.toLowerCase())))), [scenes, group, sceneSearch]);
@@ -342,7 +364,16 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
   const saveScene = () => {
     if (!canEdit || !detail || !draft) return;
     void act(async () => {
-      const saved = await application.save({ id: detail.scene.revision === 0 ? '' : detail.scene.id, expectedRevision: detail.scene.revision, note, content: draft, ...(referenceChange ? { referenceChange } : {}) });
+      const pendingRegistrations = Object.entries(registrations).filter(([id, registration]) => draft.components.some(component => component.id === id && component.assetId === registration.assetId))
+        .map(([componentId, registration]) => ({ componentId, request: registration.request }));
+      const saved = await application.save({ id: detail.scene.revision === 0 ? '' : detail.scene.id, expectedRevision: detail.scene.revision, note, content: draft, ...(referenceChange ? { referenceChange } : {}), ...(pendingRegistrations.length ? { registrations: pendingRegistrations } : {}) });
+      const savedAssets = linkedAssets.map(asset => {
+        const component = draft.components.find(component => component.assetId === asset.id);
+        const canonicalId = saved.content.components.find(current => current.id === component?.id)?.assetId;
+        return canonicalId ? { ...asset, id: canonicalId } : asset;
+      });
+      setDetail({ ...detail, scene: saved, assets: savedAssets }); setDraft(saved.content);
+      setResolvedAssets(savedAssets); setRegistrations({}); setReferenceChange(undefined); setDirty(false); setNote('');
       await open(saved.id, { editing: true, preserveEditor: true });
       const page = await application.query(); setScenes(page.scenes); setMessage(t('Scene revision saved.'));
     });
@@ -353,7 +384,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
     setDraft({ ...detail.scene.content, components: detail.scene.content.components.map(component => ({ ...component })) }); setDirty(false); setNote('');
     setMetricInputValid(true); setResetVisit(value => value + 1); cancelPlacement();
     setSelectedIds(ids => ids.filter(id => detail.scene.content.components.some(component => component.id === id)));
-    setResolvedAssets([]); setError(''); setMessage(t('Draft changes discarded.'));
+    setResolvedAssets([]); setRegistrations({}); setError(''); setMessage(t('Draft changes discarded.'));
     setReferenceChange(undefined);
   };
   const duplicateSelected = () => {
@@ -402,7 +433,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
           {t('All scenes')}{discardLabel}
         </Button>
       </>}
-      <RefreshButton busy={loading || pending} onClick={() => detail ? void open(detail.scene.id, { componentId: selected, editing: editingModel }) : void load()}/>
+      <RefreshButton busy={loading || pending} disabled={dirty} title={dirty ? t('Save or discard the draft before refreshing.') : undefined} onClick={() => detail ? void open(detail.scene.id, { componentId: selected, editing: editingModel }) : void load()}/>
       {detail && canManage && <Button variant="secondary" aria-pressed={editingModel} disabled={pending || dirty}
         onClick={() => { setEditingModel(value => !value); setPlacing(''); setTrace(false); setTraceStart(undefined); }}>
         {t(editingModel ? 'Finish editing' : 'Edit model')}
@@ -410,6 +441,7 @@ export function LocatorWorkspace({ application, profile, onAsset, onProblem, ini
       {!detail && canManage && <AddButton label={t("Create scene")} onClick={newScene} disabled={pending}/>}
     </Actions>}/>
   {error && <Alert>{error}</Alert>}{message && <p role="status">{message}</p>}{loading && <p role="status">{t("Loading locator\u2026")}</p>}
+  {dirty && <p className="locator-muted" role="status">{t('Save or discard the draft before refreshing.')}</p>}
   <div className="locator-readiness"><strong>{t("Physical calibration pending.")}</strong>{t(" Area references are WinCC schematics, including independent sections. Whole-plant alignment, dimensions, elevations and exact sensor positions still require survey. Problem markers show reported evidence, never live health.")}</div>
   {!detail && <><ViewNavigation items={[{ id: 'overview', label: 'Plant overview' }, { id: 'search', label: 'Asset search' }]} label={t("Asset Locator views")} selected={tab} onSelect={id => setTab(String(id))}/>
    {tab === 'overview' && <><div className="locator-toolbar"><Field>{t("Scene search")}<Input value={sceneSearch} onChange={e => setSceneSearch(e.target.value)} maxLength={160}/></Field><Field>{t("Source group")}<Select value={group} onChange={e => setGroup(e.target.value)}><option value="">{t("All groups")}</option>{[...new Set(scenes.map(s => s.content.group))].filter(Boolean).sort().map(g => <option key={g}>{g}</option>)}</Select></Field>{canManage && <Button variant="secondary" onClick={initialize} disabled={pending || loading}>{t(scenes.length ? 'Synchronize imported reference scenes' : 'Initialize reference and example scenes')}</Button>}</div>

@@ -8,6 +8,7 @@ import { SiteAccessDeniedError, AuthorizationUnavailableError } from '../persist
 import { BusinessException } from './problem-details';
 import * as C from './locator-contracts';
 import { localAlarmClassification } from './local-alarm-classification';
+import { AssetError } from '../modules/assets/domain/assets';
 @ApiTags('Asset Locator')
 @Controller('api/v1/locator')
 export class LocatorController {
@@ -25,6 +26,8 @@ export class LocatorController {
       return await work(this.runtime.locator, await this.runtime.actor(req));
     }
     catch (error) {
+      if (error instanceof AssetError)
+        throw new BusinessException(error.code === 'asset_denied' ? 403 : error.code === 'asset_missing' ? 404 : ['asset_conflict', 'asset_alias_conflict', 'asset_capacity'].includes(error.code) ? 409 : 400, error.code);
       if (error instanceof LocatorError)
         throw new BusinessException(error.code === 'locator_denied' ? 403 : error.code === 'locator_missing' ? 404 : error.code === 'locator_conflict' || error.code === 'locator_asset_already_placed' || error.code === 'locator_capacity' ? 409 : error.code === 'locator_reference_unavailable' ? 503 : 400, error.code);
       if (error instanceof SiteAccessDeniedError)

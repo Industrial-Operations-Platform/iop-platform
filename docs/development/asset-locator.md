@@ -17,8 +17,8 @@ identities without a placement remain available. The current component's link is
 retained; unlink it before placing that identity elsewhere.
 
 Choose a reported code with its exact source Halle/area and confirm the selection.
-Assets retains the selected analytical alias and configured location, creating an
-unverified identity when needed or reusing the existing unplaced identity. This
+The draft retains the selected analytical alias and configured location, preparing
+an unverified identity when needed or reusing the existing unplaced identity. This
 does not establish physical verification. Source mapping decisions that require
 review cannot be bypassed with a new registration. Refine broad searches to see
 other candidates; displayed suggestions are bounded.
@@ -26,9 +26,17 @@ other candidates; displayed suggestions are bounded.
 If neither registered nor reported equipment matches, **Register and link asset**
 still supports a confirmed manual code using the scene location and component
 type. A manual registration has no analytical alias. An empty lookup caused by a
-request failure never offers registration. Assets saves immediately; **Save scene
-revision** separately preserves the component link. Cancellation or a failed save
-keeps the previous link, and confirmation retries retain their request key.
+request failure never offers registration. Confirmation changes only the draft;
+**Save scene revision** commits registration, source aliases and component placement
+together. A rejected scene save rolls back all of these writes and keeps the draft
+and retry key. Cancelling, unlinking or discarding an unsaved registration never
+reserves the equipment. An already registered identity without a saved placement
+remains available for reuse, including identities from earlier abandoned attempts.
+
+**Refresh** is disabled while the scene has unsaved changes; save or explicitly
+discard them first. The browser also requests confirmation before reloading or
+leaving a dirty scene. Browser confirmation cannot recover an already discarded
+draft and does not provide durable draft storage.
 
 In Data Analysis, refresh equipment locations after adding or repairing source
 links. Rings and surfaces require an exact resolved source identity, a saved
@@ -462,6 +470,18 @@ the list. The inspector brings the input and suggestions into view without movin
 the model. Typing, clearing search text or a failed search preserves the current
 link shown below the input. Only selecting an exact registered identity or choosing
 **Unlink asset** changes the draft. Add a revision note and save to persist it.
+
+Selecting a registered identity or confirming registration initializes **Label**
+from the returned registered asset name. Later label edits keep the same component
+and canonical asset IDs and do not register the source association again. Cancelled
+or failed registration keeps the previous label and link. The new label is persisted
+with the normal scene revision save.
+
+New assignments to an asset already placed elsewhere remain rejected. Scenes with
+legacy duplicate placements may retain their existing component/asset links while
+renaming or editing those components, or remove links to repair the ambiguity.
+They cannot add or transfer a conflicting assignment to a new component. Existing
+ambiguity remains visible for review and excluded from analytical spatial metrics.
 
 For an explicitly linked asset, Administrator may **Check imported alarm evidence**.
 Assets supplies exact source aliases or approved single-candidate mappings and OIP

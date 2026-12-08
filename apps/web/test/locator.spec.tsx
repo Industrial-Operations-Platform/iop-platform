@@ -16,6 +16,43 @@ function harness(canManage = true) { const gateway: Gateway = { context: jest.fn
 
 function showAllTools() { fireEvent.change(screen.getByRole('combobox', { name: 'Tool focus' }), { target: { value: 'all' } }); }
 
+test('a new component keeps registration in the draft across save failures and protects refresh until discard', async () => {
+  const { gateway } = harness(); let sequence = 0;
+  const application = new LocatorApplication(gateway, () => `draft-${++sequence}`);
+  jest.mocked(gateway.search).mockResolvedValue({ results: [], total: 0, limit: 200, problems: { items: [], coverage: [] } });
+  const request = { key: 'stable-registration-request' };
+  const prepare = jest.fn(async () => ({ asset: { id: 'pending-code', code: 'NEW', name: 'New equipment', locationId: 'area', status: 'unverified' }, request }));
+  HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  HTMLDialogElement.prototype.close = function () { this.open = false; };
+  const view = render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id} registerAsset={prepare}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Add reusable component at center' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Move right' }));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Registered asset link' }), { target: { value: 'NEW' } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Register and link asset' }));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm registration' })); });
+  expect(screen.getByLabelText('Label')).toHaveValue('New equipment'); expect(gateway.save).not.toHaveBeenCalled();
+  const refresh = screen.getByRole('button', { name: 'Refresh' });
+  expect(refresh).toBeDisabled(); fireEvent.click(refresh); expect(gateway.detail).toHaveBeenCalledTimes(1);
+  const beforeUnload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(beforeUnload); expect(beforeUnload.defaultPrevented).toBe(true);
+  jest.mocked(gateway.save).mockRejectedValue(new Error('Scene save rejected'));
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Keep the new positioned component' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); await screen.findByText('Scene save rejected');
+  expect(screen.getByLabelText('Label')).toHaveValue('New equipment');
+  expect(screen.getByLabelText('Revision note')).toHaveValue('Keep the new positioned component');
+  const first = jest.mocked(gateway.save).mock.calls[0][0];
+  expect(first.registrations).toEqual([{ componentId: 'draft-1', request }]);
+  expect(first.content.components[1]).toMatchObject({ id: 'draft-1', assetId: 'pending-code', x: .51 });
+  fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeEnabled());
+  expect(jest.mocked(gateway.save).mock.calls[1][0]).toEqual(first); expect(prepare).toHaveBeenCalledTimes(1);
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Discard draft changes' })); });
+  expect(refresh).toBeEnabled();
+  const cleanUnload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(cleanUnload); expect(cleanUnload.defaultPrevented).toBe(false);
+  view.unmount();
+});
+
 test('a placement conflict keeps the edited scene and revision note available for correction', async () => {
   const { application, gateway } = harness();
   const message = 'Each asset can be linked to only one point in this site. Remove its existing link and save that scene before linking it elsewhere.';
@@ -31,6 +68,24 @@ test('a placement conflict keeps the edited scene and revision note available fo
   expect(screen.getByLabelText('Revision note')).toHaveValue('Retained revision note');
   expect(screen.getByRole('button', { name: 'Save scene revision' })).toBeEnabled();
   expect(gateway.detail).toHaveBeenCalledTimes(1);
+});
+
+test('an acknowledged scene save remains saved when the follow-up detail refresh fails', async () => {
+  const { application, gateway } = harness();
+  render(<IdentityRoot><LocatorWorkspace profile="administrator" application={application} initialSceneId={scene.id}/></IdentityRoot>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit model' })); showAllTools();
+  fireEvent.click(screen.getByRole('button', { name: 'Source sensor A — sensor' }));
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Acknowledged new label' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Committed revision' } });
+  jest.mocked(gateway.detail).mockRejectedValue(new Error('Detail refresh unavailable'));
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  expect(await screen.findByText('Detail refresh unavailable')).toBeInTheDocument();
+  expect(screen.getByLabelText('Label')).toHaveValue('Acknowledged new label');
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeEnabled();
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Later rename' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Next valid revision' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  expect(jest.mocked(gateway.save).mock.calls[1][0].expectedRevision).toBe(2);
 });
 
 test('persistent icon actions discard invalid fields, restore deleted components and cancel placement without saving', async () => {
@@ -88,18 +143,26 @@ test('live link suggestions retain identity until an exact choice and save only 
   expect(gateway.search).toHaveBeenCalledWith({ search: 'VR-076', unplacedOnly: false });
   await act(async () => { fireEvent.click(option); });
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  expect(screen.getByLabelText('Label')).toHaveValue(next.name);
   fireEvent.change(input, { target: { value: 'Arbitrary unregistered draft' } });
   fireEvent.keyDown(input, { key: 'Escape' });
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Link the reviewed registered drive' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
-  await waitFor(() => expect(gateway.save).toHaveBeenCalledWith({ id: scene.id, expectedRevision: 1, note: 'Link the reviewed registered drive', content: { ...content, components: [{ ...component, assetId: next.id }] } }));
+  await waitFor(() => expect(gateway.save).toHaveBeenCalledWith({ id: scene.id, expectedRevision: 1, note: 'Link the reviewed registered drive', content: { ...content, components: [{ ...component, label: next.name, assetId: next.id }] } }));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Unlink asset' })).toBeEnabled());
   expect(screen.getByText('Linked asset: VR-076 — Registered drive')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'Locally renamed drive' } });
+  fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Rename without registering again' } });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
+  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 2,
+    content: { ...content, components: [{ ...component, label: 'Locally renamed drive', assetId: next.id }] } })));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Unlink asset' })).toBeEnabled());
+  expect(screen.getByLabelText('Label')).toHaveValue('Locally renamed drive');
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unlink asset' })); });
   fireEvent.change(screen.getByLabelText('Revision note'), { target: { value: 'Remove this placement link' } });
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Save scene revision' })); });
-  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 2, content: { ...content, components: [{ ...component, assetId: '' }] } })));
+  await waitFor(() => expect(gateway.save).toHaveBeenLastCalledWith(expect.objectContaining({ expectedRevision: 3, content: { ...content, components: [{ ...component, label: 'Locally renamed drive', assetId: '' }] } })));
   await screen.findByText('Scene revision saved.');
 });
 
