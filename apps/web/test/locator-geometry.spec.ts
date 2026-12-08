@@ -54,6 +54,18 @@ test('flat dual progress rings retain independent scales and colors through sele
     const unknown = componentGeometry(base, palette, false, false);
     addEquipmentMetrics(unknown, undefined, maximum, 'both', palette);
     expect(unknown.getObjectByName('analytical-metrics')).toBeUndefined();
+    const registered = componentGeometry(base, palette, false, false);
+    addEquipmentMetrics(registered, undefined, maximum, 'both', palette, true);
+    for (const key of ['frequency', 'seconds']) {
+      expect(registered.getObjectByName(`analytical-${key}-baseline`)?.userData.componentId).toBe(base.id);
+      expect(registered.getObjectByName(`analytical-${key}-progress`)).toBeUndefined();
+    }
+    selectComponentObject(registered, true, palette);
+    const neutral = registered.getObjectByName('analytical-frequency-baseline') as THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
+    expect(neutral.material.color.getHexString()).toBe(new THREE.Color(palette.line).getHexString());
+    const missingSurface = componentGeometry(base, palette, false, false);
+    addEquipmentMetrics(missingSurface, undefined, maximum, 'seconds', palette, true);
+    expect(missingSurface.getObjectByName('analytical-metrics')).toBeUndefined();
     const zero = componentGeometry(base, palette, false, false);
     addEquipmentMetrics(zero, { frequency: 0, seconds: 0, codes: ['Z'] }, { frequency: 0, seconds: 0 }, 'both', palette);
     expect(zero.getObjectByName('analytical-frequency-baseline')).toBeDefined();

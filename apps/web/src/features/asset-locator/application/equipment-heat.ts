@@ -6,6 +6,21 @@ export interface ComponentActivity { frequency: number; seconds: number; codes: 
 export interface EquipmentHeat {
   values: ReadonlyMap<string, ComponentActivity>;
   maximum: { frequency: number; seconds: number };
+  registeredTracks?: ReadonlySet<string>;
+}
+
+/** Registration can retain neutral tracks without asserting an analytical identity or value. */
+export function registeredRingTracks(locations: EquipmentLocations, sceneId: string): ReadonlySet<string> {
+  const placements = new Map<string, number>();
+  for (const scene of locations.scenes) for (const component of scene.content.components) {
+    if (!component.assetId) continue;
+    placements.set(component.assetId, (placements.get(component.assetId) ?? 0) + 1);
+  }
+  const conflicts = new Set(locations.equipment.filter(item => item.assetId &&
+    (item.state !== 'mapped' || item.placements.length > 1)).map(item => item.assetId));
+  return new Set(locations.scenes.find(scene => scene.id === sceneId)?.content.components
+    .filter(component => component.assetId && placements.get(component.assetId) === 1 && !conflicts.has(component.assetId))
+    .map(component => component.id));
 }
 
 /** Multiple source codes may explicitly identify one physical component. Add once per code. */

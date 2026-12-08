@@ -2,7 +2,8 @@ import { spatialEquipment } from '../src/features/analysis/domain/spatial-analys
 import { familyReport, familySelection } from './fixtures/equipment-family';
 import { AnalysisWorkspace } from '../src/features/analysis/application/workspace';
 import type { AnalysisGateway } from '../src/features/analysis/application/workspace';
-import { equipmentHeat } from '../src/features/asset-locator/application/equipment-heat';
+import { equipmentHeat, registeredRingTracks } from '../src/features/asset-locator/application/equipment-heat';
+import { equipmentLocations } from './fixtures/equipment-location';
 import type { EquipmentLocations } from '../src/features/asset-locator/domain/models';
 
 test('spatial measures use complete exact filtered totals, preserve zero equipment and reject truncated/missing snapshots', async () => {
@@ -59,4 +60,21 @@ test('per-measure maxima span all explicit scenes without converting zero or una
   expect(zero.maximum).toEqual({ frequency: 0, seconds: 0 });
   expect(zero.values.size).toBe(1);
   expect(equipmentHeat(locations, []).maximum).toEqual({ frequency: 0, seconds: 0 });
+});
+
+test('registered neutral tracks retain missing coverage without values and exclude conflicting placements', () => {
+  const locations: EquipmentLocations = JSON.parse(JSON.stringify(equipmentLocations()));
+  locations.scenes = locations.scenes.slice(0, 1);
+  const tracks = registeredRingTracks(locations, 'area-model');
+  expect([...tracks]).toEqual(['Sensor S1', 'Idle sensor']);
+  expect(tracks.has('Transport')).toBe(false);
+  expect(tracks.has('Motor M1')).toBe(false); // Known duplicate in a scene outside this result.
+  expect(equipmentHeat(locations, []).values.size).toBe(0);
+  const scene = locations.scenes[0];
+  scene.content.components.push({ ...scene.content.components[3], id: 'second-idle' });
+  expect(registeredRingTracks(locations, scene.id).has('Idle sensor')).toBe(false);
+  expect(registeredRingTracks(locations, scene.id).has('second-idle')).toBe(false);
+  expect(registeredRingTracks(locations, 'absent').size).toBe(0);
+  locations.equipment[0].state = 'ambiguous';
+  expect(registeredRingTracks(locations, scene.id).has('Sensor S1')).toBe(false);
 });

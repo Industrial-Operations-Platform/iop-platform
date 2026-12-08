@@ -271,7 +271,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     const tile = input.tiles?.[index];
     if (!tile) {
       const object = componentGeometry(c, input.palette, !!c.assetId && input.problemAssetIds.has(c.assetId), input.selectedIds ? input.selectedIds.includes(c.id) : c.id === input.selectedId, depth, input.scene.content.widthMeters != null);
-      if (input.heat?.metric === 'both') addEquipmentMetrics(object, input.heat.values.get(c.id), input.heat.maximum, 'both', input.palette);
+      if (input.heat?.metric === 'both') addEquipmentMetrics(object, input.heat.values.get(c.id), input.heat.maximum, 'both', input.palette, input.heat.registeredTracks?.has(c.id));
       return object;
     }
     const group = new THREE.Group();

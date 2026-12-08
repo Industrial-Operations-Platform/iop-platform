@@ -48,6 +48,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
+| [IOP-271 — Restore the reported sensor's analytical rings](items/IOP-271-sensor-analytical-rings.md) | Completed; validated locally, publication approval pending |
 | [IOP-270 — Rename linked components without registering their links again](items/IOP-270-linked-component-names.md) | In progress; story and develop published to origin, PostgreSQL transaction validation pending |
 | [IOP-268 — One current physical point per registered asset](items/IOP-268-unique-equipment-placement.md) | In progress; published through develop, real PostgreSQL validation pending |
 | [IOP-269 — Preserve analytical links when locating equipment](items/IOP-269-locator-source-links.md) | Completed; story and develop published to origin |
