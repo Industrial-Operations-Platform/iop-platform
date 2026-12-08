@@ -1360,3 +1360,43 @@ for (const viewport of viewports) {
     expect(fixture.unexpectedRequests).toEqual([]);
   });
 }
+
+for (const variant of [{ width: 1440, height: 1000, language: 'en' as const, appearance: 'light' as const }, { width: 390, height: 844, language: 'de' as const, appearance: 'dark' as const }]) {
+  test('Locator retains an unsaved filtered scene across section navigation on ' + variant.language, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);
+    const de = variant.language === 'de', main = page.getByRole('main');
+    const navigation = page.getByRole('navigation', { name: de ? 'Hauptnavigation' : 'Main navigation', exact: true });
+    let sceneReads = 0;
+    page.on('request', request => { if (/\/locator\/(context|query|detail)$/.test(new URL(request.url()).pathname)) sceneReads++; });
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: de ? 'Modell bearbeiten' : 'Edit model', exact: true }).click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('filters');
+    await main.getByRole('button', { name: de ? 'Nur Familie anzeigen: Sensoren' : 'Show only family: Sensors', exact: true }).click();
+    await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('components');
+    await main.locator('.locator-component-row').getByRole('button', { name: /Guard sensor/ }).click();
+    await main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true }).fill('Retained unsaved sensor');
+    await main.getByRole('button', { name: de ? 'Ansicht nach rechts verschieben' : 'Pan right', exact: true }).click();
+    const canvas = main.locator('.locator-scene-canvas');
+    await canvas.screenshot({ path: info.outputPath('before-section-change.png') });
+    const reads = sceneReads;
+    await navigation.getByRole('button', { name: de ? 'Datenanalyse' : 'Data analysis', exact: true }).click();
+    await expect(canvas).toBeHidden();
+    await navigation.getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await expect(main.getByLabel(de ? 'Bezeichnung' : 'Label', { exact: true })).toHaveValue('Retained unsaved sensor');
+    await expect(main.locator('.locator-component-row')).toHaveCount(2);
+    await expect(canvas.locator('canvas')).toBeVisible();
+    await canvas.screenshot({ path: info.outputPath('after-section-return.png') });
+    expect(sceneReads).toBe(reads);
+    expect(fixture.saves).toEqual([]);
+    const toolbar = main.locator('.locator-camera-toolbar');
+    const centerOffsets = await toolbar.evaluate(element => {
+      const host = element.getBoundingClientRect(), groups = Array.from(element.children).map(child => child.getBoundingClientRect());
+      const rows = new Map<number, DOMRect[]>();
+      for (const group of groups) { const y = Math.round(group.top); rows.set(y, [...(rows.get(y) ?? []), group]); }
+      return [...rows.values()].map(row => Math.abs((Math.min(...row.map(r => r.left)) + Math.max(...row.map(r => r.right))) / 2 - (host.left + element.clientLeft + element.clientWidth / 2)));
+    });
+    expect(Math.max(...centerOffsets)).toBeLessThan(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

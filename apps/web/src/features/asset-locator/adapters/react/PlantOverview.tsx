@@ -7,7 +7,8 @@ import type { Scene, ReferenceDimensions } from '../../domain/models';
 import type { CameraControls, CameraState, HoverTarget } from '../three/renderer';
 import { CameraPresetSelect } from './CameraToolbar';
 /** Area tiles are navigation cards, explicitly unrelated to physical adjacency. */
-export function PlantOverview({ scenes, references, onScene, cameraState, onCameraChange }: {
+export function PlantOverview({ scenes, references, onScene, cameraState, onCameraChange, active: isActive = true }: {
+  active?: boolean;
   scenes: Scene[];
   references: ReferenceDimensions[];
   onScene: (id: string) => void;
@@ -31,7 +32,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
   const overview = useMemo(() => { const count = scenes.length, columns = Math.max(1, Math.ceil(Math.sqrt(count * 1.65))), rows = Math.max(1, Math.ceil(count / columns)); const scene: Scene = { id: 'uncalibrated-area-overview', revision: 0, authorId: '', createdAt: '', updatedAt: '', content: { name: 'Uncalibrated area tiles', group: '', locationId: '', referenceId: '', description: 'Tiles provide navigation, not physical plant placement.', calibration: 'pending', surveyNote: '', components: scenes.map((s, i) => ({ id: s.id, kind: 'cabinet', label: s.content.name, x: (i % columns + .5) / columns, y: (Math.floor(i / columns) + .5) / rows, elevation: null, rotation: 0, width: .9 / columns, depth: .9 / rows, height: .01, assetId: '', verification: 'provisional', note: 'Navigation tile; no physical adjacency implied.' })) } }; return { scene, tiles: scenes.map(s => { const ref = references.find(r => r.id === s.content.referenceId); return { scene: s, aspect: ref ? ref.width / ref.height : 1.65 }; }) }; }, [scenes, references]);
   useEffect(() => {
     setHovered(null);
-    if (!element.current || !scenes.length)
+    if (!isActive || !element.current || !scenes.length)
       return;
     setFailed(false);
     let view: CameraControls | null = null;
@@ -48,7 +49,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
       host.replaceChildren();
     });
     return () => { active = false; if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); } controls.current = null; };
-  }, [overview, resolved, scenes.length]);
+  }, [overview, resolved, scenes.length, isActive]);
   if (!scenes.length)
     return null;
   const hoveredScene = scenes.find(scene => scene.id === hovered?.id);

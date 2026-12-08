@@ -133,6 +133,7 @@ export function WorkspaceApp({
   const [formalVisit,setFormalVisit] = useState(0);
   const [locatorAsset, setLocatorAsset] = useState("");
   const [locatorVisit, setLocatorVisit] = useState(0);
+  const [retainedLocatorSession, setRetainedLocatorSession] = useState('');
   const [handoverInitialView, setHandoverInitialView] = useState<JournalView>("meeting");
   const [maintenanceVisit, setMaintenanceVisit] = useState(0);
   const [assetVisit, setAssetVisit] = useState(0);
@@ -292,6 +293,11 @@ export function WorkspaceApp({
     ["administrator", "team-leader", "task-force"].includes(
       effectiveProfile ?? "",
     );
+  const locatorSession = JSON.stringify([context?.user?.id, context?.scope, effectiveProfile]);
+  useEffect(() => {
+    if (page === 'locator' && canUseOperations) setRetainedLocatorSession(locatorSession);
+    else if (!canUseOperations || retainedLocatorSession !== locatorSession) setRetainedLocatorSession('');
+  }, [page, canUseOperations, locatorSession, retainedLocatorSession]);
   const canManageAssets = !!signedIn && context?.user?.profile === "administrator" && effectiveProfile === "administrator";
   const canOpenAsset = canManageAssets ? !!assets : canUseOperations && !!locator;
   const renderAnalysisLocation = useMemo(() => locator && canUseOperations ? analysisLocationRenderer(locator) : undefined, [locator, canUseOperations]);
@@ -569,7 +575,6 @@ export function WorkspaceApp({
                 setMaintenanceRecord("");
                 setMaintenanceVisit((v) => v + 1);
               }
-              if (next === "locator") {setLocatorAsset("");setLocatorVisit(v=>v+1);}
               if (next === "area-overview") {setOverviewLocation("");setOverviewVisit(v=>v+1);}
               if (next === "asset-domain") {setDomainAsset("");setDomainVisit(v=>v+1);}
               if (next === "assets") {
@@ -662,6 +667,19 @@ export function WorkspaceApp({
           </Button>
         </Panel>
       )}
+      {locator && canUseOperations && (page === "locator" || retainedLocatorSession === locatorSession) && (
+        <div hidden={page !== "locator"}>
+          <LocatorWorkspace key={locatorSession} application={locator} active={page === "locator"} profile={effectiveProfile}
+            initialAssetId={locatorAsset} homeVisit={locatorVisit} readOnly={!canManageAssets}
+            reportedEquipment={reportedEquipment}
+            onAsset={canManageAssets ? openAsset : undefined} onCreateAsset={canManageAssets && assets ? () => openAsset("") : undefined}
+            registerAsset={canManageAssets && assets ? async input => {
+              const prepared = await assets.prepareRegistration(input);
+              return { asset: { id: prepared.asset.id, ...prepared.asset.content }, request: prepared.request };
+            } : undefined}
+            onProblem={(kind,id) => kind === "maintenance" ? openMaintenance(id) : openInformation(id)}/>
+        </div>
+      )}
       {page === "asset-domain" && assetDomain && canConfigure ? (
         <AssetDomainWorkspace application={assetDomain} timeZone={context.scope?.siteTimeZone??"UTC"} initialAssetId={domainAsset} homeVisit={domainVisit}
           onOpenAsset={openAsset}/>
@@ -673,17 +691,7 @@ export function WorkspaceApp({
       ) : page === "improvements" && improvements && canUseOperations ? (
         <ImprovementWorkspace application={improvements} timeZone={context.scope?.siteTimeZone ?? "UTC"}
           onOpenAsset={canOpenAsset ? openAsset : undefined} onOpenIssue={openInformation}/>
-      ) : page === "locator" && locator && canUseOperations ? (
-        <LocatorWorkspace key={`${context.user?.id}:${effectiveProfile}`} application={locator} profile={effectiveProfile}
-          initialAssetId={locatorAsset} homeVisit={locatorVisit} readOnly={!canManageAssets}
-          reportedEquipment={reportedEquipment}
-          onAsset={canManageAssets ? openAsset : undefined} onCreateAsset={canManageAssets && assets ? () => openAsset("") : undefined}
-          registerAsset={canManageAssets && assets ? async input => {
-            const prepared = await assets.prepareRegistration(input);
-            return { asset: { id: prepared.asset.id, ...prepared.asset.content }, request: prepared.request };
-          } : undefined}
-          onProblem={(kind,id) => kind === "maintenance" ? openMaintenance(id) : openInformation(id)}/>
-      ) : page === "integrations" && connections && canConfigure ? (
+      ) : page === "locator" ? null : page === "integrations" && connections && canConfigure ? (
         <ConnectionsWorkspace application={connections} canManage={canConfigure} timeZone={context.scope?.siteTimeZone ?? "UTC"}/>
       ) : page === "maintenance" && maintenance && signedIn ? (
         <MaintenanceWorkspace

@@ -27,6 +27,24 @@ test('multi-belt admission checks count, finite width, available footprint and g
 });
 const reference: Reference = { id: 'a'.repeat(64), name: 'Area drawing', group: 'Area group', sourcePath: 'External/Area.png', sha256: 'a'.repeat(64), width: 1600, height: 900, bytes: 24, importedAt: '2026-10-14T12:00:00.000Z', kind: 'schematic' };
 
+test('saved links use catalog classification and later geometry corrections without classifying rejected drafts', async () => {
+  const h = harness(), content = demonstration();
+  content.components = [{ ...content.components[0], assetId: 'asset-a', kind: 'photoelectric-sensor' }];
+  h.tx.classifyAsset = jest.fn(async () => {});
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Link sensor', content });
+  expect(h.tx.classifyAsset).toHaveBeenLastCalledWith('asset-a', 'Photoelectric sensor', true);
+  const moved = { ...saved.content, components: saved.content.components.map(c => ({ ...c, x: .7 })) };
+  const next = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Move only', content: moved });
+  expect(h.tx.classifyAsset).toHaveBeenLastCalledWith('asset-a', 'Photoelectric sensor', false);
+  h.tx.componentTypes = async () => [{ id: 'type-a', revision: 1, code: 'FX', name: 'Special drive', nameDe: '', kind: 'motor', source: 'Fixture', sourcePage: 7 }];
+  const corrected = { ...next.content, components: next.content.components.map(c => ({ ...c, kind: 'motor' as const, componentTypeId: 'type-a' })) };
+  await h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'Correct type', content: corrected });
+  expect(h.tx.classifyAsset).toHaveBeenLastCalledWith('asset-a', 'Special drive', true);
+  jest.mocked(h.tx.classifyAsset).mockClear();
+  await expect(h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Stale draft', content: corrected })).rejects.toMatchObject({ code: 'locator_conflict' });
+  expect(h.tx.classifyAsset).not.toHaveBeenCalled();
+});
+
 test('scene save resolves pending registration through its transaction before claiming the canonical placement', async () => {
   const h = harness(), content = demonstration(), request = { key: 'retained-request' };
   content.components[0].assetId = 'pending-request'; content.components[0].label = 'Renamed before saving';

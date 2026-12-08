@@ -89,6 +89,25 @@ test('pending registration, aliases and scene placements roll back together and 
  expect((await app.locate('locator-admin', canonical)).results[0].placements[0].label).toBe('Renamed saved component');
 });
 
+test('Locator type corrections revise the registered asset with the scene while preserving its identity evidence', async () => {
+ referenceRoot ??= mkdtempSync(join(tmpdir(), 'locator-types-'));
+ const registered = await registerAsset('classification-fixture');
+ const app = composePlatformLocator(pool, scope, locations, referenceRoot);
+ const assets = new Assets(new PgAssets(pool, scope, { allowed, names: async (_tx, ids) => new Map(ids.map(id => [id, id])), sources: [] }), locations, 'UTC', randomUUID, () => new Date().toISOString());
+ const content = demonstration(); content.components = [{ ...content.components[0], kind: 'photoelectric-sensor', assetId: registered.id }];
+ const first = await app.save('locator-admin', { id: '', expectedRevision: 0, note: 'Classify located sensor', content });
+ const sensor = await assets.detail('locator-admin', registered.id);
+ expect(sensor.content).toEqual({ ...registered.content, type: 'Photoelectric sensor', locationDetails: '' });
+ const corrected = { ...first.content, components: first.content.components.map(c => ({ ...c, kind: 'motor' })) };
+ await app.save('locator-admin', { id: first.id, expectedRevision: 1, note: 'Correct located equipment', content: corrected });
+ const motor = await assets.detail('locator-admin', registered.id);
+ expect(motor.content).toEqual({ ...sensor.content, type: 'Motor' });
+ expect(motor.revision).toBe(sensor.revision + 1);
+ const before = await assets.history('locator-admin', registered.id, 0);
+ await expect(app.save('locator-admin', { id: first.id, expectedRevision: 1, note: 'Stale type correction', content })).rejects.toMatchObject({ code: 'locator_conflict' });
+ expect(await assets.history('locator-admin', registered.id, 0)).toEqual(before);
+});
+
 test('concurrent claims across scenes admit one point; duplicate rejection is atomic and relocation retains history', async () => {
  const asset = await registerAsset('unique-placement-fixture'), app = composePlatformLocator(pool, scope, locations, referenceRoot ??= mkdtempSync(join(tmpdir(), 'unique-placement-')));
  const content = demonstration(); content.components[0].assetId = asset.id;

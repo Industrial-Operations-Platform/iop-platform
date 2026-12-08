@@ -1,3 +1,4 @@
+import { sitEquipmentType } from './adapters/sit-equipment-types';
 import { siteMaterialAudit } from "../modules/audit/adapters/postgres/site-material";
 import { remoteOrigin, railwayDatabaseHost } from "./remote-transport";
 import {composeAssetDomain} from "./asset-domain-composition";
@@ -371,6 +372,7 @@ export class PlatformRuntime {
       this.source.siteTimeZone,
       randomUUID,
       () => new Date().toISOString(),
+      sitEquipmentType(this.source),
     );
     const maintenanceStore = new PgMaintenance(pool, this.source, {
         ...operationalDirectory,

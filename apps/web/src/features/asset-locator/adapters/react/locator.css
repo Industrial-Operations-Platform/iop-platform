@@ -6,7 +6,7 @@
 .locator-component-tooltip { display: grid; gap: 4px; z-index: 1; }
 .locator-area-tooltip { position: absolute; pointer-events: none; max-width: min(18rem, calc(100% - 16px)); max-height: calc(100% - 16px); box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; padding: 6px 10px; border: 1px solid var(--iop-line); border-radius: var(--iop-inputRadius); background: var(--iop-surface); color: var(--iop-ink); font-size: var(--iop-captionSize); }
 .locator-viewer { min-width: 0; display: grid; gap: 10px; }
-.locator-camera-toolbar { gap: 8px; align-items: start; }
+.iop-ui .iop-actions.locator-camera-toolbar { gap: 8px; align-items: start; justify-content: center; }
 .locator-camera-group { display: grid; align-content: start; gap: 8px; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 4px; border: 1px solid var(--iop-line); border-radius: var(--iop-cardRadius); }
 .locator-camera-preset { display: flex; min-width: 0; max-width: 100%; white-space: nowrap; }
 .locator-camera-caption { color: var(--iop-muted); font-size: var(--iop-compactSize); font-weight: var(--iop-labelWeight); }

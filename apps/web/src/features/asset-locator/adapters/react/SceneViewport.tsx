@@ -12,7 +12,8 @@ import { formatLength, metricScale, sceneUnits } from '../../domain/measurements
 import { CameraToolbar } from './CameraToolbar';
 import type { CameraPreset } from '../three/camera-motion';
 
-export function SceneViewport({ scene, reference, selectedId, selectedIds, previewId, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false }: {
+export function SceneViewport({ scene, reference, selectedId, selectedIds, previewId, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false, active: isActive = true }: {
+  active?: boolean;
   compact?: boolean;
   scene: Scene;
   reference?: ReferenceDimensions;
@@ -53,7 +54,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
     if (request && focused.current !== key) { view.focus(request.componentId); focused.current = key; }
   };
   useEffect(() => {
-    if (!element.current) return;
+    if (!isActive || !element.current) return;
     setUnavailable(false); setImageError(false); setHovered(null);
     let view: CameraControls | null = null, active = true;
     const host = element.current;
@@ -85,7 +86,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
       if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); }
       renderer.current = null;
     };
-  }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase]);
+  }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase, isActive]);
   useEffect(() => { renderer.current?.select(previewId || (selectedIds ?? selectedId)); }, [selectedId, selectedIds, previewId]);
   useEffect(() => { if (renderer.current) applyFocus(renderer.current); }, [scene.id, focusRequest?.componentId, focusRequest?.visit]);
   const preset = (value: CameraPreset) => { renderer.current?.preset(value); if (value === 'bottom') setShowBase(false); };
