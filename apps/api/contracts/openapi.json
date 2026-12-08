@@ -6479,6 +6479,7 @@
             "enum": [
               "conveyor",
               "multi-belt",
+              "tapered-roller-curve",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6561,6 +6562,7 @@
             "enum": [
               "conveyor",
               "multi-belt",
+              "tapered-roller-curve",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6628,6 +6630,7 @@
             "enum": [
               "conveyor",
               "multi-belt",
+              "tapered-roller-curve",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -6815,6 +6818,7 @@
             "enum": [
               "conveyor",
               "multi-belt",
+              "tapered-roller-curve",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",
@@ -7024,6 +7028,12 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "rollerCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256,
+            "description": "Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers."
+          },
           "beltLayout": {
             "description": "Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions.",
             "allOf": [
@@ -7060,6 +7070,7 @@
             "enum": [
               "conveyor",
               "multi-belt",
+              "tapered-roller-curve",
               "roller-conveyor",
               "roller-curve",
               "roller-s-curve",

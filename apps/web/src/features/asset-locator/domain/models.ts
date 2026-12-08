@@ -1,8 +1,8 @@
-export const componentKinds = ['conveyor', 'multi-belt', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;
+export const componentKinds = ['conveyor', 'multi-belt', 'tapered-roller-curve', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;
 export type ComponentKind = typeof componentKinds[number];
 export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
 export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
-export function isTransportKind(kind: ComponentKind): boolean { return isRollerKind(kind) || kind === 'conveyor' || kind === 'multi-belt' || kind === 'curve' || kind === 's-curve'; }
+export function isTransportKind(kind: ComponentKind): boolean { return isRollerKind(kind) || kind === 'tapered-roller-curve' || kind === 'conveyor' || kind === 'multi-belt' || kind === 'curve' || kind === 's-curve'; }
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
@@ -16,6 +16,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  rollerCount?: number;
   beltLayout?: BeltLayout;
   componentTypeId?: string;
   rollerDimensions?: RollerDimensions;

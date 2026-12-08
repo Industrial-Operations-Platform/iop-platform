@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Belt-driven tapered roller curve
+
+| Task context | Status |
+| --- | --- |
+| [IOP-274 — Belt-driven tapered roller curve](items/IOP-274-tapered-roller-curve.md) | Completed locally; publication awaits owner approval |
+
 ## Owner-requested publication workflow
 
 | Task context | Status |

@@ -2,7 +2,7 @@ export class LocatorError extends Error {
   constructor(readonly code: 'invalid_locator' | 'locator_denied' | 'locator_missing' | 'locator_conflict' | 'locator_asset_already_placed' | 'locator_capacity' | 'locator_reference_unavailable') { super(code); }
 }
 export const locatorLimits = { scenes: 250, sceneBytes: 1048576, siteSceneBytes: 16777216 } as const;
-export const componentKinds = ['conveyor', 'multi-belt', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;
+export const componentKinds = ['conveyor', 'multi-belt', 'tapered-roller-curve', 'roller-conveyor', 'roller-curve', 'roller-s-curve', 'curve', 's-curve', 'junction', 'lift', 'motor', 'photoelectric-sensor', 'sensor', 'scanner', 'scale', 'cabinet', 'equipment'] as const;
 export type ComponentKind = typeof componentKinds[number];
 export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
 export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
@@ -19,6 +19,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  rollerCount?: number;
   beltLayout?: { count: number; width: number };
   componentTypeId?: string;
   rollerDimensions?: RollerDimensions;
@@ -126,15 +127,20 @@ function bounded(value: unknown, min: number, max: number): number {
   return value;
 }
 export function validComponent(value: unknown): Component {
+  const hasCount = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerCount');
   const hasBelts = !!value && typeof value === 'object' && Object.hasOwn(value, 'beltLayout');
   const hasType = !!value && typeof value === 'object' && Object.hasOwn(value, 'componentTypeId');
   const hasGroups = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerGroups');
   const hasDimensions = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerDimensions');
-  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
+  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasCount ? ['rollerCount'] : []), ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
   if (hasType) result.componentTypeId = identifier(value.componentTypeId);
+  if (hasCount) {
+    if (result.kind !== 'tapered-roller-curve' || !Number.isSafeInteger(value.rollerCount)) throw new LocatorError('invalid_locator');
+    result.rollerCount = bounded(value.rollerCount, 1, 256);
+  }
   if (hasBelts) {
     exact(value.beltLayout, ['count', 'width']);
     if (result.kind !== 'multi-belt' || !Number.isSafeInteger(value.beltLayout.count) || (value.beltLayout.count as number) < 1 || (value.beltLayout.count as number) > 32) throw new LocatorError('invalid_locator');
@@ -200,7 +206,7 @@ export function validContent(value: unknown): SceneContent {
 }
 export const componentCatalog = componentKinds.map(kind => {
   const straight = kind === 'conveyor' || kind === 'multi-belt' || kind === 'roller-conveyor';
-  const curved = kind === 'curve' || kind === 's-curve' || kind === 'roller-curve' || kind === 'roller-s-curve';
+  const curved = kind === 'tapered-roller-curve' || kind === 'curve' || kind === 's-curve' || kind === 'roller-curve' || kind === 'roller-s-curve';
   return { kind, width: straight ? .25 : curved ? .12 : kind === 'motor' ? .025 : kind === 'photoelectric-sensor' ? .035 : .04,
     depth: straight ? .035 : curved ? .12 : kind === 'motor' ? .025 : kind === 'photoelectric-sensor' ? .008 : .04,
     height: kind === 'lift' ? .24 : kind === 'cabinet' ? .09 : kind === 'motor' ? .04 : .025 };

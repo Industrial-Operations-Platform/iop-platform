@@ -1,4 +1,10 @@
 export const componentTypesGerman: Readonly<Record<string, string>> = {
+  'Belt-driven tapered roller curve': 'Gurtgetriebene Kegelrollenkurve',
+  'Tapered rollers (45°)': 'Kegelrollen (45°)',
+  'Tapered rollers': 'Kegelrollen',
+  'Roller count': 'Anzahl der Rollen',
+  'Choose an integer roller count between 1 and 256.': 'Eine ganze Rollenanzahl zwischen 1 und 256 wählen.',
+  '45° curve with radial tapered rollers driven by one belt underneath. No embedded motor rollers or Poly-V groups.': '45°-Kurve mit radialen Kegelrollen und einem Antriebsgurt von unten. Keine integrierten Motorrollen oder Poly-V-Gruppen.',
   'Multi-belt conveyor': 'Mehrgurtförderer',
   'Multiple belts': 'Mehrere Gurte',
   'Belt count': 'Anzahl der Gurte',

@@ -10,6 +10,23 @@ jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: clas
   } }));
 const base: Component = { id: 'part', kind: 'conveyor', label: 'Schematic conveyor', x: .75, y: .25, elevation: null, rotation: 90, width: .2, depth: .03, height: .02, assetId: '', verification: 'provisional', note: '' };
 
+test.each([1, 8, 16, 37, 256])('tapered curve renders exactly %i radial cones and an underside belt', count => {
+  const object = componentGeometry({ ...base, rotation: 0, kind: 'tapered-roller-curve', width: .12, depth: .12, rollerCount: count }, identity, false, false);
+  const rollers = object.getObjectByName('tapered-rollers') as THREE.InstancedMesh<THREE.CylinderGeometry>;
+  expect(rollers.count).toBe(count);
+  expect(rollers.geometry.parameters.radiusTop).toBeGreaterThan(rollers.geometry.parameters.radiusBottom);
+  expect(object.getObjectByName('underside-drive-belt')).toBeDefined();
+  expect(object.getObjectByName('underside-belt-return')).toBeDefined();
+  expect(object.getObjectByName('motor-rollers')).toBeUndefined();
+  expect(object.getObjectByName('poly-v-couplings')).toBeUndefined();
+  const first = new THREE.Matrix4(), last = new THREE.Matrix4();
+  rollers.getMatrixAt(0, first); rollers.getMatrixAt(count - 1, last);
+  const axis = (matrix: THREE.Matrix4) => new THREE.Vector3(0, 1, 0).transformDirection(matrix).setY(0).normalize();
+  expect(Math.acos(THREE.MathUtils.clamp(axis(first).dot(axis(last)), -1, 1))).toBeCloseTo(Math.PI / 4 * (count - 1) / count, 5);
+  const bounds = new THREE.Box3().setFromObject(object), size = bounds.getSize(new THREE.Vector3());
+  expect(size.x).toBeCloseTo(.12 * 100, 5); expect(size.z).toBeCloseTo(.12 * 60, 5);
+});
+
 test('flat dual progress rings retain independent scales and colors through selection, distinguishing zero and missing values', () => {
   for (const palette of [identity, darkIdentity]) {
     const maximum = { frequency: 10, seconds: 120 };

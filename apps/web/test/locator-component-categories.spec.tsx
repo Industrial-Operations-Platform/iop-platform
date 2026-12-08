@@ -55,7 +55,7 @@ test('family visibility toggles preserve other families, remove duplicates and r
   const rollers = templatesInFamily('rollers').map(template => template.kind);
   expect(familySelection(['motor', 'roller-curve'], rollers)).toEqual({ checked: false, mixed: true });
   const enabled = toggleFamily(['motor', 'roller-curve'], rollers, true);
-  expect(enabled).toEqual(['motor', 'roller-curve', 'roller-conveyor', 'roller-s-curve']);
+  expect(enabled).toEqual(['motor', 'roller-curve', 'tapered-roller-curve', 'roller-conveyor', 'roller-s-curve']);
   expect(familySelection(enabled, rollers)).toEqual({ checked: true, mixed: false });
   expect(toggleFamily(enabled, rollers, false)).toEqual(['motor']);
   expect(familySelection([], rollers)).toEqual({ checked: false, mixed: false });

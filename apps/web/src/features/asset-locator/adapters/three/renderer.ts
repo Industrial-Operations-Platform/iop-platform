@@ -4,6 +4,7 @@ import { isRollerKind, type Component, type Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
+import { addTaperedRollerCurve } from './tapered-roller-curve';
 import { addMultiBeltConveyor } from './multi-belt';
 import { beltLayoutFor } from '../../domain/multi-belt';
 import { panCamera, presetCamera, tiltCamera, type CameraPreset } from './camera-motion';
@@ -59,7 +60,10 @@ export function componentGeometry(component: Component, palette: Identity, atten
   const frame = new THREE.MeshStandardMaterial({ color: palette.muted, roughness: 0.85 });
   const w = component.width * SCALE, d = component.depth * depthScale, h = component.height * sceneUnits.vertical;
   const box = (width: number, height: number, depth: number, x = 0, y = 0, z = 0, mat = material) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat); mesh.position.set(x, y, z); group.add(mesh); return mesh; };
-  if (isRollerKind(component.kind)) {
+  if (component.kind === 'tapered-roller-curve') {
+    addTaperedRollerCurve(group, w, d, h, component.rollerCount ?? 16, material, palette);
+  }
+  else if (isRollerKind(component.kind)) {
     addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined);
   }
   else if (component.kind === 'multi-belt') {

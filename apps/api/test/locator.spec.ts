@@ -309,6 +309,24 @@ test('negative schematic elevations round trip without weakening bounds or surve
   expect(() => validContent({ ...content, components: [{ ...content.components[0], verification: 'surveyed', assetId: '', note: '' }] })).toThrow(LocatorError);
 });
 
+test('tapered roller counts survive revisions and older clients without admitting Poly-V configurations', async () => {
+  const h = harness(), content = demonstration();
+  const component = { ...content.components[0], kind: 'tapered-roller-curve' as const, rollerCount: 37 };
+  const saved = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Tapered curve', content: { ...content, components: [component] } });
+  expect((await h.app.detail('manager', saved.id)).scene.content.components[0]).toEqual(component);
+  const { rollerCount, ...legacy } = component;
+  const edited = await h.app.save('manager', { id: saved.id, expectedRevision: 1, note: 'Legacy label edit', content: { ...content, components: [{ ...legacy, label: 'Renamed curve' }] } });
+  expect(edited.content.components[0]).toMatchObject({ rollerCount, label: 'Renamed curve', id: component.id });
+  expect(h.revisions[0].scene.content.components[0].rollerCount).toBe(37);
+  for (const count of [0, 257, 1.5, null, '8', NaN, Infinity])
+    expect(() => validContent({ ...content, components: [{ ...component, rollerCount: count }] })).toThrow(LocatorError);
+  for (const count of [1, 256]) expect(validContent({ ...content, components: [{ ...component, rollerCount: count }] }).components[0].rollerCount).toBe(count);
+  expect(() => validContent({ ...content, components: [{ ...component, kind: 'roller-curve' }] })).toThrow(LocatorError);
+  expect(() => validContent({ ...content, components: [{ ...component, rollerGroups: [] }] })).toThrow(LocatorError);
+  const changed = await h.app.save('manager', { id: saved.id, expectedRevision: 2, note: 'Explicit kind change', content: { ...content, components: [{ ...legacy, kind: 'curve' }] } });
+  expect(changed.content.components[0]).not.toHaveProperty('rollerCount');
+});
+
 test('optional metric scale survives revisions and legacy saves without changing normalized geometry', async () => {
   const h = harness(), content = demonstration();
   const original = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Original unscaled scene', content });

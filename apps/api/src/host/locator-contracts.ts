@@ -21,6 +21,8 @@ export class LocatorBeltLayoutDto {
   width!: number;
 }
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 256, description: 'Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers.' })
+  rollerCount?: number;
   @ApiPropertyOptional({ type: LocatorBeltLayoutDto, description: 'Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions.' })
   beltLayout?: LocatorBeltLayoutDto;
   @ApiPropertyOptional({ description: 'Stable site-scoped component type ID. Omission preserves an existing identity; empty string explicitly clears it.' })

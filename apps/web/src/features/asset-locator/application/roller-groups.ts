@@ -2,8 +2,9 @@ import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, ty
 import { defaultBeltLayout } from '../domain/multi-belt';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
+  const { rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
   return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
+    ...(kind === 'tapered-roller-curve' ? { rollerCount: rollerCount ?? 16 } : {}),
     ...(kind === 'multi-belt' ? { beltLayout: beltLayout ?? defaultBeltLayout(component.depth) } : {}), verification: 'provisional' };
 }
 

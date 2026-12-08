@@ -162,6 +162,8 @@ export class Locator {
       });
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
+        if (component.kind === 'tapered-roller-curve' && before?.kind === component.kind && component.rollerCount === undefined && before.rollerCount !== undefined)
+          return { ...component, rollerCount: before.rollerCount };
         if (!isRollerKind(component.kind) || !before || !isRollerKind(before.kind)) return component;
         return {
           ...component,
