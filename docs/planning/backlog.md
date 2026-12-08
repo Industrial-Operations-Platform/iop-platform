@@ -54,7 +54,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-273 — Balanced Locator controls, retained navigation and asset classification](items/IOP-273-locator-continuity.md) | In progress; implementation and installed registry/catalog completed, PostgreSQL validation pending |
+| [IOP-273 — Balanced Locator controls, retained navigation and asset classification](items/IOP-273-locator-continuity.md) | In progress; Git publication approved and underway, PostgreSQL validation pending |
 | [IOP-271 — Restore the reported sensor's analytical rings](items/IOP-271-sensor-analytical-rings.md) | Completed; story and develop published to origin |
 | [IOP-270 — Rename linked components without registering their links again](items/IOP-270-linked-component-names.md) | In progress; story and develop published to origin, PostgreSQL transaction validation pending |
 | [IOP-268 — One current physical point per registered asset](items/IOP-268-unique-equipment-placement.md) | In progress; published through develop, real PostgreSQL validation pending |
