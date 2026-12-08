@@ -54,3 +54,9 @@ and design components remain authoritative; preserve assertions and full CI gate
   was dispatched on develop `d13430e` with deployment enabled; still in progress.
   Git publication of this stabilization increment requires owner approval. Delivery
   success and a live revision readback remain outstanding.
+
+The owner explicitly approved merging `fix/IOP-273-railway-delivery` into develop,
+pushing both branches to origin and completing Railway delivery and documentation
+closure on 2026-12-08. Run #174 has passed full hosted platform validation and is
+building the containers. The stabilization increment changes tests/documentation
+only; the runtime revision being validated already contains all pending features.
