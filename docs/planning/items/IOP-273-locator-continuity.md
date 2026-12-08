@@ -1,7 +1,7 @@
 # IOP-273 — Balanced Locator controls, retained navigation and asset classification
 
 Status: In progress; implementation published and PostgreSQL validated in CI,
-browser-test correction validated locally, publication approval pending.
+browser-test correction publication approved and underway.
 Owner request: 2026-12-08.
 
 ## Scope and acceptance
@@ -43,6 +43,7 @@ The owner's subsequent CI failure report identifies three older browser variants
 that still expect sidebar navigation to reset Locator, contrary to the current
 retention requirement. Those expectations are corrected with retained-scene,
 filtered return and explicit reset coverage; all 53 Locator browser tests pass.
-The correction is committed locally pending publication approval. No production
-behavior or CI bypass was needed.
+The owner approved publishing `fix/IOP-273-ci-navigation` through develop to origin
+on 2026-12-08. [Publication execution](../active/IOP-273-ci-publication-plan.md).
+No production behavior or CI bypass was needed.
 [CI correction evidence](../completed/IOP-273-ci-navigation-plan.md).
