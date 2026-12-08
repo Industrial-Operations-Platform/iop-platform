@@ -49,3 +49,15 @@ the request. State that complete destination when asking. This supersedes the
 owner-performed merge requirement for that approved step only; stage/master,
 force pushes, history rewrites and branch deletion need separate authorization.
 See the [workflow](../../planning/workflow.md).
+
+## Owner-approved publication completion — 2026-12-08
+
+Under the owner's explicit standing instruction in
+[IOP-272](../../planning/items/IOP-272-publication-completion.md), each affirmative
+publication approval includes required documentation closure and finishing with
+the primary checkout clean on develop, with local develop and origin/develop
+synchronized. Preserve unrelated work and verify published Git refs directly.
+Do not wait for or poll GitHub Actions or automatic deployment; do not infer their
+success from a successful push. A later narrower instruction takes precedence.
+Existing separate-approval requirements for stage/master promotion, history
+rewrites and review branch deletion remain unchanged.

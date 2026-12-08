@@ -90,3 +90,10 @@ includes merging it into develop and pushing both branches to origin. The owner'
 again for that merge. This supersedes owner-only merging for the approved step;
 stage/master promotion, force pushes, history rewrites and branch deletion still
 require separate authorization. See the shared workflow and ADR-0008.
+
+Unless the owner narrows the instruction, each affirmative publication approval
+also includes the required documentation closure and leaving the primary checkout
+clean on `develop`, with local `develop` and `origin/develop` synchronized. Preserve
+unrelated work. Verify the published Git refs directly; do not wait for or poll
+GitHub Actions or automatic deployment, and do not claim their success without
+separate evidence. This is the owner's standing completion preference (2026-12-08).
