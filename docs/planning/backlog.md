@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-272 — Complete approved publication on clean synchronized develop](items/IOP-272-publication-completion.md) | In progress |
+| [IOP-272 — Complete approved publication on clean synchronized develop](items/IOP-272-publication-completion.md) | Completed; story and develop published to origin |
 
 ## Owner-requested equipment family analysis
 
