@@ -1,6 +1,6 @@
 # IOP-271 — Restore the reported sensor's analytical rings
 
-Status: Completed; validated locally, publication approval pending. Owner request on 2026-12-08: inspect Railway development
+Status: Completed; publication to develop and origin authorized on 2026-12-08. Owner request on 2026-12-08: inspect Railway development
 and correct `=P74+74.36.10-B506.2`, whose registered placement has no dual rings
 while comparable zero-valued equipment retains its neutral tracks.
 
@@ -24,4 +24,6 @@ No inferred physical identity, invented analytical values or unrelated repair.
 [Execution evidence](../completed/IOP-271-sensor-analytical-rings-plan.md).
 The hosted sensor has one placement but no admitted analytical source identity.
 Registered components now retain neutral tracks without inventing values or aliases.
-The deployed installation and its data were not changed.
+The implementation did not change hosted data. The owner authorized publication
+and instructed the agent to leave develop clean and synchronized without waiting
+for GitHub Actions. [Publication plan](../active/IOP-271-publication-plan.md).
