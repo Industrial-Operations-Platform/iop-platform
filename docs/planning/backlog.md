@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## CI demo migration admission
+
+| Task context | Status |
+| --- | --- |
+| [IOP-277 — Restore CI demo migration admission](items/IOP-277-ci-demo-migrations.md) | In progress |
+
 ## Contiguous belt junction
 
 | Task context | Status |

@@ -3,7 +3,7 @@ import { Client } from "pg";
 import { configuration, DatabaseError } from "./configuration";
 import { verifyRole } from "./provision";
 const revision = "20260927010000-demo-maintenance";
-const names = [
+export const demoMaintenanceMigrations = [
   "20260923000000-privilege-baseline",
   "20260924000000-organizations",
   "20260925000000-sites",
@@ -41,6 +41,7 @@ const names = [
   "20261123000000-import-replacement",
   "20261204000000-saved-equipment-searches",
   "20261206000000-locator-component-types",
+  "20261209000000-single-equipment-searches",
 ];
 function target(env: NodeJS.ProcessEnv) {
   if (env.IOP_EXECUTION_MODE !== "local-demo" || env.NODE_ENV === "production")
@@ -94,7 +95,7 @@ export async function demoMaintenance(
     );
     if (
       JSON.stringify(migrations.rows.map((r) => r.name)) !==
-      JSON.stringify(names)
+      JSON.stringify(demoMaintenanceMigrations)
     )
       throw new DatabaseError(
         "Unsupported migration version for demo maintenance.",
