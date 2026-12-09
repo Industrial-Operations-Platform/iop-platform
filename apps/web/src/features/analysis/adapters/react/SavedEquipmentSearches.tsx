@@ -56,6 +56,18 @@ export function SavedEquipmentSearchPanel({ application, selected, disabled, onR
   const blocked = busy || disabled;
   const matching = searches?.filter(search => search.name.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()));
   return <section className="analysis-saved-searches" aria-label={t("Saved searches")}>
+    <div className="analysis-save-search">
+      {!saving ? <Button variant="secondary" disabled={blocked || !selected.length} onClick={() => { setSaving(true); setMessage(undefined); }}>{t("Save this selection")}</Button> :
+        <form onSubmit={event => { event.preventDefault(); if (!blocked && selected.length && name.trim()) void save(); }}>
+          <Field>{t("Search name")}<Input autoFocus required maxLength={80} value={name} disabled={blocked}
+            onChange={event => setName(event.target.value)} /></Field>
+          <Actions>
+            <Button type="submit" disabled={blocked || !selected.length || !name.trim()}>{t("Save search ({0})", [selected.length])}</Button>
+            <Button variant="secondary" disabled={blocked} onClick={() => setSaving(false)}>{t("Cancel")}</Button>
+          </Actions>
+        </form>}
+      {!selected.length && <p className="analysis-footnote">{t("Select at least one equipment item to save a search.")}</p>}
+    </div>
     <details open={open} onToggle={event => {
       const expanded = event.currentTarget.open; setOpen(expanded);
       if (expanded && searches === undefined && !busy && !error) void load();
@@ -84,17 +96,6 @@ export function SavedEquipmentSearchPanel({ application, selected, disabled, onR
       </ul>}
       {searches !== undefined && !matching?.length && <p>{t(searches.length ? "No saved searches match this name." : "No saved searches yet.")}</p>}
     </details>
-    {selected.length > 1 && <div className="analysis-save-search">
-      {!saving ? <Button variant="secondary" disabled={blocked} onClick={() => { setSaving(true); setMessage(undefined); }}>{t("Save this selection")}</Button> :
-        <form onSubmit={event => { event.preventDefault(); if (!blocked && name.trim()) void save(); }}>
-          <Field>{t("Search name")}<Input autoFocus required maxLength={80} value={name} disabled={blocked}
-            onChange={event => setName(event.target.value)} /></Field>
-          <Actions>
-            <Button type="submit" disabled={blocked || !name.trim()}>{t("Save search ({0})", [selected.length])}</Button>
-            <Button variant="secondary" disabled={blocked} onClick={() => setSaving(false)}>{t("Cancel")}</Button>
-          </Actions>
-        </form>}
-    </div>}
     {busy && <p role="status">{t("Updating saved searches…")}</p>}
     {error && <Alert>{t(error)} <Button variant="secondary" disabled={blocked} onClick={() => { setOpen(true); void load(); }}>{t("Reload saved searches")}</Button></Alert>}
     {message && <p role="status">{t(message)}</p>}

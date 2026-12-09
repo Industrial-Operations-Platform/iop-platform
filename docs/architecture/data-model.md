@@ -497,3 +497,7 @@ labels. Source records and their revisions stay with Handover/Maintenance; publi
 and authorized selected closures share one pinned transaction. Browser checkpoints
 retain only scoped notification IDs/seen times, not record content or permissions.
 No new table, migration or canonical equipment identity is introduced.
+
+IOP-275 extends personal `oip.saved_equipment_searches` to allow 1–100 exact
+equipment codes per named selection. A forward constraint migration preserves
+existing rows, source/user scope, forced RLS, tombstones and the 50-search limit.

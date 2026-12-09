@@ -8,12 +8,14 @@ export function Dialog({
   onClose,
   busy = false,
   suspended = false,
+  footer,
   children,
 }: {
   title: string;
   onClose: () => void;
   busy?: boolean;
   suspended?: boolean;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,7 +37,7 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      className="iop-dialog"
+      className={`iop-dialog${footer ? " iop-dialog-with-footer" : ""}`}
       onCancel={(event) => {
         event.preventDefault();
         if (!busy) onClose();
@@ -52,7 +54,10 @@ export function Dialog({
           ×
         </Button>
       </div>
-      {children}
+      {footer ? <>
+        <div className="iop-dialog-body">{children}</div>
+        <div className="iop-dialog-footer">{footer}</div>
+      </> : children}
     </dialog>
   );
 }

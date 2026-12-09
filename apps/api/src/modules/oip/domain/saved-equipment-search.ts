@@ -27,7 +27,7 @@ export function equipmentSearchSet(input: unknown): EquipmentSearchSet {
   if (Object.keys(value).some(key => !["name", "sector", "area", "codes"].includes(key)) ||
       !text(value.name) || !value.name.trim() || value.name.trim().length > 80 ||
       !text(value.sector) || !text(value.area) || !Array.isArray(value.codes) ||
-      value.codes.length < 2 || value.codes.length > 100 ||
+      value.codes.length < 1 || value.codes.length > 100 ||
       value.codes.some(code => !text(code) || !code.trim()) ||
       new Set(value.codes).size !== value.codes.length || JSON.stringify(value).length > 20000)
     throw new AnalyticsError("invalid_selection");

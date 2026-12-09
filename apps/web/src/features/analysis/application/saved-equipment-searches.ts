@@ -20,10 +20,10 @@ export class SavedEquipmentSearches {
   constructor(private readonly gateway: SavedEquipmentSearchGateway) {}
   list() { return this.gateway.list(); }
   save(name: string, equipment: EquipmentChoice[]) {
-    if (!name.trim() || name.trim().length > 80 || equipment.length < 2 ||
+    if (!name.trim() || name.trim().length > 80 || equipment.length < 1 ||
         equipment.length > equipmentSelectionLimit || new Set(equipment.map(item => item.code)).size !== equipment.length ||
         equipment.some(item => !sameEquipmentLocation(equipment[0], item)))
-      throw new Error("Enter a name and select 2 to 100 equipment items in one location.");
+      throw new Error("Enter a name and select 1 to 100 equipment items in one location.");
     return this.gateway.create({ name: name.trim(), sector: equipment[0].sector, area: equipment[0].area,
       codes: equipment.map(item => item.code) });
   }

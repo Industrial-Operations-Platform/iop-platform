@@ -50,7 +50,10 @@ export function EquipmentSearch({ application, months, currentEquipment = [], on
     return () => { live = false; clearTimeout(timer); };
   }, [application, search, retry]);
   return (
-    <Dialog title={t("Find equipment")} onClose={onClose}>
+    <Dialog title={t("Find equipment")} onClose={onClose} footer={<Actions>
+      <Button disabled={!selected.length || placePending} onClick={() => mode === 'add' ? onSelect(selected, mode) : onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
+      <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => { setSelected([]); setMode('new'); }}>{t("Clear equipment selection")}</Button>
+    </Actions>}>
       <p>{t("Mark equipment manually or select a code prefix, then open the combined Daily / monthly analysis.")}</p>
       {!!currentEquipment.length && <div className="analysis-equipment-mode" role="group" aria-label={t('Existing analysis')}>
         <Actions>
@@ -145,10 +148,6 @@ export function EquipmentSearch({ application, months, currentEquipment = [], on
         </ul>
       </details>}
       <p className="analysis-footnote">{t("Select up to 100 equipment items in one location. Selections stay marked when you change the search.")}</p>
-      <Actions>
-        <Button disabled={!selected.length || placePending} onClick={() => mode === 'add' ? onSelect(selected, mode) : onSelect(selected)}>{t("Open analysis ({0})", [selected.length])}</Button>
-        <Button variant="secondary" disabled={!selected.length || placePending} onClick={() => { setSelected([]); setMode('new'); }}>{t("Clear equipment selection")}</Button>
-      </Actions>
     </Dialog>
   );
 }

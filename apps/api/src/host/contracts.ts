@@ -390,7 +390,7 @@ export class EquipmentSearchSetDto {
   @ApiProperty({ maxLength: 80 }) name!: string;
   @ApiProperty({ maxLength: 4096 }) sector!: string;
   @ApiProperty({ maxLength: 4096 }) area!: string;
-  @ApiProperty({ type: [String], minItems: 2, maxItems: 100, uniqueItems: true,
+  @ApiProperty({ type: [String], minItems: 1, maxItems: 100, uniqueItems: true,
     description: "Exact equipment codes at one location; the complete request is limited to 20,000 JSON characters." })
   codes!: string[];
 }

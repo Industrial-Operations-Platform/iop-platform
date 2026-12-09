@@ -8,6 +8,7 @@ import {locatorGerman} from "./locator-de";
 import {integrationGerman} from './integrations-de';
 export const german: Readonly<Record<string, string>> = {
   ...componentTypesGerman,
+  "Select at least one equipment item to save a search.": "W?hle mindestens ein Betriebsmittel aus, um eine Suche zu speichern.",
   "Saved searches": "Gespeicherte Suchen",
   "Personal searches keep exact equipment codes. The analysis uses your currently selected months.": "Persönliche Suchen behalten die genauen Betriebsmittelkennzeichen. Die Analyse verwendet die aktuell ausgewählten Monate.",
   "Filter saved searches": "Gespeicherte Suchen filtern",
@@ -31,7 +32,7 @@ export const german: Readonly<Record<string, string>> = {
   "Updating saved searches…": "Gespeicherte Suchen werden aktualisiert…",
   "You have 50 saved searches. Remove one before saving another.": "Du hast 50 gespeicherte Suchen. Entferne eine, bevor du eine weitere speicherst.",
   "A saved search already uses this name. Choose another name.": "Eine gespeicherte Suche verwendet diesen Namen bereits. Wähle einen anderen Namen.",
-  "Enter a name and select 2 to 100 equipment items in one location.": "Gib einen Namen ein und wähle 2 bis 100 Betriebsmittel an einem Ort aus.",
+  "Enter a name and select 1 to 100 equipment items in one location.": "Gib einen Namen ein und wähle 2 bis 100 Betriebsmittel an einem Ort aus.",
   "Control assembly": "Steuerungsbaugruppe",
   "Photoelectric / proximity sensor / PPI": "Lichtschranke / Näherungsschalter / PPI",
   "Control unit": "Bedienteil",

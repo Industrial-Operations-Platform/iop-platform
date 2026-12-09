@@ -1299,6 +1299,9 @@ test("53 sensors across five sections retain full totals and personal saved-sear
 
   const set = { name: "Five sensor sections", sector: report.records[0].sector, area: "Area A", codes: equipment };
   const saved = await runtime.savedEquipmentSearches.create("demo-a", set);
+  const single = await runtime.savedEquipmentSearches.create("demo-a", { ...set, name: "Single sensor", codes: equipment.slice(0, 1) });
+  expect((await runtime.savedEquipmentSearches.list("demo-a"))).toEqual(expect.arrayContaining([saved, single]));
+  await runtime.savedEquipmentSearches.remove("demo-a", single.id);
   const pool = new Pool({ ...configs.runtime, max: 2 });
   const otherBrowser = new PlatformRuntime(pool, runtimeConfig);
   try {

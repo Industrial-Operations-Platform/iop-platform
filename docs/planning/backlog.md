@@ -20,6 +20,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
+| [IOP-275 — Accessible equipment search actions and saving](items/IOP-275-equipment-search-ux.md) | In progress; local implementation validated, PostgreSQL verification pending |
 | [IOP-247 — Equipment family selection and focused analysis](items/IOP-247-equipment-family-selection.md) | Completed; published through develop and verified on Railway |
 | [IOP-255 — Continue equipment analysis and clarify report filters](items/IOP-255-analysis-equipment-refinements.md) | Completed; validated locally, publication approval pending |
 | [IOP-256 — Reliable large equipment sets and saved searches](items/IOP-256-saved-equipment-searches.md) | Completed; full develop CI and Railway revision verified, remote data preserved |

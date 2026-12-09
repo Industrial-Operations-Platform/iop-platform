@@ -874,6 +874,28 @@
 .iop-dialog::backdrop {
   background: color-mix(in srgb, var(--iop-overlay) 45%, transparent);
 }
+.iop-dialog-with-footer[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.iop-dialog-with-footer > .iop-dialog-heading {
+  flex-shrink: 0;
+}
+.iop-dialog-body {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+}
+.iop-dialog-footer {
+  flex-shrink: 0;
+  border-top: 1px solid var(--iop-line);
+  padding-top: 12px;
+}
+.iop-dialog-footer .iop-actions {
+  margin: 0;
+}
 .iop-dialog-heading {
   display: flex;
   align-items: center;

@@ -41,7 +41,7 @@ test("restore keeps all 53 exact identities across five sections and opens only 
   fireEvent.click(screen.getByRole("button", { name: "Open analysis (53)" }));
   expect(onSelect).toHaveBeenCalledWith(choices);
 });
-test("save requires a name and multiple components, retains the draft on failure and refreshes after success", async () => {
+test("save requires a name, retains the draft on failure and refreshes after success", async () => {
   const { create, list, onSelect } = setup(choices);
   fireEvent.click(screen.getByRole("button", { name: "Save this selection" }));
   const name = screen.getByRole("textbox", { name: "Search name" });
@@ -71,22 +71,22 @@ test("saved searches can be filtered and removal requires explicit confirmation,
   expect(screen.getByRole("alert")).toHaveTextContent("could not be removed");
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Remove" })); });
   expect(remove).toHaveBeenLastCalledWith(saved.id); expect(screen.getByText("No saved searches match this name.")).toBeInTheDocument();
-  expect(onSelect).not.toHaveBeenCalled(); expect(screen.queryByRole("button", { name: "Save this selection" })).not.toBeInTheDocument();
+  expect(onSelect).not.toHaveBeenCalled(); expect(screen.getByRole("button", { name: "Save this selection" })).toBeDisabled();
 });
 test("a failed saved-search read can be retried while a single-equipment draft stays usable", async () => {
   const { list, onSelect } = setup(choices.slice(0, 1)); list.mockRejectedValueOnce(new Error("offline"));
   await expand(); expect(screen.getByRole("alert")).toHaveTextContent("could not be loaded");
-  expect(screen.queryByRole("button", { name: "Save this selection" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Save this selection" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Open analysis (1)" })).toBeEnabled();
   await act(async () => { fireEvent.click(within(screen.getByRole("alert")).getByRole("button", { name: "Reload saved searches" })); });
   expect(screen.getByRole("button", { name: "Load Five sensor sections" })).toBeEnabled(); expect(onSelect).not.toHaveBeenCalled();
 });
 test("the use case rejects ambiguous or unbounded sets before writing to the gateway", async () => {
   const create = jest.fn(); const store = new SavedEquipmentSearches({ create } as unknown as SavedEquipmentSearchGateway);
-  for (const [name, selected] of [["", choices], ["a".repeat(81), choices], ["Set", []], ["Set", choices.slice(0, 1)],
+  for (const [name, selected] of [["", choices], ["a".repeat(81), choices], ["Set", []],
     ["Set", Array(101).fill(choices[0])], ["Set", [choices[0], choices[0]]],
     ["Set", [choices[0], { ...choices[1], area: "Elsewhere" }]]] as [string, EquipmentChoice[]][])
-    expect(() => store.save(name, selected)).toThrow("2 to 100");
+    expect(() => store.save(name, selected)).toThrow("1 to 100");
   expect(create).not.toHaveBeenCalled();
   await store.save(" Set ", choices); expect(create.mock.calls[0][0].codes).toHaveLength(53);
 });
@@ -105,4 +105,17 @@ test("HTTP persistence uses actor-scoped server routes and sanitized conflict me
     fetchMock.mockResolvedValue({ ok: false, status: 409, json: async () => ({ code: "saved_search_limit", detail: "private diagnostics" }) });
     await expect(gateway.create(input)).rejects.toThrow("50 saved searches");
   } finally { globalThis.fetch = original; }
+});
+
+test("a single equipment selection can be saved repeatedly under distinct names", async () => {
+  const { create, list, onSelect } = setup(choices.slice(0, 1));
+  for (const name of ["First search", "Second search"]) {
+    fireEvent.click(screen.getByRole("button", { name: "Save this selection" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Search name" }), { target: { value: name } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save search (1)" })); });
+    expect(create).toHaveBeenLastCalledWith({ name, sector: choices[0].sector, area: choices[0].area, codes: [choices[0].code] });
+    expect(screen.getByRole("button", { name: "Save this selection" })).toBeEnabled();
+  }
+  expect(create).toHaveBeenCalledTimes(2); expect(list).toHaveBeenCalledTimes(2);
+  expect(onSelect).not.toHaveBeenCalled();
 });
