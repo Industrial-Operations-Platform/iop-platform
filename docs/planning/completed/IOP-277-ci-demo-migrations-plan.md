@@ -1,6 +1,6 @@
 # IOP-277 — CI migration admission execution
 
-Status: Completed locally; publication approval pending.
+Status: Completed; integrated into develop and published to origin.
 Authorized by the owner's 2026-12-09 request to fix failing Actions checks.
 Branch: `fix/IOP-277-ci-demo-migrations`, from clean develop at `9ead881`.
 [Scope](../items/IOP-277-ci-demo-migrations.md).
@@ -54,7 +54,9 @@ were preserved. Existing React/Three.js/Vite advisories are not new failures.
 
 ## Closure
 
-Item/backlog reflect local completion; final documentation checks cover links,
-IDs/status consistency and whitespace. Commit the early-guard placement and this
-closure on the story branch. Publication to develop/origin requires approval;
-remote Actions and deployment success are not established by local validation.
+Source correction and early guard committed as `4be36cc` and `2f4f8fe`. Owner
+approved merging the story into develop and pushing both branches to origin on
+2026-12-09; see the [publication record](IOP-277-publication-plan.md).
+Documentation closure accompanies the runtime correction in the same push range.
+Local validation and Git publication do not establish remote Actions or deployment
+success.
