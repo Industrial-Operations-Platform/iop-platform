@@ -1,6 +1,6 @@
 # IOP-278 — Conveyor endpoint heights and optional legs
 
-Status: Completed; full local validation passed, approved publication pending.
+Status: Completed; full local validation passed, integrated into develop and published to origin.
 
 Owner request (2026-12-09): configure whether conveyors have legs, their individual
 leg count, and independent transport surface heights at the two longitudinal ends.
@@ -24,3 +24,4 @@ unconfigured scenes retain their appearance until explicitly configured.
 
 [Execution evidence](../completed/IOP-278-conveyor-heights-legs-plan.md).
 [Full local regression validation and precision correction](../completed/IOP-278-local-validation-plan.md).
+[Approved publication](../completed/IOP-278-publication-plan.md).

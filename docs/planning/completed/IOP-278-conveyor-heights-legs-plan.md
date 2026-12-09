@@ -1,6 +1,6 @@
 # IOP-278 execution plan
 
-Status: Completed; validated locally, publication pending owner approval.
+Status: Completed; integrated into develop and published to origin after local validation.
 Branch: `feature/IOP-278-conveyor-heights-legs` (from clean `develop`).
 Scope: [permanent context](../items/IOP-278-conveyor-heights-legs.md).
 
@@ -53,3 +53,7 @@ Checked 289 local links in changed documentation; IDs and mirrored statuses matc
 Implementation review confirms inward dependencies and reusable UI controls; the
 Three.js adapter alone owns rendering/raycasting. Heights apply along local X,
 including curved templates; this does not infer separately surveyed path heights.
+
+The owner-requested [full local follow-up](IOP-278-local-validation-plan.md)
+adds missing persistence/invalid-draft coverage and corrects metric boundary
+rounding. See [approved publication](IOP-278-publication-plan.md) for final closure.
