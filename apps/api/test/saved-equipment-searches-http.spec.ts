@@ -58,13 +58,21 @@ describe("personal equipment searches HTTP", () => {
   });
   test("current permissions, malformed references and persistence failures use sanitized errors", async () => {
     await call("post").send({ ...input, userId: "other" }).expect(400);
-    await call("post").send({ ...input, codes: ["one"] }).expect(400);
+    await call("post").send({ ...input, codes: [] }).expect(400);
     await call("post", "/bad/remove").send({}).expect(400);
     actor = "revoked";
     await call("get").expect(403); await call("post").send(input).expect(403);
     await call("post", `/${id}/remove`).send({}).expect(403);
     actor = "reader"; unavailable = true;
     expect((await call("get").expect(503)).body.code).toBe("persistence_unavailable");
+  });
+  test("single-equipment searches can be saved successively and listed together", async () => {
+    for (const name of ["First search", "Second search"]) {
+      const saved = (await call("post").send({ ...input, name, codes: [input.codes[0]] }).expect(201)).body;
+      expect(saved.codes).toEqual([input.codes[0]]);
+    }
+    expect((await call("get").expect(200)).body.map((search: SavedEquipmentSearch) => search.name))
+      .toEqual(["First search", "Second search"]);
   });
   test("the report endpoint accepts the entire 53-code selection and rejects 101", async () => {
     const selection = { from: "2026-01-01", toExclusive: "2026-09-01", months: ["2026-01", "2026-08"],

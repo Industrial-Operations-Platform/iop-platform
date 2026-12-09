@@ -4,12 +4,12 @@ import type { PgReportingProfiles } from "../src/modules/oip/adapters/postgres/r
 import { equipmentSearchSet } from "../src/modules/oip/domain/saved-equipment-search";
 
 const value = { name: "Sensor set", sector: "Hall A", area: "Area A", codes: ["=01+11.01-B1", "=01+11.05-B2"] };
-test("saved search validation retains exact literal codes and bounds only named multi-equipment sets", async () => {
+test("saved search validation retains exact literal codes and bounds only named equipment sets", async () => {
   const create = jest.fn().mockResolvedValue(value), list = jest.fn(), remove = jest.fn();
   const app = new SavedEquipmentSearches({ create, list, remove });
   const invalid = [null, [], {}, { ...value, actor: "other" }, { ...value, name: " " },
     { ...value, name: "a".repeat(81) }, { ...value, name: "x\n" }, { ...value, sector: null },
-    { ...value, area: "a\0" }, { ...value, codes: ["one"] }, { ...value, codes: ["one", "one"] },
+    { ...value, area: "a\0" }, { ...value, codes: [] }, { ...value, codes: ["one", "one"] },
     { ...value, codes: ["", "two"] }, { ...value, codes: [1, 2] }, { ...value, codes: Array(101).fill("x") },
     { ...value, codes: Array.from({ length: 100 }, (_, n) => `${n}${"x".repeat(300)}`) }];
   for (const input of invalid) expect(() => app.create("reader", input)).toThrow("invalid_selection");
@@ -17,6 +17,8 @@ test("saved search validation retains exact literal codes and bounds only named 
   await app.create("reader", { ...value, name: " Sensor set " });
   expect(create).toHaveBeenCalledWith("reader", value);
   expect(equipmentSearchSet({ ...value, codes: ["=_%' with punctuation", "=-2"] }).codes[0]).toBe("=_%' with punctuation");
+  await app.create("reader", { ...value, codes: ["one"] });
+  expect(create).toHaveBeenLastCalledWith("reader", { ...value, codes: ["one"] });
   expect(equipmentSearchSet({ ...value, codes: Array.from({ length: 100 }, (_, n) => `=S${n}`) }).codes).toHaveLength(100);
   expect(() => app.remove("reader", "not-a-uuid")).toThrow("invalid_selection");
   expect(remove).not.toHaveBeenCalled();

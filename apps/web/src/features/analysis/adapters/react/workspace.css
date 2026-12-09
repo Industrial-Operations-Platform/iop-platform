@@ -4,7 +4,7 @@
   padding-block: 12px;
   margin-block: 12px;
 }
-.analysis-save-search { margin-top: 12px; }
+.analysis-save-search { margin-bottom: 12px; }
 .analysis-save-search form { display: grid; gap: 12px; }
 .analysis-saved-search-tools { align-items: end; }
 .analysis-saved-search-list {

@@ -14,7 +14,7 @@ for (const scenario of [
 ]) test(`save and reopen 53 sensors across five sections at ${scenario.width}px in ${scenario.language}`, async ({ page }, info) => {
   const translate = (source: string) => scenario.language === "de" ? german[source] ?? source : source;
   const text = (source: string, value: string | number) => translate(source).replace("{0}", String(value));
-  await page.setViewportSize({ width: scenario.width, height: 1000 });
+  await page.setViewportSize({ width: scenario.width, height: 720 });
   await page.addInitScript(value => { localStorage.setItem("iop.language", value.language); localStorage.setItem("iop.appearance", value.appearance); }, scenario);
   const fixture = await installDesktopConsistencyFixture(page), requests: ReportRequest[] = [], errors: string[] = [];
   let saved: SavedEquipmentSearch[] = [];
@@ -38,7 +38,7 @@ for (const scenario of [
   });
   await page.route("**/api/v1/analytics/equipment-searches", route => {
     if (route.request().method() === "GET") return route.fulfill({ json: saved });
-    const value = { ...route.request().postDataJSON(), id: "83ff1bf2-313a-4761-8226-b33ca15aa454", createdAt: "2026-12-04T12:00:00.000Z" };
+    const value = { ...route.request().postDataJSON(), id: `83ff1bf2-313a-4761-8226-${String(saved.length + 1).padStart(12, "0")}`, createdAt: "2026-12-04T12:00:00.000Z" };
     saved.push(value); return route.fulfill({ status: 201, json: value });
   });
   await page.route("**/api/v1/analytics/equipment-searches/*/remove", route => {
@@ -84,6 +84,15 @@ for (const scenario of [
   await dialog.getByRole("searchbox", { name: translate("Filter saved searches"), exact: true }).fill("Five");
   await dialog.getByRole("button", { name: text("Load {0}", "Five sensor sections"), exact: true }).click();
   await expect(open).toBeEnabled();
+  await page.setViewportSize({ width: scenario.width, height: 600 });
+  const body = dialog.locator(".iop-dialog-body");
+  expect(await body.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
+  await body.evaluate(element => { element.scrollTop = 0; });
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await body.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole("button", { name: translate("Clear equipment selection"), exact: true })).toBeInViewport({ ratio: 1 });
+  await dialog.screenshot({ path: info.outputPath("fixed-actions-53-sensors.png") });
   await expect(dialog.getByRole("list", { name: translate("Selected equipment"), exact: true }).getByRole("checkbox")).toHaveCount(53);
   expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await open.click(); await expect.poll(() => requests.at(-1)?.filters?.equipment?.length).toBe(53);
@@ -95,5 +104,22 @@ for (const scenario of [
   await expect(dialog.getByText(translate("Saved search removed."), { exact: true })).toBeVisible();
   expect(saved).toEqual([]); await expect(open).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await input.fill(choices[0].code);
+  await expect(dialog.getByRole("list", { name: translate("Matching equipment"), exact: true }).getByRole("checkbox")).toHaveCount(1);
+  await dialog.getByRole("button", { name: translate("Clear equipment selection"), exact: true }).click();
+  await dialog.getByRole("list", { name: translate("Matching equipment"), exact: true }).getByRole("checkbox").check();
+  const beforeSaves = requests.length;
+  for (const name of ["Single sensor", "Another saved search"]) {
+    await dialog.getByRole("button", { name: translate("Save this selection"), exact: true }).click();
+    await dialog.getByRole("textbox", { name: translate("Search name"), exact: true }).fill(name);
+    await dialog.getByRole("button", { name: text("Save search ({0})", 1), exact: true }).click();
+    await expect(dialog.getByText(translate("Search saved."), { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: translate("Save this selection"), exact: true })).toBeEnabled();
+  }
+  expect(saved.map(value => value.name)).toEqual(["Single sensor", "Another saved search"]);
+  expect(saved.every(value => value.codes.length === 1 && value.codes[0] === choices[0].code)).toBe(true);
+  await dialog.getByRole("button", { name: text("Load {0}", "Single sensor"), exact: true }).click();
+  await expect(dialog.getByRole("button", { name: text("Open analysis ({0})", 1), exact: true })).toBeInViewport({ ratio: 1 });
+  expect(requests).toHaveLength(beforeSaves);
   expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
 });
