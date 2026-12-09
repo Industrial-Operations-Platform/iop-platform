@@ -2,12 +2,6 @@ const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = require('node:fs');
 const { join } = require('node:path');
 const { tmpdir } = require('node:os');
 const { committedSqlMigrations, migrationCount, migrationHistory, migrationTables } = require('./migration-catalog.cjs');
-const { demoMaintenanceMigrations } = require('../dist/demo-maintenance');
-
-test('reviewed demo maintenance history matches every committed SQL migration', () => {
-  expect(demoMaintenanceMigrations).toEqual(migrationHistory().map(({ name }) => name));
-});
-
 test('SQL inventory excludes non-SQL files and directories and preserves sorted names independently', () => {
   const directory = mkdtempSync(join(tmpdir(), 'iop-migration-catalog-'));
   try {

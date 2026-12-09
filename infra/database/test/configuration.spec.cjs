@@ -1,6 +1,12 @@
 const { spawnSync } = require('node:child_process');
 const { resolve } = require('node:path');
 const { configuration, provisioningConfiguration } = require('../dist/configuration.js');
+const { demoMaintenanceMigrations } = require('../dist/demo-maintenance');
+const { migrationHistory } = require('./migration-catalog.cjs');
+
+test('reviewed demo maintenance history matches every committed SQL migration before integration setup', () => {
+  expect(demoMaintenanceMigrations).toEqual(migrationHistory().map(({ name }) => name));
+});
 
 const env = {
   IOP_DATABASE_MODE: 'local', IOP_DATABASE_HOST: '127.0.0.1',

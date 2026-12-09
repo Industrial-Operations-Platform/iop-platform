@@ -1,6 +1,6 @@
 # IOP-277 — Restore CI demo migration admission
 
-Status: In progress.
+Status: Completed locally; publication approval pending.
 
 Owner request (2026-12-09): diagnose and fix the failing GitHub Actions validation
 after publishing BJ. Actions run [48261720443](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/48261720443)
@@ -21,4 +21,4 @@ Related: [IOP-275](IOP-275-equipment-search-ux.md) and
 [IOP-276](IOP-276-belt-junction.md). Reuse existing database tooling under Accepted
 ADR-0032/0034; no migration, production reset or architectural pattern change.
 
-[Execution](../active/IOP-277-ci-demo-migrations-plan.md).
+[Execution and validation](../completed/IOP-277-ci-demo-migrations-plan.md).

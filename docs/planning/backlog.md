@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-277 — Restore CI demo migration admission](items/IOP-277-ci-demo-migrations.md) | In progress |
+| [IOP-277 — Restore CI demo migration admission](items/IOP-277-ci-demo-migrations.md) | Completed locally; publication approval pending |
 
 ## Contiguous belt junction
 
