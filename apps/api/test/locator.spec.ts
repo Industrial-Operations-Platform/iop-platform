@@ -1,6 +1,36 @@
 import { Locator, type Store, type Transaction, type References } from '../src/modules/asset-locator/application/locator';
 import { demonstration, LocatorError, validContent, type Scene, type Revision, type Asset, type Reference } from '../src/modules/asset-locator/domain/locator';
 
+test('transport endpoint heights and exact leg counts survive revisions, omission and compatible conversion', async () => {
+  const h = harness(), content = demonstration();
+  const profile = { startHeight: .2, endHeight: .4, legCount: 5 };
+  content.components = [{ ...content.components[0], kind: 'conveyor', transportProfile: profile }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Inclined conveyor', content });
+  const legacy = structuredClone(first.content); delete legacy.components[0].transportProfile;
+  legacy.components[0].kind = 'roller-conveyor';
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Legacy edit', content: legacy });
+  expect(second.content.components[0].transportProfile).toEqual(profile);
+  const edit = structuredClone(second.content); edit.components[0].transportProfile!.legCount = 0;
+  const third = await h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Remove legs', content: edit });
+  expect(third.content.components[0].transportProfile?.legCount).toBe(0);
+  expect(h.revisions[0].scene.content.components[0].transportProfile).toEqual(profile);
+  const converted = structuredClone(third.content); converted.components[0].kind = 'sensor'; delete converted.components[0].transportProfile;
+  const last = await h.app.save('manager', { id: first.id, expectedRevision: 3, note: 'Convert', content: converted });
+  expect(last.content.components[0]).not.toHaveProperty('transportProfile');
+});
+
+test('transport profiles reject incompatible kinds, invalid heights, fractional counts and unknown fields', () => {
+  const component = { ...demonstration().components[0], kind: 'conveyor', height: .02 };
+  const validate = (transportProfile: unknown, kind = 'conveyor') => validContent({ ...demonstration(), components: [{ ...component, kind, transportProfile }] });
+  const profile = { startHeight: .1, endHeight: .2, legCount: 4 };
+  for (const legCount of [-1, 65, 1.5, NaN, Infinity, '4']) expect(() => validate({ ...profile, legCount })).toThrow(LocatorError);
+  for (const height of [0, -.1, .019, 1.01, NaN, Infinity, null]) for (const key of ['startHeight', 'endHeight'])
+    expect(() => validate({ ...profile, [key]: height })).toThrow(LocatorError);
+  expect(() => validate({ ...profile, extra: true })).toThrow(LocatorError);
+  expect(() => validate(profile, 'sensor')).toThrow(LocatorError);
+  for (const legCount of [0, 1, 5, 64]) expect(validate({ ...profile, legCount }).components[0].transportProfile?.legCount).toBe(legCount);
+});
+
 test('belt junction settings survive immutable revisions and omission, and clear on conversion', async () => {
   const h = harness(), content = demonstration();
   content.components = [{ ...content.components[0], kind: 'belt-junction', junctionLayout: { count: 11, angle: 60, side: 'right' } }];

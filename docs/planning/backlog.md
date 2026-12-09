@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Conveyor endpoint heights and optional legs
+
+| Task context | Status |
+| --- | --- |
+| [IOP-278 — Conveyor endpoint heights and optional legs](items/IOP-278-conveyor-heights-legs.md) | Completed; validated locally, publication pending owner approval |
+
 ## CI demo migration admission
 
 | Task context | Status |

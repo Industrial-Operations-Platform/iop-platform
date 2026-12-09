@@ -28,7 +28,17 @@ export class LocatorJunctionLayoutDto {
   @ApiProperty({ enum: ['left', 'right'] })
   side!: 'left' | 'right';
 }
+export class LocatorTransportProfileDto {
+  @ApiProperty({ minimum: .001, maximum: 1, description: 'Surface Y at the local -X end in normalized vertical units; at least the body height.' })
+  startHeight!: number;
+  @ApiProperty({ minimum: .001, maximum: 1, description: 'Surface Y at the local +X end. XZ footprint is unchanged by inclination.' })
+  endHeight!: number;
+  @ApiProperty({ type: 'integer', minimum: 0, maximum: 64, description: 'Individual vertical legs; zero disables legs.' })
+  legCount!: number;
+}
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: LocatorTransportProfileDto, description: 'Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged.' })
+  transportProfile?: LocatorTransportProfileDto;
   @ApiPropertyOptional({ type: LocatorJunctionLayoutDto, description: 'Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left.' })
   junctionLayout?: LocatorJunctionLayoutDto;
   @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 256, description: 'Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers.' })

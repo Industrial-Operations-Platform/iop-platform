@@ -6967,6 +6967,34 @@
           "referenceComponentId"
         ]
       },
+      "LocatorTransportProfileDto": {
+        "type": "object",
+        "properties": {
+          "startHeight": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 1,
+            "description": "Surface Y at the local -X end in normalized vertical units; at least the body height."
+          },
+          "endHeight": {
+            "type": "number",
+            "minimum": 0.001,
+            "maximum": 1,
+            "description": "Surface Y at the local +X end. XZ footprint is unchanged by inclination."
+          },
+          "legCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 64,
+            "description": "Individual vertical legs; zero disables legs."
+          }
+        },
+        "required": [
+          "startHeight",
+          "endHeight",
+          "legCount"
+        ]
+      },
       "LocatorJunctionLayoutDto": {
         "type": "object",
         "properties": {
@@ -7062,6 +7090,14 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "transportProfile": {
+            "description": "Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorTransportProfileDto"
+              }
+            ]
+          },
           "junctionLayout": {
             "description": "Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left.",
             "allOf": [

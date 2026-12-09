@@ -1,7 +1,7 @@
 import { LocatorError, exact, identifier, text, validComponent, validContent, demonstration, componentCatalog, type Scene, type SceneContent, type Revision, type Reference, type Asset, type Problems, type SaveScene, type Component } from '../domain/locator';
 import type { ClassificationEvidenceSource } from './classification-evidence';
 import { equipmentLocationRequest, type EquipmentLink, type EquipmentLocationRequest } from './equipment-location';
-import { isRollerKind, type TemplateDefaults } from '../domain/locator';
+import { isTransportKind, isRollerKind, type TemplateDefaults } from '../domain/locator';
 import { modelState, type ModelCandidate, type ModelPreview } from '../domain/model-preparation';
 import { importTypes, saveType, type ComponentTypeStore } from './component-types';
 import type { ComponentType } from '../domain/component-types';
@@ -150,6 +150,8 @@ export class Locator {
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
+        if (isTransportKind(component.kind) && before && isTransportKind(before.kind) && component.transportProfile === undefined && before.transportProfile)
+          component = { ...component, transportProfile: { ...before.transportProfile } };
         if (component.kind === 'belt-junction' && before?.kind === component.kind && component.junctionLayout === undefined && before.junctionLayout !== undefined)
           return { ...component, junctionLayout: { ...before.junctionLayout } };
         return component.kind === 'multi-belt' && before?.kind === 'multi-belt' && component.beltLayout === undefined && before.beltLayout !== undefined

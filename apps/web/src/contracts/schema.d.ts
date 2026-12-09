@@ -2496,6 +2496,14 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorTransportProfileDto: {
+            /** @description Surface Y at the local -X end in normalized vertical units; at least the body height. */
+            startHeight: number;
+            /** @description Surface Y at the local +X end. XZ footprint is unchanged by inclination. */
+            endHeight: number;
+            /** @description Individual vertical legs; zero disables legs. */
+            legCount: number;
+        };
         LocatorJunctionLayoutDto: {
             count: number;
             /**
@@ -2523,6 +2531,8 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged. */
+            transportProfile?: components["schemas"]["LocatorTransportProfileDto"];
             /** @description Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left. */
             junctionLayout?: components["schemas"]["LocatorJunctionLayoutDto"];
             /** @description Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers. */

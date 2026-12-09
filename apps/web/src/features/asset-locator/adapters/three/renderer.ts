@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { applyTransportProfile } from './transport-profile';
 import { isRollerKind, type Component, type Scene } from '../../domain/models';
 import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
@@ -50,6 +51,10 @@ export function thumbnailMatrix(component: Component, tileWidth: number, tileDep
   source.rotation.y = -component.rotation * Math.PI / 180;
   source.scale.set(component.width * SCALE, component.height * sceneUnits.vertical, component.depth * sourceDepth);
   source.updateMatrix();
+  if (component.transportProfile) {
+    source.matrix.elements[13] = ((component.transportProfile.startHeight + component.transportProfile.endHeight) / 2 - component.height / 2) * sceneUnits.vertical;
+    source.matrix.elements[1] = (component.transportProfile.endHeight - component.transportProfile.startHeight) * sceneUnits.vertical;
+  }
   return new THREE.Matrix4().makeScale(tileWidth / SCALE, heightScale, tileDepth / sourceDepth).multiply(source.matrix);
 }
 /** Reusable geometry templates render normalized schematic units, never plant meters. */
@@ -70,12 +75,12 @@ export function componentGeometry(component: Component, palette: Identity, atten
   }
   else if (component.kind === 'belt-junction') {
     addBeltJunction(group, w, d, h, junctionLayoutFor(component), material, frame,
-      metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
+      component.transportProfile ? 0 : metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
   }
   else if (component.kind === 'multi-belt') {
     const layout = beltLayoutFor(component);
     addMultiBeltConveyor(group, w, d, h, layout.count, layout.width * depthScale, material, frame,
-      metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
+      component.transportProfile ? 0 : metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
   }
   else if (component.kind === 'curve') {
     // The footprint is centered like every other template. Independent radii
@@ -175,7 +180,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
       const railThickness = Math.min(w, d) * 0.06, supportThickness = Math.min(0.7, Math.min(w, d) * 0.12);
       for (const z of [-(d - railThickness) / 2, (d - railThickness) / 2])
         box(w, h * 0.28, railThickness, 0, h * 0.65, z, frame);
-      const supportHeight = metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2;
+      const supportHeight = component.transportProfile ? 0 : metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2;
       for (const x of [-w * 0.35, w * 0.35])
         for (const z of [-d * 0.35, d * 0.35])
           if (supportHeight) box(supportThickness, supportHeight, supportThickness, x, -h / 2 - supportHeight / 2, z, frame);
@@ -187,6 +192,7 @@ export function componentGeometry(component: Component, palette: Identity, atten
       box(w * 0.8, 0.8, d * 0.8, 0, -h * 0.32, 0, frame);
     }
   }
+  if (component.transportProfile) applyTransportProfile(group, component, w, d, h, frame, metric);
   addSelectionOutline(group, palette, selected);
   group.position.set((component.x - 0.5) * SCALE, (component.elevation ?? 0) * sceneUnits.vertical + h / 2 + (metric ? 0 : 1), (component.y - 0.5) * depthScale);
   group.rotation.y = -component.rotation * Math.PI / 180;

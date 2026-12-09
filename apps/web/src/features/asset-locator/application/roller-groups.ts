@@ -1,10 +1,10 @@
-import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
+import { isTransportKind, isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
 import { defaultBeltLayout } from '../domain/multi-belt';
 import { defaultJunctionLayout } from '../domain/belt-junction';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { junctionLayout, rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
-  return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
+  const { transportProfile, junctionLayout, rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
+  return { ...rest, kind, ...(isTransportKind(kind) && transportProfile ? { transportProfile: { ...transportProfile } } : {}), ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
     ...(kind === 'tapered-roller-curve' ? { rollerCount: rollerCount ?? 16 } : {}),
     ...(kind === 'belt-junction' ? { junctionLayout: { ...(junctionLayout ?? defaultJunctionLayout) } } : {}),
     ...(kind === 'multi-belt' ? { beltLayout: beltLayout ?? defaultBeltLayout(component.depth) } : {}), verification: 'provisional' };

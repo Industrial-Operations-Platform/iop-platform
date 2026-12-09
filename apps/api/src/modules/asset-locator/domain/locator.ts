@@ -6,6 +6,7 @@ export const componentKinds = ['conveyor', 'belt-junction', 'multi-belt', 'taper
 export type ComponentKind = typeof componentKinds[number];
 export type RollerKind = 'roller-conveyor' | 'roller-curve' | 'roller-s-curve';
 export function isRollerKind(kind: ComponentKind): kind is RollerKind { return kind === 'roller-conveyor' || kind === 'roller-curve' || kind === 'roller-s-curve'; }
+export function isTransportKind(kind: ComponentKind): boolean { return isRollerKind(kind) || ['conveyor', 'multi-belt', 'belt-junction', 'curve', 's-curve', 'tapered-roller-curve'].includes(kind); }
 export const rollerGroupLimits = { groups: 32, rollersPerGroup: 64, totalRollers: 256 } as const;
 export interface RollerGroup { rollerCount: number; motorRoller: number | null }
 export interface ScaleEstimate { referenceWidthMeters: number; referenceComponentId: string }
@@ -19,6 +20,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  transportProfile?: { startHeight: number; endHeight: number; legCount: number };
   rollerCount?: number;
   junctionLayout?: { count: number; angle: 45 | 60; side: 'left' | 'right' };
   beltLayout?: { count: number; width: number };
@@ -128,16 +130,28 @@ function bounded(value: unknown, min: number, max: number): number {
   return value;
 }
 export function validComponent(value: unknown): Component {
+  const hasTransport = !!value && typeof value === 'object' && Object.hasOwn(value, 'transportProfile');
   const hasJunction = !!value && typeof value === 'object' && Object.hasOwn(value, 'junctionLayout');
   const hasCount = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerCount');
   const hasBelts = !!value && typeof value === 'object' && Object.hasOwn(value, 'beltLayout');
   const hasType = !!value && typeof value === 'object' && Object.hasOwn(value, 'componentTypeId');
   const hasGroups = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerGroups');
   const hasDimensions = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerDimensions');
-  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasJunction ? ['junctionLayout'] : []), ...(hasCount ? ['rollerCount'] : []), ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
+  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasTransport ? ['transportProfile'] : []), ...(hasJunction ? ['junctionLayout'] : []), ...(hasCount ? ['rollerCount'] : []), ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
+  if (hasTransport) {
+    if (!isTransportKind(result.kind)) throw new LocatorError('invalid_locator');
+    exact(value.transportProfile, ['startHeight', 'endHeight', 'legCount']);
+    const profile = value.transportProfile;
+    if (!Number.isSafeInteger(profile.legCount)) throw new LocatorError('invalid_locator');
+    result.transportProfile = {
+      startHeight: bounded(profile.startHeight, result.height, 1),
+      endHeight: bounded(profile.endHeight, result.height, 1),
+      legCount: bounded(profile.legCount, 0, 64),
+    };
+  }
   if (hasType) result.componentTypeId = identifier(value.componentTypeId);
   if (hasCount) {
     if (result.kind !== 'tapered-roller-curve' || !Number.isSafeInteger(value.rollerCount)) throw new LocatorError('invalid_locator');

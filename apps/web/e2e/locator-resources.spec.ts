@@ -103,6 +103,48 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
 }
 
 for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: 'en' as const, appearance: 'light' as const }, { name: 'mobile', width: 390, height: 844, language: 'de' as const, appearance: 'dark' as const }]) {
+  test(`Conveyor endpoint heights and legs persist on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);
+    fixture.scenes[0].content.widthMeters = 40;
+    const label = (en: string, de: string) => variant.language === 'de' ? de : en;
+    const main = page.getByRole('main');
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('button', { name: /Assembly conveyor/ }).click();
+    const start = label('Start surface height (-X)', 'Oberflaechenhoehe Anfang (-X)');
+    const end = label('End surface height (+X)', 'Oberflaechenhoehe Ende (+X)');
+    await main.getByRole('combobox', { name: start + ' ' + label('Unit', 'Einheit'), exact: true }).selectOption('m');
+    await main.getByRole('spinbutton', { name: start, exact: true }).fill('1');
+    await main.getByRole('combobox', { name: end + ' ' + label('Unit', 'Einheit'), exact: true }).selectOption('m');
+    await main.getByRole('spinbutton', { name: end, exact: true }).fill('2');
+    const count = main.getByRole('spinbutton', { name: label('Individual leg count', 'Anzahl einzelner Stuetzbeine'), exact: true });
+    const save = main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true });
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Incline the surface and configure five legs');
+    await count.fill('3.5'); await expect(save).toBeDisabled();
+    await count.fill('5'); await expect(save).toBeEnabled();
+    await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('inclined-conveyor-3d.png') });
+    await main.locator('[data-tool="modify"]').screenshot({ path: info.outputPath('inclined-conveyor-editor.png') });
+    await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
+    const saved = fixture.saves[0].content.components.find(component => component.id === 'conveyor-a')!;
+    expect(saved.transportProfile).toEqual({ startHeight: 1 / 12, endHeight: 2 / 12, legCount: 5 });
+    expect(saved).toMatchObject({ x: .6, y: .6, width: .2, depth: .04 });
+    await page.reload();
+    await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('button', { name: /Assembly conveyor/ }).click();
+    await expect(count).toHaveValue('5');
+    await expect(main.getByRole('spinbutton', { name: end, exact: true })).toHaveValue('2');
+    await main.getByRole('checkbox', { name: label('Has legs', 'Mit Stuetzbeinen'), exact: true }).uncheck();
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Remove conveyor legs');
+    await save.click(); await expect.poll(() => fixture.saves.length).toBe(2);
+    expect(fixture.saves[1].content.components.find(component => component.id === 'conveyor-a')?.transportProfile?.legCount).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
   test(`Belt junction settings persist on ${variant.name}`, async ({ page }, info) => {
     await page.setViewportSize(variant);
     const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);
@@ -693,7 +735,7 @@ for (const scenario of [
     await button('Focus selected component', 'Ausgewählte Komponente fokussieren').click();
     for (const [first, second] of [[number('Length', 'Länge'), number('Width', 'Breite')],
       [number('Height', 'Höhe'), number('Transport surface height', 'Transportoberkante')],
-      [number('Position X', 'Position X'), number('Position Y', 'Position Y')]]) {
+      [number('Position X', 'Position X'), number('Position Z', 'Position Z')]]) {
       const a = await first.boundingBox(), b = await second.boundingBox();
       expect(a!.y).toBeCloseTo(b!.y, 0);
       expect(a!.height).toBeCloseTo(b!.height, 0);
@@ -725,7 +767,7 @@ for (const scenario of [
     await left.focus(); await left.press('Space');
     await button('Move higher', 'Höher verschieben').focus(); await button('Move higher', 'Höher verschieben').press('Enter');
     await expect(number('Position X', 'Position X')).toHaveValue('9.9');
-    await expect(number('Position Y', 'Position Y')).toHaveValue('4.9');
+    await expect(number('Position Z', 'Position Z')).toHaveValue('4.9');
     await expect(number('Elevation (unknown if empty)', 'Höhe (leer bedeutet unbekannt)')).toHaveValue('0.7');
     await main.locator('.locator-movement-controls .locator-direction-pad').scrollIntoViewIfNeeded();
     for (const control of [up, down, left, right]) await expect(control).toBeInViewport({ ratio: 1 });

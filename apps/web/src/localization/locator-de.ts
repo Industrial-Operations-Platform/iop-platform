@@ -1,5 +1,13 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Surface endpoints and legs': 'Oberflaechenhoehen und Stuetzbeine',
+  'Start surface height (-X)': 'Oberflaechenhoehe Anfang (-X)',
+  'End surface height (+X)': 'Oberflaechenhoehe Ende (+X)',
+  'Has legs': 'Mit Stuetzbeinen',
+  'Individual leg count': 'Anzahl einzelner Stuetzbeine',
+  'Position Z': 'Position Z',
+  'Y is height above the XZ floor. Endpoint heights refer to the transport surface at local -X and +X; rotation turns these ends with the conveyor.': 'Y ist die Hoehe ueber der XZ-Ebene. Die Endhoehen beziehen sich auf die Transportoberflaeche bei lokal -X und +X; eine Drehung dreht diese Enden mit dem Foerderer.',
+  'Use 1 to 64 individual legs and surface heights at least the body height.': '1 bis 64 einzelne Stuetzbeine und Oberflaechenhoehen mindestens in Korpushoehe verwenden.',
   'Belt junction': 'Gurtanschlussförderer',
   'Contiguous belts with oblique tip': 'Angrenzende Gurte mit schräger Spitze',
   'Junction angle': 'Anschlusswinkel',

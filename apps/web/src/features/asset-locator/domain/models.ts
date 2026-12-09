@@ -16,6 +16,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  transportProfile?: TransportProfile;
   rollerCount?: number;
   junctionLayout?: { count: number; angle: 45 | 60; side: 'left' | 'right' };
   beltLayout?: BeltLayout;
@@ -36,6 +37,7 @@ export interface Component {
   verification: 'provisional' | 'surveyed';
   note: string;
 }
+export interface TransportProfile { startHeight: number; endHeight: number; legCount: number }
 export interface Content {
   widthMeters?: number | null;
   scaleEstimate?: ScaleEstimate | null;

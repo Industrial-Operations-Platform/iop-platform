@@ -669,6 +669,20 @@ Private manifests and verification stay outside Git. See the
 
 ## Verification
 
+IOP-278 adds optional transport endpoint heights and individual leg counts. In
+**Surface endpoints and legs**, set the surface height at local -X and +X (before
+the component's yaw rotation), enable/disable legs and choose 1–64 individual
+legs. Equal endpoint heights keep the surface level. Y is vertical above the XZ
+reference floor; the saved image-local `y` coordinate continues to map to world Z.
+Inclination changes only vertical coordinates and preserves the XZ footprint.
+Metric scenes use m/cm; other scenes use normalized schematic vertical units.
+Heights must be at least the body thickness so the underside stays above the
+floor. These settings override the legacy single elevation for rendering; old
+unconfigured scenes retain their appearance. Saves from older clients preserve
+the profile for the same transport identity, including compatible kind changes.
+Zero legs explicitly removes all supports. Odd counts describe individual legs,
+not pairs; vertical legs are distributed along the body and reach the floor.
+
 Focused API tests cover admission, bootstrap preservation, asset/reference validation,
 optimistic conflicts, authorization and private files. Web tests cover real solid
 geometry, all templates, source navigation, no-WebGL editing and revision saves.
