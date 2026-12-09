@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-276 — Contiguous belt junction](items/IOP-276-belt-junction.md) | Completed locally; publication approval pending |
+| [IOP-276 — Contiguous belt junction](items/IOP-276-belt-junction.md) | Completed; integrated into develop and published to origin |
 
 ## Belt-driven tapered roller curve
 

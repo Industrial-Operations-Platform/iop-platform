@@ -1,6 +1,6 @@
 # IOP-276 — Belt junction execution
 
-Status: Completed locally; publication approval pending. Authorized by the owner's component request on 2026-12-09.
+Status: Completed; integrated into develop and published to origin. Authorized by the owner's component request on 2026-12-09.
 Branch: `feature/IOP-276-belt-junction`, created from clean `develop`.
 [Scope and acceptance](../items/IOP-276-belt-junction.md).
 
@@ -57,6 +57,7 @@ IOP-251/274 contexts are English; no translation-only changes are required.
 
 ## Closure
 
-Item/backlog complete for this implementation; publication remains pending explicit
-owner approval. Plan archived and changes validated for a local story commit.
-No merge/push/deployment was authorized by the component request.
+Implementation committed as `648bcc7`. Owner subsequently approved merging the
+story into develop and pushing both refs to origin on 2026-12-09. Direct remote-head
+checks confirm publication; see the [publication record](IOP-276-publication-plan.md).
+No CI or deployment outcome is asserted.

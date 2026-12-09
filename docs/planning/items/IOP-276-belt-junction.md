@@ -1,6 +1,6 @@
 # IOP-276 — Contiguous belt junction
 
-Status: Completed locally; publication approval pending.
+Status: Completed; integrated into develop and published to origin.
 
 Owner request (2026-12-09): represent BJ / Belt Junction / Gurtanschlussförderer
 from the supplied photograph and schematic, with adjacent narrow belts and an
@@ -23,3 +23,4 @@ ADR-0032/0037. No new storage schema or architectural pattern. Existing installe
 catalog entries/scenes are not reclassified by adding a generic geometry option.
 
 [Execution and validation](../completed/IOP-276-belt-junction-plan.md).
+[Approved publication](../completed/IOP-276-publication-plan.md).
