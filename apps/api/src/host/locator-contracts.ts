@@ -20,7 +20,17 @@ export class LocatorBeltLayoutDto {
   @ApiProperty({ minimum: .000001, maximum: 1, description: 'Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth.' })
   width!: number;
 }
+export class LocatorJunctionLayoutDto {
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 32 })
+  count!: number;
+  @ApiProperty({ enum: [45, 60], description: 'Connection angle between belt travel and the joining main line, in degrees.' })
+  angle!: 45 | 60;
+  @ApiProperty({ enum: ['left', 'right'] })
+  side!: 'left' | 'right';
+}
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: LocatorJunctionLayoutDto, description: 'Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left.' })
+  junctionLayout?: LocatorJunctionLayoutDto;
   @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 256, description: 'Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers.' })
   rollerCount?: number;
   @ApiPropertyOptional({ type: LocatorBeltLayoutDto, description: 'Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions.' })

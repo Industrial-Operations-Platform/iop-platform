@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Contiguous belt junction
+
+| Task context | Status |
+| --- | --- |
+| [IOP-276 — Contiguous belt junction](items/IOP-276-belt-junction.md) | Completed locally; publication approval pending |
+
 ## Belt-driven tapered roller curve
 
 | Task context | Status |

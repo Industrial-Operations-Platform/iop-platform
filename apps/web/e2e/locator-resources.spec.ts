@@ -57,7 +57,7 @@ async function installLocatorFixture(page: Page, canManage: boolean, appearance:
       for (const definition of input.types) if (!componentTypes.some(type => type.code === definition.code)) componentTypes.push({ ...definition, id: `type-${componentTypes.length + 1}`, revision: 1 });
       return route.fulfill({ json: { types: componentTypes } });
     }
-    if (path.endsWith("/context")) return route.fulfill({ json: { componentTypes, canManage, canUploadReference: canManage, ...(templateDefaults ? { templateDefaults } : {}), ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: [...scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), ...uploadedReferences.map(({ id, width, height }) => ({ id, width, height }))], references: canManage ? [...scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })), ...uploadedReferences] : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: componentKinds.map(kind => ({ kind, width: kind === 'tapered-roller-curve' ? .12 : .2, depth: kind === 'tapered-roller-curve' ? .12 : .04, height: .025 })), coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
+    if (path.endsWith("/context")) return route.fulfill({ json: { componentTypes, canManage, canUploadReference: canManage, ...(templateDefaults ? { templateDefaults } : {}), ...(assumedConveyorWidthMeters === undefined ? {} : {assumedConveyorWidthMeters}), referenceDimensions: [...scenes.map(scene => ({ id: scene.content.referenceId, width: 4096, height: 2048 })), ...uploadedReferences.map(({ id, width, height }) => ({ id, width, height }))], references: canManage ? [...scenes.map(scene => ({ id: scene.content.referenceId, name: scene.content.name, group: scene.content.group, width: 4096, height: 2048, kind: "schematic" })), ...uploadedReferences] : [], locations: [{ id: "assembly", label: "Assembly", parentId: "" }], componentCatalog: componentKinds.map(kind => ({ kind, width: (kind === 'tapered-roller-curve' || kind === 'belt-junction') ? .12 : .2, depth: (kind === 'tapered-roller-curve' || kind === 'belt-junction') ? .12 : .04, height: .025 })), coordinateSystem: "image-local normalized", globalCalibration: "pending" } });
     if (path.endsWith("/query")) return route.fulfill({ json: { scenes, total: scenes.length } });
     if (path.endsWith("/detail")) {
       const scene = scenes.find(scene => scene.id === input.id);
@@ -103,6 +103,47 @@ async function appendDriveGroup(page: Page, count: number, language: 'en' | 'de'
 }
 
 for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: 'en' as const, appearance: 'light' as const }, { name: 'mobile', width: 390, height: 844, language: 'de' as const, appearance: 'dark' as const }]) {
+  test(`Belt junction settings persist on ${variant.name}`, async ({ page }, info) => {
+    await page.setViewportSize(variant);
+    const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);
+    fixture.scenes[0].content.components = [];
+    const label = (en: string, de: string) => variant.language === 'de' ? de : en;
+    const main = page.getByRole('main');
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    const focus = main.getByRole('combobox', { name: label('Tool focus', 'Werkzeugauswahl'), exact: true });
+    await focus.selectOption('add');
+    await main.locator('[data-tool="add"]').getByRole('combobox', { name: label('Template family', 'Vorlagenfamilie'), exact: true }).selectOption('belts');
+    await main.locator('[data-tool="add"]').getByRole('combobox', { name: label('Component template', 'Komponentenvorlage'), exact: true }).selectOption('belt-junction');
+    await main.getByRole('button', { name: label('Add reusable component at center', 'Wiederverwendbare Komponente mittig hinzufügen'), exact: true }).click();
+    await focus.selectOption('modify');
+    const count = main.getByRole('spinbutton', { name: label('Belt count', 'Anzahl der Gurte'), exact: true });
+    const save = main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true });
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Configure adjacent junction belts');
+    await count.fill('0'); await expect(save).toBeDisabled();
+    await count.fill('12'); await expect(save).toBeEnabled();
+    await main.getByRole('combobox', { name: label('Junction angle', 'Anschlusswinkel'), exact: true }).selectOption('60');
+    await main.getByRole('combobox', { name: label('Junction side', 'Anschlussseite'), exact: true }).selectOption('right');
+    await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
+    await main.getByRole('combobox', { name: label('View preset', 'Ansichtsvorlage'), exact: true }).selectOption('top');
+    await main.locator('.locator-canvas canvas').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('belt-junction-responsive.png'), fullPage: true });
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('belt-junction-3d.png') });
+    await main.locator('[data-tool="modify"]').screenshot({ path: info.outputPath('belt-junction-editor.png') });
+    await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
+    const component = fixture.saves[0].content.components.at(-1)!;
+    expect(component).toMatchObject({ kind: 'belt-junction', junctionLayout: { count: 12, angle: 60, side: 'right' }, assetId: '' });
+    expect(component).not.toHaveProperty('rollerGroups');
+    await page.reload();
+    await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
+    await main.locator('.locator-scene-card').first().click();
+    await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
+    await main.getByRole('button', { name: 'Belt junction — ' + label('Belt junction', 'Gurtanschlussförderer'), exact: true }).click();
+    await expect(count).toHaveValue('12');
+    await expect(main.getByRole('combobox', { name: label('Junction angle', 'Anschlusswinkel'), exact: true })).toHaveValue('60');
+    await expect(main.getByRole('combobox', { name: label('Junction side', 'Anschlussseite'), exact: true })).toHaveValue('right');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
   test(`Tapered roller curve count persists on ${variant.name}`, async ({ page }, info) => {
     await page.setViewportSize(variant);
     const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);

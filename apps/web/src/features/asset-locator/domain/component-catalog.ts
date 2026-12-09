@@ -19,6 +19,7 @@ const categories: ComponentCategory[] = [
 const definitions: Record<ComponentKind, Omit<ComponentTemplate, 'kind'>> = {
   'tapered-roller-curve': { familyId: 'rollers', label: 'Belt-driven tapered roller curve', variant: 'Tapered rollers (45°)' },
   conveyor: { familyId: 'belts', label: 'conveyor', variant: 'Straight' },
+  'belt-junction': { familyId: 'belts', label: 'Belt junction', variant: 'Contiguous belts with oblique tip' },
   'multi-belt': { familyId: 'belts', label: 'Multi-belt conveyor', variant: 'Multiple belts' },
   curve: { familyId: 'belts', label: 'curve', variant: 'Curve' },
   's-curve': { familyId: 'belts', label: 's-curve', variant: 'S-curve' },

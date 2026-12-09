@@ -1,10 +1,12 @@
 import { isRollerKind, rollerGroupLimits, type Component, type ComponentKind, type RollerGroup } from '../domain/models';
 import { defaultBeltLayout } from '../domain/multi-belt';
+import { defaultJunctionLayout } from '../domain/belt-junction';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
+  const { junctionLayout, rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
   return { ...rest, kind, ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
     ...(kind === 'tapered-roller-curve' ? { rollerCount: rollerCount ?? 16 } : {}),
+    ...(kind === 'belt-junction' ? { junctionLayout: { ...(junctionLayout ?? defaultJunctionLayout) } } : {}),
     ...(kind === 'multi-belt' ? { beltLayout: beltLayout ?? defaultBeltLayout(component.depth) } : {}), verification: 'provisional' };
 }
 

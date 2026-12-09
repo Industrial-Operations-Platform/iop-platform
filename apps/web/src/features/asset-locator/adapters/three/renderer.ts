@@ -5,6 +5,8 @@ import type { Identity } from '../../../../design/identity';
 import { sceneUnits } from '../../domain/measurements';
 import { addRollerConveyor } from './roller-conveyor';
 import { addTaperedRollerCurve } from './tapered-roller-curve';
+import { addBeltJunction } from './belt-junction';
+import { junctionLayoutFor } from '../../domain/belt-junction';
 import { addMultiBeltConveyor } from './multi-belt';
 import { beltLayoutFor } from '../../domain/multi-belt';
 import { panCamera, presetCamera, tiltCamera, type CameraPreset } from './camera-motion';
@@ -65,6 +67,10 @@ export function componentGeometry(component: Component, palette: Identity, atten
   }
   else if (isRollerKind(component.kind)) {
     addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined);
+  }
+  else if (component.kind === 'belt-junction') {
+    addBeltJunction(group, w, d, h, junctionLayoutFor(component), material, frame,
+      metric ? Math.max(0, (component.elevation ?? 0) * sceneUnits.vertical) : 2);
   }
   else if (component.kind === 'multi-belt') {
     const layout = beltLayoutFor(component);

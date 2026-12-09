@@ -105,6 +105,13 @@ multi-belt identity's settings; conversion to another kind removes them. No new
 table or migration is needed. Scope, asset identity and survey evidence retain
 their existing meanings.
 
+IOP-276 adds optional `junctionLayout` for `belt-junction` snapshots: integer `count`
+(1–32), `angle` (45 or 60 degrees) and `side` (`left`/`right`). Contiguous strip
+width derives from total component depth/count. Omission preserves settings for
+the same identity and kind; conversion removes them. Legacy unconfigured junctions
+use provisional drawing defaults. Existing generic `junction` and `multi-belt`
+components retain their geometry. No table, permission or migration changes.
+
 IOP-254 adds Administrator-owned PNG ingestion to the same scoped private reference
 catalog. Original content-addressed images remain immutable; bounded structural/
 checksum admission precedes file publication. The existing Locator management

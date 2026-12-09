@@ -2385,7 +2385,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "belt-junction" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
             id: string;
@@ -2403,7 +2403,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "belt-junction" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
             id: string;
@@ -2418,7 +2418,7 @@ export interface components {
              * @description Default schematic representation for future additions; never a surveyed shape.
              * @enum {string}
              */
-            kind: "conveyor" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "belt-junction" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             source: string;
             sourcePage: number | null;
         };
@@ -2464,7 +2464,7 @@ export interface components {
         };
         LocatorTemplateDto: {
             /** @enum {string} */
-            kind: "conveyor" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "belt-junction" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             width: number;
             depth: number;
             height: number;
@@ -2496,6 +2496,16 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorJunctionLayoutDto: {
+            count: number;
+            /**
+             * @description Connection angle between belt travel and the joining main line, in degrees.
+             * @enum {number}
+             */
+            angle: 45 | 60;
+            /** @enum {string} */
+            side: "left" | "right";
+        };
         LocatorBeltLayoutDto: {
             count: number;
             /** @description Individual belt width in normalized scene-depth units. Count multiplied by width must fit the component depth. */
@@ -2513,6 +2523,8 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left. */
+            junctionLayout?: components["schemas"]["LocatorJunctionLayoutDto"];
             /** @description Roller count for a belt-driven tapered roller curve. Omission uses 16 rollers. */
             rollerCount?: number;
             /** @description Parallel belt layout for multi-belt geometry. Omission preserves the same multi-belt component configuration; legacy unconfigured models use schematic proportions. */
@@ -2525,7 +2537,7 @@ export interface components {
             rollerGroups?: components["schemas"]["LocatorRollerGroupDto"][];
             id: string;
             /** @enum {string} */
-            kind: "conveyor" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
+            kind: "conveyor" | "belt-junction" | "multi-belt" | "tapered-roller-curve" | "roller-conveyor" | "roller-curve" | "roller-s-curve" | "curve" | "s-curve" | "junction" | "lift" | "motor" | "photoelectric-sensor" | "sensor" | "scanner" | "scale" | "cabinet" | "equipment";
             label: string;
             x: number;
             y: number;

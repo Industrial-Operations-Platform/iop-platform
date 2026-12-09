@@ -6,6 +6,7 @@ import type { TemplateDefaults } from '../domain/models';
 import type { EquipmentLocationRequest, EquipmentLocations } from '../domain/models';
 import type { ComponentType, ComponentTypeDefinition, SaveComponentType } from '../domain/models';
 import { defaultBeltLayout } from '../domain/multi-belt';
+import { defaultJunctionLayout } from '../domain/belt-junction';
 import type { ReportedEquipment } from './asset-link-options';
 /** Assets owns registration; the host supplies its authorized application adapter. */
 export type RegisterAsset = (input: { key: string; code: string; type: string; locationId: string; source?: ReportedEquipment; assetId?: string }) => Promise<{ asset: Asset; request?: unknown }>;
@@ -68,7 +69,8 @@ export class LocatorApplication {
     y: number;
   }, physical?: { defaults?: TemplateDefaults; scale?: MetricScale }): Component { const template = catalog.find(c => c.kind === kind); if (!template)
     throw new Error('Unknown reusable component.');
-    const component = withTemplateDimensions({ id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), ...(kind === 'tapered-roller-curve' ? { rollerCount: 16 } : {}), label: kind === 'tapered-roller-curve' ? 'Belt-driven tapered roller curve' : kind === 'multi-belt' ? 'Multi-belt conveyor' : kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional' as const, note: '' }, physical?.defaults, physical?.scale);
+    const component = withTemplateDimensions({ id: this.ids(), kind, ...(isRollerKind(kind) ? { rollerGroups: [] } : {}), ...(kind === 'tapered-roller-curve' ? { rollerCount: 16 } : {}), label: kind === 'belt-junction' ? 'Belt junction' : kind === 'tapered-roller-curve' ? 'Belt-driven tapered roller curve' : kind === 'multi-belt' ? 'Multi-belt conveyor' : kind === 'roller-conveyor' ? 'Motorized roller conveyor' : kind === 'roller-curve' ? 'Motorized roller curve' : kind === 'roller-s-curve' ? 'Motorized roller S-curve' : kind.charAt(0).toUpperCase() + kind.slice(1), x: at?.x ?? 0.5, y: at?.y ?? 0.5, elevation: null, rotation: 0, width: template.width, depth: template.depth, height: template.height, assetId: '', verification: 'provisional' as const, note: '' }, physical?.defaults, physical?.scale);
+    if (kind === 'belt-junction') return { ...component, junctionLayout: { ...defaultJunctionLayout } };
     return kind === 'multi-belt' ? { ...component, beltLayout: defaultBeltLayout(component.depth) } : component;
   }
   newId() { return this.ids(); }

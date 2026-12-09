@@ -1,6 +1,36 @@
 import { Locator, type Store, type Transaction, type References } from '../src/modules/asset-locator/application/locator';
 import { demonstration, LocatorError, validContent, type Scene, type Revision, type Asset, type Reference } from '../src/modules/asset-locator/domain/locator';
 
+test('belt junction settings survive immutable revisions and omission, and clear on conversion', async () => {
+  const h = harness(), content = demonstration();
+  content.components = [{ ...content.components[0], kind: 'belt-junction', junctionLayout: { count: 11, angle: 60, side: 'right' } }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Create junction', content });
+  const legacy = structuredClone(first.content); delete legacy.components[0].junctionLayout;
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Legacy edit', content: legacy });
+  expect(second.content.components[0].junctionLayout).toEqual({ count: 11, angle: 60, side: 'right' });
+  const edited = structuredClone(second.content); edited.components[0].junctionLayout = { count: 8, angle: 45, side: 'left' };
+  const third = await h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Change angle', content: edited });
+  expect(h.revisions[0].scene.content.components[0].junctionLayout).toEqual({ count: 11, angle: 60, side: 'right' });
+  expect((await h.app.detail('manager', third.id)).scene.content.components[0].junctionLayout?.angle).toBe(45);
+  const converted = structuredClone(third.content); converted.components[0].kind = 'conveyor'; delete converted.components[0].junctionLayout;
+  const last = await h.app.save('manager', { id: first.id, expectedRevision: 3, note: 'Convert', content: converted });
+  expect(last.content.components[0]).not.toHaveProperty('junctionLayout');
+});
+
+test('junction admission rejects incompatible, malformed and out-of-range layouts', () => {
+  const component = { ...demonstration().components[0], kind: 'belt-junction' };
+  const validate = (junctionLayout: unknown, kind = 'belt-junction') => validContent({ ...demonstration(), components: [{ ...component, kind, junctionLayout }] });
+  const layout = { count: 8, angle: 45, side: 'left' };
+  for (const count of [0, 33, 2.5, NaN, Infinity, '8']) expect(() => validate({ ...layout, count })).toThrow(LocatorError);
+  for (const angle of [0, 30, 90, NaN, '45']) expect(() => validate({ ...layout, angle })).toThrow(LocatorError);
+  for (const side of ['', 'up', null]) expect(() => validate({ ...layout, side })).toThrow(LocatorError);
+  for (const value of [null, [], { ...layout, extra: true }, { count: 8, angle: 45 }]) expect(() => validate(value)).toThrow(LocatorError);
+  expect(() => validate(layout, 'multi-belt')).toThrow(LocatorError);
+  for (const count of [1, 32]) for (const angle of [45, 60]) for (const side of ['left', 'right'])
+    expect(validate({ count, angle, side }).components[0].junctionLayout).toEqual({ count, angle, side });
+  expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('junctionLayout');
+});
+
 test('multi-belt layouts persist in immutable revisions and survive legacy omission', async () => {
   const h = harness(), content = demonstration();
   content.components = [{ ...content.components[0], kind: 'multi-belt', depth: .06, beltLayout: { count: 5, width: .008 } }];

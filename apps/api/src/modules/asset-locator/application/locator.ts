@@ -150,6 +150,8 @@ export class Locator {
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
+        if (component.kind === 'belt-junction' && before?.kind === component.kind && component.junctionLayout === undefined && before.junctionLayout !== undefined)
+          return { ...component, junctionLayout: { ...before.junctionLayout } };
         return component.kind === 'multi-belt' && before?.kind === 'multi-belt' && component.beltLayout === undefined && before.beltLayout !== undefined
           ? { ...component, beltLayout: { ...before.beltLayout } } : component;
       });

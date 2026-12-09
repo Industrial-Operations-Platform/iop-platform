@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import * as THREE from 'three';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { IdentityRoot } from '../src/design/components';
+import { identity } from '../src/design/identity';
+import { setLanguage } from '../src/localization/i18n';
+import { BeltJunctionEditor } from '../src/features/asset-locator/adapters/react/BeltJunctionEditor';
+import { componentGeometry } from '../src/features/asset-locator/adapters/three/renderer';
+import { withJunctionLayout } from '../src/features/asset-locator/application/belt-junction';
+import { changeComponentKind } from '../src/features/asset-locator/application/roller-groups';
+import { junctionStrips } from '../src/features/asset-locator/domain/belt-junction';
+import { duplicateComponent, type Component } from '../src/features/asset-locator/domain/models';
+
+const base: Component = { id: 'joining', kind: 'belt-junction', label: 'Junction', x: .5, y: .5, elevation: null, rotation: 0,
+  width: .2, depth: .1, height: .02, assetId: 'linked', verification: 'surveyed', note: 'Evidence' };
+afterEach(() => setLanguage('en'));
+
+test('layout editing preserves identity and duplication, while conversion clears incompatible metadata', () => {
+  const edited = withJunctionLayout(base, { count: 12, angle: 60, side: 'right' });
+  expect(edited).toMatchObject({ id: base.id, assetId: base.assetId, note: base.note, verification: 'provisional' });
+  expect(duplicateComponent(edited, 'copy')).toMatchObject({ junctionLayout: edited.junctionLayout, assetId: '' });
+  expect(changeComponentKind(edited, 'multi-belt')).not.toHaveProperty('junctionLayout');
+  expect(changeComponentKind({ ...base, kind: 'multi-belt', beltLayout: { count: 3, width: .01 } }, 'belt-junction')).not.toHaveProperty('beltLayout');
+  for (const count of [0, 33, 1.5, NaN]) expect(() => withJunctionLayout(base, { count, angle: 45, side: 'left' })).toThrow(RangeError);
+});
+
+test.each([45, 60] as const)('contiguous strips form the requested %s degree tip and mirror without gaps', angle => {
+  const left = junctionStrips(20, 6, { count: 8, angle, side: 'left' });
+  const right = junctionStrips(20, 6, { count: 8, angle, side: 'right' });
+  expect(left[0][1][0] - left.at(-1)![2][0]).toBeCloseTo(6 / Math.tan(angle * Math.PI / 180));
+  left.forEach((strip, index) => {
+    expect(strip[2][1] - strip[1][1]).toBeCloseTo(6 / 8);
+    if (index) expect(strip.slice(0, 2)).toEqual([left[index - 1][3], left[index - 1][2]]);
+    expect(strip[1][0]).toBeCloseTo(right[7 - index][2][0]);
+  });
+});
+
+test.each([1, 8, 32])('geometry with %s belts fits its footprint and has pickable contiguous tops', count => {
+  const group = componentGeometry(withJunctionLayout(base, { count, angle: 60, side: 'right' }), identity, false, false, 60, true);
+  const belts = group.children.filter(child => child.name === 'junction-belt');
+  expect(belts).toHaveLength(count);
+  const bounds = new THREE.Box3().setFromObject(group);
+  expect(bounds.getSize(new THREE.Vector3()).x).toBeCloseTo(20);
+  expect(bounds.getSize(new THREE.Vector3()).z).toBeCloseTo(6);
+  group.updateMatrixWorld(true);
+  for (let index = 0; index < count; index++) {
+    const ray = new THREE.Raycaster(new THREE.Vector3(-8, 20, -3 + 6 * (index + .5) / count), new THREE.Vector3(0, -1, 0));
+    expect(ray.intersectObjects(belts).length).toBeGreaterThan(0);
+  }
+  group.traverse(object => expect(object.userData.componentId).toBe(base.id));
+});
+
+test.each(['en', 'de'] as const)('localized %s editor guards invalid counts while retaining angle and side', locale => {
+  setLanguage(locale); const validity = jest.fn(); let latest = base;
+  function Editor() { const [component, setComponent] = useState(base); return <BeltJunctionEditor component={component}
+    change={next => { latest = next; setComponent(next); }} onValidityChange={validity}/>; }
+  render(<IdentityRoot><Editor/></IdentityRoot>);
+  const count = screen.getByLabelText(locale === 'en' ? 'Belt count' : 'Anzahl der Gurte');
+  fireEvent.change(count, { target: { value: '' } }); expect(validity).toHaveBeenLastCalledWith(false);
+  fireEvent.change(screen.getByLabelText(locale === 'en' ? 'Junction angle' : 'Anschlusswinkel'), { target: { value: '60' } });
+  expect(validity).toHaveBeenLastCalledWith(false);
+  fireEvent.change(count, { target: { value: '32' } }); expect(validity).toHaveBeenLastCalledWith(true);
+  fireEvent.change(screen.getByLabelText(locale === 'en' ? 'Junction side' : 'Anschlussseite'), { target: { value: 'right' } });
+  expect(latest.junctionLayout).toEqual({ count: 32, angle: 60, side: 'right' });
+});

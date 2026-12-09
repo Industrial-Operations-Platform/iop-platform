@@ -169,6 +169,23 @@ Normal revision saves retain the layout; duplicating retains it while clearing
 the asset link and survey evidence. Switching to another geometry removes belt
 metadata. Older clients omitting it preserve the same multi-belt identity's layout.
 
+## Contiguous belt junction
+
+Choose **Belt conveyors → Contiguous belts with oblique tip** for a belt junction
+(external names BJ / Gurtanschlussförderer or BJm). Unlike the separated multi-belt
+template, its adjacent strips fill the full width and form an oblique discharge tip.
+Set **Belt count** (1–32), **Junction angle** (45°/60°) and **Junction side** (left/right).
+Individual belt width follows total module width divided by count. Dimensions,
+elevation, rotation, selection and asset linking use the normal transport controls.
+
+Angle is measured between belt travel and the joining main line. Short schematic
+footprints cap the oblique run at 90% of length to retain positive strip lengths;
+use adequate physical length/width for an accurate connection angle. Defaults are
+eight belts, 45° and left: provisional drawing settings, not installed evidence.
+Revision saves and duplication retain settings; geometry changes clear them.
+Administrators can assign the geometry to scoped catalog definitions. Existing
+catalog types and placed equipment retain their saved classification.
+
 ## Editing and evidence
 
 Viewer context exposes only reference dimensions for model proportions, without

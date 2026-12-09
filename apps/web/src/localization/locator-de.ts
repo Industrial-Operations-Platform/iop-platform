@@ -1,5 +1,14 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Belt junction': 'Gurtanschlussförderer',
+  'Contiguous belts with oblique tip': 'Angrenzende Gurte mit schräger Spitze',
+  'Junction angle': 'Anschlusswinkel',
+  'Junction side': 'Anschlussseite',
+  'Left': 'Links',
+  'Right': 'Rechts',
+  'Adjacent belts fill the module width and end at an oblique tip. Individual belt width follows total width and belt count.': 'Angrenzende Gurte füllen die Modulbreite aus und enden an einer schrägen Spitze. Die einzelne Gurtbreite ergibt sich aus Gesamtbreite und Gurtanzahl.',
+  'Choose an integer belt count between 1 and 32.': 'Eine ganzzahlige Gurtanzahl zwischen 1 und 32 wählen.',
+
   'Variants': 'Varianten',
   'Move view': 'Ansicht verschieben',
   'Orbit view': 'Ansicht drehen',

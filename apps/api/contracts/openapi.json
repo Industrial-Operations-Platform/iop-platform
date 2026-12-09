@@ -6478,6 +6478,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "belt-junction",
               "multi-belt",
               "tapered-roller-curve",
               "roller-conveyor",
@@ -6561,6 +6562,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "belt-junction",
               "multi-belt",
               "tapered-roller-curve",
               "roller-conveyor",
@@ -6629,6 +6631,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "belt-junction",
               "multi-belt",
               "tapered-roller-curve",
               "roller-conveyor",
@@ -6817,6 +6820,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "belt-junction",
               "multi-belt",
               "tapered-roller-curve",
               "roller-conveyor",
@@ -6963,6 +6967,36 @@
           "referenceComponentId"
         ]
       },
+      "LocatorJunctionLayoutDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32
+          },
+          "angle": {
+            "type": "number",
+            "enum": [
+              45,
+              60
+            ],
+            "description": "Connection angle between belt travel and the joining main line, in degrees."
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          }
+        },
+        "required": [
+          "count",
+          "angle",
+          "side"
+        ]
+      },
       "LocatorBeltLayoutDto": {
         "type": "object",
         "properties": {
@@ -7028,6 +7062,14 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "junctionLayout": {
+            "description": "Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorJunctionLayoutDto"
+              }
+            ]
+          },
           "rollerCount": {
             "type": "integer",
             "minimum": 1,
@@ -7069,6 +7111,7 @@
             "type": "string",
             "enum": [
               "conveyor",
+              "belt-junction",
               "multi-belt",
               "tapered-roller-curve",
               "roller-conveyor",
