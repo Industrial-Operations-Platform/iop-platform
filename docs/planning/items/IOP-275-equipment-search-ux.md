@@ -18,4 +18,6 @@ Extends [IOP-256](IOP-256-saved-equipment-searches.md). No new architectural pat
 
 Implementation includes a forward constraint migration and an extended database
 scenario. Actual PostgreSQL execution remains unverified; API/React/HTTP tests,
-build, contract checks and ten browser scenarios pass. No publication or deployment.
+build, contract checks and ten browser scenarios pass. The owner approved merging
+the story into `develop` and pushing both branches to `origin` on 2026-12-09.
+Runtime deployment and PostgreSQL verification are not established by publication.

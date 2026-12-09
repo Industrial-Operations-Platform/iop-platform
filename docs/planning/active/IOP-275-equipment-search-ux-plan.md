@@ -16,7 +16,7 @@ Ownership: Data Analysis application/domain own selection validation; existing R
 
 ## Validation and evidence
 
-Run API `npm test`, focused web tests and architecture/design guards, build/contract checks, focused Playwright scenarios, database integration if the local runtime is available. Check documentation links/statuses and review diff before a local commit. No publication is authorized.
+Run API `npm test`, focused web tests and architecture/design guards, build/contract checks, focused Playwright scenarios, database integration if the local runtime is available. Check documentation links/statuses and review diff before a local commit.
 
 Results (2026-12-09):
 
@@ -35,4 +35,8 @@ teardown hangs in this environment; only test-owned server processes were stoppe
 
 Run the extended PostgreSQL integration scenario with a container runtime before
 closing the final persistence criterion. Keep this plan active and the item open.
-The locally validated implementation increment is ready for owner review.
+The owner approved publication of implementation commit `a42d6de` on 2026-12-09:
+merge `fix/IOP-275-equipment-search-ux` into `develop` and push both branches to
+`origin`, leaving the primary checkout clean on synchronized `develop`.
+Publication does not establish PostgreSQL integration, CI or deployment success;
+verify Git refs directly without polling automatic delivery.
