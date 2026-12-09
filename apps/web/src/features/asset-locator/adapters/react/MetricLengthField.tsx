@@ -13,8 +13,13 @@ export function MetricLengthField({ label, value, min, max, change, nullable = f
   const [unit, setUnit] = useState<LengthUnit>(value === null ? 'm' : automaticLengthUnit(value));
   const [entry, setEntry] = useState(value === null ? '' : measurementEntry(value, automaticLengthUnit(value)));
   const active = useRef(false);
+  // Validate the precision the operator can actually enter/display. Preserve
+  // exact domain bounds when conversion rounds a boundary slightly outside it.
+  const minimumEntry = Number(measurementEntry(min, unit)), maximumEntry = Number(measurementEntry(max, unit));
+  const inRange = (raw: string) => raw.trim() !== '' && Number.isFinite(Number(raw)) && Number(raw) >= minimumEntry && Number(raw) <= maximumEntry;
+  const boundedMeters = (raw: string) => Math.max(min, Math.min(max, lengthMeters(Number(raw), unit)));
   const meters = entry.trim() === '' ? null : lengthMeters(Number(entry), unit);
-  const valid = meters === null ? nullable : Number.isFinite(meters) && meters >= min && meters <= max;
+  const valid = meters === null ? nullable : inRange(entry);
   const synchronize = (next: number | null) => {
     const nextUnit = next === null ? 'm' : automaticLengthUnit(next);
     setUnit(nextUnit); setEntry(next === null ? '' : measurementEntry(next, nextUnit));
@@ -25,18 +30,18 @@ export function MetricLengthField({ label, value, min, max, change, nullable = f
     onFocus={() => { active.current = true; }} onBlur={event => {
       if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
       active.current = false;
-      if (valid) synchronize(meters);
+      if (valid) synchronize(meters === null ? null : boundedMeters(entry));
     }}>
-    <Input disabled={disabled} aria-label={label} type="number" step="any" min={lengthValue(min, unit)} max={lengthValue(max, unit)} value={entry} aria-invalid={!valid && entry !== ''}
+    <Input disabled={disabled} aria-label={label} type="number" step="any" min={minimumEntry} max={maximumEntry} value={entry} aria-invalid={!valid && entry !== ''}
       onChange={event => {
         const raw = event.target.value;
         setEntry(raw);
-        const next = raw === '' ? null : lengthMeters(Number(raw), unit);
-        if (next === null ? nullable : Number.isFinite(next) && next >= min && next <= max) change(next);
+        if (raw === '' ? nullable : inRange(raw)) change(raw === '' ? null : boundedMeters(raw));
       }}/>
     <Select disabled={disabled} aria-label={`${label} ${t('Unit')}`} value={unit} onChange={event => {
       const next = event.target.value as LengthUnit;
-      setUnit(next); if (meters !== null && Number.isFinite(meters)) setEntry(measurementEntry(meters, next));
+      const convertedMeters = meters !== null && valid ? boundedMeters(entry) : meters;
+      setUnit(next); if (convertedMeters !== null && Number.isFinite(convertedMeters)) setEntry(measurementEntry(convertedMeters, next));
     }}><option value="m">m</option><option value="cm">cm</option></Select>
   </span></Field>
     {!valid && entry !== '' && <p role="alert" className="locator-muted">{t('Enter a measurement within the allowed range.')} {lengthValue(min, unit)}–{lengthValue(max, unit)} {unit}</p>}

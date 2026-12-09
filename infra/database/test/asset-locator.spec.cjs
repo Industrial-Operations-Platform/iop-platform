@@ -37,6 +37,28 @@ beforeAll(async()=>{container=await new PostgreSqlContainer('postgres:17.6-bookw
  pool=new Pool({...configs.runtime,max:4});const assets=new Assets(new PgAssets(pool,scope,{allowed:(tx,actor,p)=>allowed(tx,actor,p),names:async(_tx,ids)=>new Map(ids.map(id=>[id,id])),sources:[]}),locations,'UTC',randomUUID,()=>new Date().toISOString());asset=await assets.save('locator-admin',{key:randomUUID(),id:'',expectedRevision:0,note:'',content:{code:'fixture-sensor',name:'Fixture sensor',type:'Sensor',locationId:'area',status:'unverified',validationNote:'',description:'Synthetic locator test asset',aliases:[]}});
 });
 afterAll(async()=>{if(pool)await pool.end();if(container)await container.stop();if(referenceRoot)rmSync(referenceRoot,{recursive:true,force:true});});
+test('transport endpoint heights and legs persist in PostgreSQL with immutable history and legacy edits', async () => {
+ const app = service(), content = demonstration();
+ const profile = { startHeight: .2, endHeight: .4, legCount: 5 };
+ content.components = [{ ...content.components[0], kind: 'conveyor', assetId: '', transportProfile: profile }];
+ const first = await app.save('locator-admin', { id: '', expectedRevision: 0, note: 'Inclined transport fixture', content });
+ expect((await service().detail('locator-admin', first.id)).scene.content.components[0].transportProfile).toEqual(profile);
+ const legacy = structuredClone(first.content); delete legacy.components[0].transportProfile;
+ legacy.components[0].kind = 'roller-conveyor';
+ const second = await service().save('locator-admin', { id: first.id, expectedRevision: 1, note: 'Older client changes template', content: legacy });
+ expect(second.content.components[0].transportProfile).toEqual(profile);
+ const noLegs = structuredClone(second.content); noLegs.components[0].transportProfile.legCount = 0;
+ const third = await app.save('locator-admin', { id: first.id, expectedRevision: 2, note: 'Remove legs', content: noLegs });
+ expect((await service().detail('locator-admin', first.id)).scene.content.components[0].transportProfile).toEqual({ ...profile, legCount: 0 });
+ const invalid = structuredClone(third.content); delete invalid.components[0].transportProfile;
+ invalid.components[0].height = .3;
+ await expect(service().save('locator-admin', { id: first.id, expectedRevision: 3, note: 'Body exceeds retained surface height', content: invalid })).rejects.toMatchObject({ code: 'invalid_locator' });
+ const history = await service().history('locator-admin', first.id);
+ expect(history.revisions.map(revision => revision.scene.revision)).toEqual([3, 2, 1]);
+ expect(history.revisions[2].scene).toEqual(first);
+ expect(history.revisions[1].scene.content.components[0].transportProfile).toEqual(profile);
+ expect((await service().detail('locator-admin', first.id)).scene).toEqual(third);
+});
 test('component types persist within one site, reject stale writers and retain linked scene identities', async () => {
  const app=service(),definition={code:'FX-TYPE',name:'Synthetic catalog equipment',nameDe:'Testgerät',kind:'equipment',source:'Synthetic test',sourcePage:3};
  const type=await app.saveComponentType('locator-admin',{...definition,id:'',expectedRevision:0});

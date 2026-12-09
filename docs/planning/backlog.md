@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-278 — Conveyor endpoint heights and optional legs](items/IOP-278-conveyor-heights-legs.md) | Completed; validated locally, publication pending owner approval |
+| [IOP-278 — Conveyor endpoint heights and optional legs](items/IOP-278-conveyor-heights-legs.md) | Completed; full local validation passed, approved publication pending |
 
 ## CI demo migration admission
 

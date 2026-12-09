@@ -9,10 +9,44 @@ import { withTransportProfile } from '../src/features/asset-locator/application/
 import { changeComponentKind } from '../src/features/asset-locator/application/roller-groups';
 import { componentKinds, isTransportKind, duplicateComponent, type Component } from '../src/features/asset-locator/domain/models';
 import { setLanguage } from '../src/localization/i18n';
+import { metricScale } from '../src/features/asset-locator/domain/measurements';
 jest.mock('three/addons/controls/OrbitControls.js', () => ({ OrbitControls: class {} }));
 const base: Component = { id: 'belt', kind: 'conveyor', label: 'Belt', x: .5, y: .5, elevation: .07, rotation: 0,
   width: .2, depth: .1, height: .02, assetId: 'asset', verification: 'provisional', note: '' };
 afterEach(() => setLanguage('en'));
+
+test('an unconfigured transport at its minimum surface height remains valid at metric display precision', () => {
+  const validity = jest.fn(), change = jest.fn();
+  render(<IdentityRoot><TransportProfileEditor component={{ ...base, height: .025, elevation: null }}
+    scale={metricScale(20)} change={change} onValidityChange={validity}/></IdentityRoot>);
+  expect(validity).toHaveBeenLastCalledWith(true);
+  const input = screen.getByRole('spinbutton', { name: 'Start surface height (-X)' });
+  fireEvent.change(input, { target: { value: '' } });
+  fireEvent.change(input, { target: { value: '15' } });
+  const savedHeight = change.mock.calls.at(-1)?.[0].transportProfile.startHeight;
+  expect(savedHeight).toBeGreaterThanOrEqual(.025);
+  expect(savedHeight).toBeCloseTo(.025);
+});
+
+test.each([false, true])('invalid endpoint drafts block validity and recover without losing leg settings (metric=%s)', metric => {
+  const validity = jest.fn();
+  let latest = withTransportProfile(base, { startHeight: .1, endHeight: .2, legCount: 5 });
+  function Editor() { const [component, setComponent] = useState(latest); return <TransportProfileEditor component={component}
+    scale={metric ? metricScale(10) : undefined}
+    change={next => { latest = next; setComponent(next); }} onValidityChange={validity}/>; }
+  render(<IdentityRoot><Editor/></IdentityRoot>);
+  const start = screen.getByRole('spinbutton', { name: /Start surface height \(-X\)/ });
+  if (metric) fireEvent.change(screen.getByRole('combobox', { name: 'Start surface height (-X) Unit' }), { target: { value: 'm' } });
+  for (const entry of ['', '-1', '0.01', '10']) {
+    fireEvent.change(start, { target: { value: entry } });
+    expect(validity).toHaveBeenLastCalledWith(false);
+    expect(latest.transportProfile).toEqual({ startHeight: .1, endHeight: .2, legCount: 5 });
+  }
+  fireEvent.change(start, { target: { value: metric ? '.9' : '.3' } });
+  expect(validity).toHaveBeenLastCalledWith(true);
+  expect(latest.transportProfile?.startHeight).toBeCloseTo(.3);
+  expect(latest.transportProfile?.legCount).toBe(5);
+});
 
 test.each(componentKinds.filter(isTransportKind))('%s keeps its XZ footprint and reaches exact surface endpoint heights', kind => {
   for (const [startHeight, endHeight] of [[.1, .3], [.3, .1], [.2, .2]]) {

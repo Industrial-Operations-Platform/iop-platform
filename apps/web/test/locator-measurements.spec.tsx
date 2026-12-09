@@ -8,6 +8,41 @@ const component: Component = { id: 'conveyor', kind: 'conveyor', label: 'Known b
 const content: Content = { name: 'Area', group: '', referenceId: '', locationId: '', description: '', calibration: 'pending', surveyNote: '', components: [{ ...component, verification: 'provisional' }] };
 afterEach(cleanup);
 
+test('switching measurement units preserves a valid rounded boundary', () => {
+  const validity = jest.fn();
+  render(<MetricLengthField label="Boundary height" value={.6} min={.4000004} max={1.0999999} change={jest.fn()} onValidityChange={validity}/>);
+  const input = screen.getByRole('spinbutton', { name: 'Boundary height' });
+  const unit = screen.getByRole('combobox', { name: 'Boundary height Unit' });
+  fireEvent.change(input, { target: { value: '.4' } });
+  fireEvent.change(unit, { target: { value: 'cm' } });
+  expect(input).toHaveValue(40.00004);
+  expect(validity).toHaveBeenLastCalledWith(true);
+  fireEvent.change(unit, { target: { value: 'm' } });
+  expect(input).toHaveValue(.4);
+  expect(validity).not.toHaveBeenCalledWith(false);
+});
+
+test.each([
+  { min: .15000000000000002, max: .8499999999999999, value: .3, lower: '15', upper: '85', outside: ['14', '86'] },
+  { min: .4000004, max: 1.0999999, value: .6, lower: '.4', upper: '1.1', outside: ['.39', '1.2'] },
+])('display-rounded measurement boundaries retain exact domain bounds ($min to $max)', ({ min, max, value, lower, upper, outside }) => {
+  const change = jest.fn(), validity = jest.fn();
+  render(<MetricLengthField label="Boundary height" value={value} min={min} max={max} change={change} onValidityChange={validity}/>);
+  const input = screen.getByRole('spinbutton', { name: 'Boundary height' });
+  fireEvent.change(input, { target: { value: lower } });
+  expect(validity).toHaveBeenLastCalledWith(true);
+  expect(change).toHaveBeenLastCalledWith(min);
+  fireEvent.change(input, { target: { value: upper } });
+  expect(validity).toHaveBeenLastCalledWith(true);
+  expect(change).toHaveBeenLastCalledWith(max);
+  change.mockClear();
+  for (const entry of outside) {
+    fireEvent.change(input, { target: { value: entry } });
+    expect(validity).toHaveBeenLastCalledWith(false);
+    expect(change).not.toHaveBeenCalled();
+  }
+});
+
 test.each([0, 90, 180, 270])('an assumed 52 cm transverse belt width estimates all dimensions at rotation %s', rotation => {
   const original = { ...content, components: [{ ...content.components[0], rotation }] };
   const estimated = estimateMetricContent(original, 2, .52), scale = metricScale(estimated.widthMeters, 2)!;
