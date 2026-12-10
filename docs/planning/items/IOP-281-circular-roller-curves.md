@@ -1,6 +1,6 @@
 # IOP-281 — Circular roller curves defined by angle and radius
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 
 Owner request (2026-12-10): replace confusing length-based motorized curve editing
 with a circular model: explicit sweep angle, outer roller-tip radius measured from
@@ -25,3 +25,4 @@ Related: [IOP-279](IOP-279-curve-spacing-junction-angle.md),
 [IOP-250](IOP-250-locator-rollers-photoeyes.md). Reuse Accepted ADR-0032/0037.
 
 [Execution and validation](../completed/IOP-281-circular-roller-curves-plan.md).
+[Approved publication](../completed/IOP-281-publication-plan.md).

@@ -1,6 +1,6 @@
 # IOP-281 — Circular curve configuration execution
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 Branch: `feature/IOP-281-circular-roller-curves`, based on develop `484c65c`.
 [Scope](../items/IOP-281-circular-roller-curves.md).
 
@@ -69,3 +69,6 @@ scene bounds enforced during editing. Geometry remains provisional, not surveyed
 Read dependency stories were English; no translation-only edits were needed.
 Documentation checks resolved 329 local links across the five changed documents;
 IOP-281 identity and mirrored completion statuses agree. Whitespace checks passed.
+
+Validated implementation: `50be132`. The owner subsequently approved integration
+and publication; see the [publication record](IOP-281-publication-plan.md).

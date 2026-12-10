@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-281 — Circular roller curves defined by angle and radius](items/IOP-281-circular-roller-curves.md) | Completed; validated locally, pending publication approval |
+| [IOP-281 — Circular roller curves defined by angle and radius](items/IOP-281-circular-roller-curves.md) | Completed; integrated into develop and published to origin |
 
 ## Stacked feature batch workflow
 
