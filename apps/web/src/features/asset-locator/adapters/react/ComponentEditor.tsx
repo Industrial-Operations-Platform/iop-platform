@@ -6,6 +6,8 @@ import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import { dimensionFactor, fromMeters, toMeters, type MetricScale } from '../../domain/measurements';
 import { MetricLengthField } from './MetricLengthField';
 import { curveRollerCountBounds, withCurveDriveGroups } from '../../application/curve-spacing';
+import { circularMinimumCount } from '../../domain/circular-curve';
+import { CircularCurveEditor } from './CircularCurveEditor';
 import { CurveSpacingEditor } from './CurveSpacingEditor';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
@@ -30,7 +32,7 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
   useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
   const validity = (key: string, valid: boolean) => setInvalid(previous => previous[key] === !valid ? previous : { ...previous, [key]: !valid });
   const field = <K extends keyof Component>(key: K, value: Component[K]) => change({ ...component, [key]: value, verification: key === 'verification' ? value as Component['verification'] : 'provisional' });
-  const curveBounds = scale && (component.kind === 'roller-curve' || component.kind === 'roller-s-curve') ? curveRollerCountBounds(component, scale) : undefined;
+  const curveBounds = component.circularCurve ? { min: circularMinimumCount(component.circularCurve), max: 256 } : scale && (component.kind === 'roller-curve' || component.kind === 'roller-s-curve') ? curveRollerCountBounds(component, scale) : undefined;
   const dimension = (key: 'width' | 'depth' | 'height', label: string) => scale ?
     <MetricLengthField key={key} label={t(label)} value={toMeters(component[key], key, scale)} min={dimensionFactor(scale, key) * .001} max={dimensionFactor(scale, key)} change={value => value !== null && field(key, fromMeters(value, key, scale))} onValidityChange={valid => validity(key, valid)}/> :
     <Field key={key}><span className="locator-field-label">{t(key)} {t('(schematic units)')}</span><Input type="number" min={.001} max={1} step={.001} value={component[key]} onChange={event => field(key, Number(event.target.value))}/></Field>;
@@ -38,9 +40,10 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
     {componentTypeControl}
     <Field>{t('Label')}<Input value={component.label} maxLength={160} onChange={event => field('label', event.target.value)}/></Field>
     <ComponentTemplatePicker className="locator-form-grid" kind={component.kind} editing change={kind => change(changeComponentKind(component, kind))}/>
+    {component.kind === 'roller-curve' && <CircularCurveEditor key={"circular-" + component.id} component={component} scale={scale} change={change} onValidityChange={valid => validity('circular', valid)}/>}
     <fieldset className="locator-fields locator-form-section"><legend>{t('Body and transport dimensions')}</legend>
       <FieldRow className="locator-form-grid">
-        {dimension('width', 'Length')}{dimension('depth', 'Width')}{dimension('height', 'Height')}
+        {component.kind !== 'roller-curve' && <>{dimension('width', 'Length')}{dimension('depth', 'Width')}</>}{dimension('height', 'Height')}
         {scale && isTransportKind(component.kind) && !component.transportProfile && <MetricLengthField label={t('Transport surface height')} nullable
           value={component.elevation === null ? null : toMeters(component.elevation + component.height, 'elevation', scale)}
           min={(component.height - 1) * scale.vertical} max={(component.height + 1) * scale.vertical}
@@ -63,9 +66,9 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
       </FieldRow>
       {positionControls}
     </fieldset>
-    {(component.kind === 'roller-curve' || component.kind === 'roller-s-curve') && <CurveSpacingEditor key={component.id} component={component} scale={scale} change={change} onValidityChange={valid => validity('spacing', valid)}/>}
-    {isRollerKind(component.kind) && <RollerGroupsEditor component={component} countBounds={curveBounds} change={next => change(curveBounds && scale ? withCurveDriveGroups(component, next, scale) : next)}/>}
-    {isRollerKind(component.kind) && <RollerDimensionsEditor component={component} scale={scale} change={change} onValidityChange={valid => validity('rollers', valid)}/>}
+    {component.kind === 'roller-s-curve' && <CurveSpacingEditor key={"spacing-" + component.id} component={component} scale={scale} change={change} onValidityChange={valid => validity('spacing', valid)}/>}
+    {isRollerKind(component.kind) && <RollerGroupsEditor component={component} countBounds={curveBounds} change={next => change(!component.circularCurve && curveBounds && scale ? withCurveDriveGroups(component, next, scale) : next)}/>}
+    {isRollerKind(component.kind) && !component.circularCurve && <RollerDimensionsEditor component={component} scale={scale} change={change} onValidityChange={valid => validity('rollers', valid)}/>}
     <Disclosure summary={t('Asset link and evidence')} className="locator-form-section" open={!!component.assetId}>
       <div className="locator-fields">
         {assetLinkControl}

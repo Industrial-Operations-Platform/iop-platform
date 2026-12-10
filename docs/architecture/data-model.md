@@ -105,6 +105,16 @@ multi-belt identity's settings; conversion to another kind removes them. No new
 table or migration is needed. Scope, asset identity and survey evidence retain
 their existing meanings.
 
+IOP-281 adds optional `circularCurve` for `roller-curve` snapshots: `angle` (1–360
+degrees), `outerRadius`, `rollerLength` and `rollerDiameter`. All three lengths use
+normalized scene-width units; the radius ends at the radially outer roller tip.
+The profile replaces legacy `rollerDimensions`, while `rollerGroups` retains the
+whole count and explicit drive assignments. Width/depth are derived footprints.
+Spacing is the chord between centers, derived from radius, roller length, sweep
+and count. A full circle has at least three rollers with equal closing pitch.
+Existing scene snapshots remain unchanged until explicit circular conversion;
+older-client omission preserves the profile for the same kind/identity.
+
 IOP-276 adds optional `junctionLayout` for `belt-junction` snapshots: integer `count`
 (1–32), `angle` (any finite value from 20 through 70 degrees, including decimals) and `side` (`left`/`right`). Contiguous strip
 width derives from total component depth/count. Omission preserves settings for

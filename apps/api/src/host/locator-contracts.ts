@@ -2,6 +2,16 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { componentKinds, type ComponentKind } from '../modules/asset-locator/domain/locator';
 import { modelStates, type ModelState } from '../modules/asset-locator/domain/model-preparation';
 import { AssetSaveDto } from './assets-contracts';
+export class LocatorCircularCurveDto {
+  @ApiProperty({ minimum: 1, maximum: 360, description: 'Circular sweep in degrees; 360 closes the circle.' })
+  angle!: number;
+  @ApiProperty({ minimum: .000001, maximum: .5, description: 'Radius from the circle center to the outer roller tip, in normalized scene-width units.' })
+  outerRadius!: number;
+  @ApiProperty({ minimum: .000001, maximum: .5, description: 'Radial roller length in normalized scene-width units; strictly less than outerRadius.' })
+  rollerLength!: number;
+  @ApiProperty({ minimum: .000001, maximum: .3, description: 'Barrel diameter in normalized scene-width units; at most component height multiplied by 0.3.' })
+  rollerDiameter!: number;
+}
 export class LocatorRollerGroupDto {
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 64 })
   rollerCount!: number;
@@ -37,6 +47,8 @@ export class LocatorTransportProfileDto {
   legCount!: number;
 }
 export class LocatorComponentDto {
+  @ApiPropertyOptional({ type: LocatorCircularCurveDto, description: 'Explicit circular geometry for roller-curve. Incompatible with legacy rollerDimensions. Omission preserves a saved profile.' })
+  circularCurve?: LocatorCircularCurveDto;
   @ApiPropertyOptional({ type: LocatorTransportProfileDto, description: 'Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged.' })
   transportProfile?: LocatorTransportProfileDto;
   @ApiPropertyOptional({ type: LocatorJunctionLayoutDto, description: 'Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left.' })

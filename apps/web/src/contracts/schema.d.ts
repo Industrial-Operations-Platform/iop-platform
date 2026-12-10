@@ -2496,6 +2496,16 @@ export interface components {
             /** @description Identity of the straight conveyor used as the proportional reference. */
             referenceComponentId: string;
         };
+        LocatorCircularCurveDto: {
+            /** @description Circular sweep in degrees; 360 closes the circle. */
+            angle: number;
+            /** @description Radius from the circle center to the outer roller tip, in normalized scene-width units. */
+            outerRadius: number;
+            /** @description Radial roller length in normalized scene-width units; strictly less than outerRadius. */
+            rollerLength: number;
+            /** @description Barrel diameter in normalized scene-width units; at most component height multiplied by 0.3. */
+            rollerDiameter: number;
+        };
         LocatorTransportProfileDto: {
             /** @description Surface Y at the local -X end in normalized vertical units; at least the body height. */
             startHeight: number;
@@ -2528,6 +2538,8 @@ export interface components {
             motorRoller: number | null;
         };
         LocatorComponentDto: {
+            /** @description Explicit circular geometry for roller-curve. Incompatible with legacy rollerDimensions. Omission preserves a saved profile. */
+            circularCurve?: components["schemas"]["LocatorCircularCurveDto"];
             /** @description Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged. */
             transportProfile?: components["schemas"]["LocatorTransportProfileDto"];
             /** @description Contiguous belts and oblique tip. Omission preserves settings for the same belt-junction identity; legacy defaults are 8 belts, 45 degrees, left. */

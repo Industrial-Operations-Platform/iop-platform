@@ -20,6 +20,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  circularCurve?: { angle: number; outerRadius: number; rollerLength: number; rollerDiameter: number };
   transportProfile?: { startHeight: number; endHeight: number; legCount: number };
   rollerCount?: number;
   junctionLayout?: { count: number; angle: number; side: 'left' | 'right' };
@@ -130,6 +131,7 @@ function bounded(value: unknown, min: number, max: number): number {
   return value;
 }
 export function validComponent(value: unknown): Component {
+  const hasCircular = !!value && typeof value === 'object' && Object.hasOwn(value, 'circularCurve');
   const hasTransport = !!value && typeof value === 'object' && Object.hasOwn(value, 'transportProfile');
   const hasJunction = !!value && typeof value === 'object' && Object.hasOwn(value, 'junctionLayout');
   const hasCount = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerCount');
@@ -137,10 +139,18 @@ export function validComponent(value: unknown): Component {
   const hasType = !!value && typeof value === 'object' && Object.hasOwn(value, 'componentTypeId');
   const hasGroups = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerGroups');
   const hasDimensions = !!value && typeof value === 'object' && Object.hasOwn(value, 'rollerDimensions');
-  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasTransport ? ['transportProfile'] : []), ...(hasJunction ? ['junctionLayout'] : []), ...(hasCount ? ['rollerCount'] : []), ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
+  exact(value, ['id', 'kind', 'label', 'x', 'y', 'elevation', 'rotation', 'width', 'depth', 'height', 'assetId', 'verification', 'note', ...(hasCircular ? ['circularCurve'] : []), ...(hasTransport ? ['transportProfile'] : []), ...(hasJunction ? ['junctionLayout'] : []), ...(hasCount ? ['rollerCount'] : []), ...(hasGroups ? ['rollerGroups'] : []), ...(hasDimensions ? ['rollerDimensions'] : []), ...(hasType ? ['componentTypeId'] : []), ...(hasBelts ? ['beltLayout'] : [])]);
   if (!componentKinds.includes(value.kind as ComponentKind) || !['provisional', 'surveyed'].includes(value.verification as string))
     throw new LocatorError('invalid_locator');
   const result: Component = { id: identifier(value.id, true), kind: value.kind as ComponentKind, label: text(value.label, 160, true), x: bounded(value.x, 0, 1), y: bounded(value.y, 0, 1), elevation: value.elevation === null ? null : bounded(value.elevation, -1, 1), rotation: bounded(value.rotation, -360, 360), width: bounded(value.width, 0.001, 1), depth: bounded(value.depth, 0.001, 1), height: bounded(value.height, 0.001, 1), assetId: identifier(value.assetId), verification: value.verification as Component['verification'], note: text(value.note, 2000) };
+  if (hasCircular) {
+    if (result.kind !== 'roller-curve' || hasDimensions) throw new LocatorError('invalid_locator');
+    exact(value.circularCurve, ['angle', 'outerRadius', 'rollerLength', 'rollerDiameter']);
+    const profile = value.circularCurve;
+    result.circularCurve = { angle: bounded(profile.angle, 1, 360), outerRadius: bounded(profile.outerRadius, .000001, .5),
+      rollerLength: bounded(profile.rollerLength, .000001, .5), rollerDiameter: bounded(profile.rollerDiameter, .000001, result.height * .3) };
+    if (result.circularCurve.rollerLength >= result.circularCurve.outerRadius) throw new LocatorError('invalid_locator');
+  }
   if (hasTransport) {
     if (!isTransportKind(result.kind)) throw new LocatorError('invalid_locator');
     exact(value.transportProfile, ['startHeight', 'endHeight', 'legCount']);
@@ -191,6 +201,11 @@ export function validComponent(value: unknown): Component {
     });
     if (result.rollerGroups.reduce((sum, group) => sum + group.rollerCount, 0) > rollerGroupLimits.totalRollers)
       throw new LocatorError('invalid_locator');
+  }
+  if (result.circularCurve) {
+    const count = result.rollerGroups?.reduce((sum, group) => sum + group.rollerCount, 0) ?? 0;
+    const minimum = result.circularCurve.angle === 360 ? 3 : Math.max(1, Math.ceil(result.circularCurve.angle / 180));
+    if (count && count < minimum) throw new LocatorError('invalid_locator');
   }
   if (result.verification === 'surveyed' && (!result.note || result.elevation === null || !result.assetId))
     throw new LocatorError('invalid_locator');

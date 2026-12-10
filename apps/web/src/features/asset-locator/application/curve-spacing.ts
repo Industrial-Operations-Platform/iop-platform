@@ -1,4 +1,5 @@
-import { rollerGroupLimits, type Component, type RollerGroup } from '../domain/models';
+import { rollerGroupLimits, type Component } from '../domain/models';
+import { resizeRollerGroups } from './roller-groups';
 import { displayedRollerCount, rollerPathLength } from '../domain/roller-spacing';
 import { fromMeters, toMeters, type MetricScale } from '../domain/measurements';
 
@@ -17,24 +18,7 @@ export function curveRollerMeasurements(component: Component, scale: MetricScale
 function withCurveGroups(component: Component, count: number, scale: MetricScale): Component {
   if (!['roller-curve', 'roller-s-curve'].includes(component.kind) || !Number.isSafeInteger(count) || count < 1 || count > rollerGroupLimits.totalRollers)
     throw new RangeError('Choose a curve roller count between 1 and 256.');
-  let remaining = count;
-  const groups: RollerGroup[] = [];
-  for (const group of component.rollerGroups ?? []) {
-    if (!remaining) break;
-    const rollerCount = Math.min(group.rollerCount, remaining);
-    groups.push({ rollerCount, motorRoller: group.motorRoller !== null && group.motorRoller <= rollerCount ? group.motorRoller : null });
-    remaining -= rollerCount;
-  }
-  for (let index = groups.length - 1; index >= 0 && remaining; index--) {
-    const extra = Math.min(remaining, rollerGroupLimits.rollersPerGroup - groups[index].rollerCount);
-    groups[index].rollerCount += extra;
-    remaining -= extra;
-  }
-  while (remaining) {
-    const rollerCount = Math.min(remaining, rollerGroupLimits.rollersPerGroup);
-    groups.push({ rollerCount, motorRoller: null });
-    remaining -= rollerCount;
-  }
+  const groups = resizeRollerGroups(component.rollerGroups ?? [], count);
   const band = Math.min(toMeters(component.width, 'width', scale), toMeters(component.depth, 'depth', scale)) * (component.kind === 'roller-curve' ? .5 : .4);
   return { ...component, rollerGroups: groups, rollerDimensions: component.rollerDimensions ?? {
     diameter: component.height, length: fromMeters(band * .8, 'depth', scale),

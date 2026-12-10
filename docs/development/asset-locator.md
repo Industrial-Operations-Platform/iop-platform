@@ -693,7 +693,7 @@ the host wiring, generated OpenAPI and actual desktop/narrow rendering.
 
 ## Curve roller spacing and length
 
-For **Motorized roller curve** and **Motorized roller S-curve**, set a scene scale
+For **Motorized roller S-curve**, set a scene scale
 and use **Curve roller spacing**. **Roller center spacing** measures distance along
 the centerline, not total component length. Changing it fits the nearest whole
 roller count (1–256) in the current footprint; **Actual roller spacing** shows the
@@ -709,3 +709,37 @@ Surviving group/motor choices are retained; removed trailing rollers lose their
 assignments. Clearing every group restores the existing automatic preview.
 Spacing is derived from dimensions and groups already stored in scene revisions;
 no separate conflicting spacing field is persisted. All geometry remains provisional.
+
+## Circular motorized roller curves
+
+**Motorized roller curve** uses **Circular curve** controls at the start of its
+editor. New components added with a scene scale use circular geometry immediately.
+Existing schematic ellipses remain unchanged until **Configure circular geometry**
+is selected; conversion retains identity, position, rotation and asset links.
+
+Set **Curve angle (degrees)** (1–360) and **Outer roller-tip radius**. The radius
+runs from the hypothetical circle center to the radially outer end of a roller.
+**Roller axial length** sets the inward radial extent; **Roller diameter** sets the
+barrel size. A small guide shows the circle, sweep and radius. Independent total
+length/width inputs are hidden; the footprint is calculated from this geometry.
+
+**Roller center spacing** is the direct center-to-center distance (the chord),
+not distance along the arc or a gap between barrel surfaces. Editing spacing keeps
+angle and radius fixed and fits the nearest whole roller count, with actual spacing
+and count displayed. Changing angle, radius or roller length retains spacing as
+closely as whole counts permit. Drive-group edits retain the circular geometry and
+change actual pitch rather than stretching the curve. Groups remain bounded to
+256 rollers overall; surviving motor choices are retained when fitting counts.
+
+At **360°**, the final-to-first center spacing equals every other pitch, with no
+duplicate endpoint roller. The frame closes its circle; drive couplings still stop
+at explicitly configured group boundaries. Full circles require at least three
+rollers. Shape lengths must fit the scene, roller length must be less than outer
+radius, and diameter cannot exceed body height. Geometry remains provisional.
+
+The optional `circularCurve` scene profile stores angle, outer radius, roller length
+and diameter. All profile lengths use normalized scene-width units, so scene aspect
+ratio cannot turn a circle into an ellipse. It replaces `rollerDimensions` for
+these components. Older-client omission preserves an existing profile; changing
+to another component kind removes it. S-curves and tapered-roller templates retain
+their own geometry controls.

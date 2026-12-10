@@ -71,7 +71,8 @@ export function componentGeometry(component: Component, palette: Identity, atten
     addTaperedRollerCurve(group, w, d, h, component.rollerCount ?? 16, material, palette);
   }
   else if (isRollerKind(component.kind)) {
-    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined);
+    const circular = component.circularCurve ? { ...component.circularCurve, outerRadius: component.circularCurve.outerRadius * SCALE, rollerLength: component.circularCurve.rollerLength * SCALE, rollerDiameter: component.circularCurve.rollerDiameter * SCALE } : undefined;
+    addRollerConveyor(group, w, d, h, material, palette, component.rollerGroups, component.kind, circular ? { diameter: circular.rollerDiameter, length: circular.rollerLength } : component.rollerDimensions ? { diameter: component.rollerDimensions.diameter * sceneUnits.vertical, length: component.rollerDimensions.length * depthScale } : undefined, circular);
   }
   else if (component.kind === 'belt-junction') {
     addBeltJunction(group, w, d, h, junctionLayoutFor(component), material, frame,

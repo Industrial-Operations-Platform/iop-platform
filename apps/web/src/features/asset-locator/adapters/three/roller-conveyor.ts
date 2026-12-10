@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import type { Identity } from '../../../../design/identity';
-import type { RollerGroup, RollerKind } from '../../domain/models';
+import type { CircularCurve, RollerGroup, RollerKind } from '../../domain/models';
+import { circularMinimumCount } from '../../domain/circular-curve';
 import { displayedRollerCount } from '../../domain/roller-spacing';
 import { rollerLayout } from '../../application/roller-groups';
-import { rollerPath, addRollerRails, fitRollerFootprint } from './roller-path';
+import { rollerPath, circularRollerPath, addRollerRails, fitRollerFootprint } from './roller-path';
 
 /** Only explicit drive groups establish couplings and motor positions. */
-export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: number, motor: THREE.MeshStandardMaterial, palette: Identity, groups: readonly RollerGroup[] = [], kind: RollerKind = 'roller-conveyor', dimensions?: { diameter: number; length: number }): void {
-  const path = rollerPath(kind, w, d), band = path.band, rack = path.curved ? new THREE.Group() : group;
+export function addRollerConveyor(group: THREE.Group, w: number, d: number, h: number, motor: THREE.MeshStandardMaterial, palette: Identity, groups: readonly RollerGroup[] = [], kind: RollerKind = 'roller-conveyor', dimensions?: { diameter: number; length: number }, circular?: CircularCurve): void {
+  const path = circular ? circularRollerPath(circular) : rollerPath(kind, w, d), band = path.band, rack = path.curved ? new THREE.Group() : group;
   const layout = rollerLayout(groups);
-  const count = displayedRollerCount(groups, path.length, band, dimensions?.diameter);
+  const count = Math.max(circular ? circularMinimumCount(circular) : 1, displayedRollerCount(groups, path.length, band, dimensions?.diameter));
   const pitch = path.length / count, radius = dimensions ? dimensions.diameter / 2 : Math.min(h * .44, pitch * .36, band * .12);
   const axisY = h / 2 - radius, rail = Math.min(w, band) * .06;
   const steelColor = new THREE.Color(palette.muted).lerp(new THREE.Color(palette.onPrimary), .6);

@@ -1,5 +1,16 @@
 /** German presentation resources; customer diagram names and identifiers remain data. */
 export const locatorGerman: Readonly<Record<string, string>> = {
+  'Circular curve': 'Kreiskurve',
+  'Circular curve radius and angle guide': 'Skizze zu Radius und Winkel der Kreiskurve',
+  'Curve angle (degrees)': 'Kurvenwinkel (Grad)',
+  'Outer roller-tip radius': 'Radius bis zum äußeren Rollenende',
+  'Set a scene scale to configure a circular curve.': 'Legen Sie einen Szenenmaßstab fest, um eine Kreiskurve zu konfigurieren.',
+  'Define the curve by angle and outer roller-tip radius instead of total length.': 'Definieren Sie die Kurve über Winkel und Radius bis zum äußeren Rollenende statt über die Gesamtlänge.',
+  'Configure circular geometry': 'Kreisgeometrie konfigurieren',
+  'Radius is measured from the circle center to the outer roller tip. Spacing is the direct distance between roller centers; angle and radius stay fixed.': 'Der Radius reicht vom Kreismittelpunkt bis zum äußeren Rollenende. Der Abstand wird direkt zwischen den Rollenmitten gemessen; Winkel und Radius bleiben unverändert.',
+  '360 degrees closes the circle. Length and width are calculated from the circular geometry.': '360 Grad schließen den Kreis. Länge und Breite werden aus der Kreisgeometrie berechnet.',
+  'Choose a curve angle between 1 and 360 degrees.': 'Wählen Sie einen Kurvenwinkel zwischen 1 und 360 Grad.',
+  'Check the curve radius and roller measurements against the scene limits.': 'Prüfen Sie Kurvenradius und Rollenmaße anhand der Szenengrenzen.',
   'Surface endpoints and legs': 'Oberflaechenhoehen und Stuetzbeine',
   'Start surface height (-X)': 'Oberflaechenhoehe Anfang (-X)',
   'End surface height (+X)': 'Oberflaechenhoehe Ende (+X)',

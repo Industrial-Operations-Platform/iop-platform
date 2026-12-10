@@ -1,6 +1,51 @@
 import { Locator, type Store, type Transaction, type References } from '../src/modules/asset-locator/application/locator';
 import { demonstration, LocatorError, validContent, type Scene, type Revision, type Asset, type Reference } from '../src/modules/asset-locator/domain/locator';
 
+test('circular profiles preserve exact radius/sweep and groups across revisions, old clients and conversion', async () => {
+  const h = harness(), content = demonstration();
+  const circularCurve = { angle: 360, outerRadius: .08, rollerLength: .025, rollerDiameter: .002 };
+  content.components = [{ ...content.components[0], kind: 'roller-curve', height: .01, circularCurve,
+    rollerGroups: [{ rollerCount: 32, motorRoller: 3 }] }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Closed circular curve', content });
+  const legacy = structuredClone(first.content); delete legacy.components[0].circularCurve;
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Older client', content: legacy });
+  expect(second.content.components[0].circularCurve).toEqual(circularCurve);
+  const changed = structuredClone(second.content); changed.components[0].circularCurve!.angle = 75.5;
+  changed.components[0].circularCurve!.outerRadius = .1;
+  const third = await h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Change sweep and radius', content: changed });
+  expect((await h.app.detail('manager', third.id)).scene.content.components[0].circularCurve).toMatchObject({ angle: 75.5, outerRadius: .1 });
+  expect(h.revisions[0].scene.content.components[0].circularCurve).toEqual(circularCurve);
+  const converted = structuredClone(third.content); converted.components[0].kind = 'roller-s-curve'; delete converted.components[0].circularCurve;
+  const last = await h.app.save('manager', { id: first.id, expectedRevision: 3, note: 'Convert kind', content: converted });
+  expect(last.content.components[0]).not.toHaveProperty('circularCurve');
+});
+
+test('circular admission rejects malformed geometry, incompatible kinds and impossible closed counts', () => {
+  const content = demonstration(), component = { ...content.components[0], kind: 'roller-curve', height: .01 };
+  const profile = { angle: 360, outerRadius: .08, rollerLength: .025, rollerDiameter: .002 };
+  const validate = (circularCurve: unknown, extra: object = {}) => validContent({ ...content, components: [{ ...component, circularCurve, ...extra }] });
+  for (const angle of [0, 361, NaN, Infinity, '90', null]) expect(() => validate({ ...profile, angle })).toThrow(LocatorError);
+  for (const key of ['outerRadius', 'rollerLength', 'rollerDiameter']) for (const value of [0, -1, NaN, Infinity, '1'])
+    expect(() => validate({ ...profile, [key]: value })).toThrow(LocatorError);
+  for (const invalid of [{ ...profile, outerRadius: .51 }, { ...profile, rollerLength: .08 }, { ...profile, rollerDiameter: .0031 },
+    { ...profile, extra: true }, null, { angle: 90 }]) expect(() => validate(invalid)).toThrow(LocatorError);
+  expect(() => validate(profile, { kind: 'roller-s-curve' })).toThrow(LocatorError);
+  expect(() => validate(profile, { rollerDimensions: { diameter: .002, length: .01 } })).toThrow(LocatorError);
+  expect(() => validate(profile, { rollerGroups: [{ rollerCount: 2, motorRoller: null }] })).toThrow(LocatorError);
+  for (const angle of [1, 45, 90, 180, 270, 360]) expect(validate({ ...profile, angle }).components[0].circularCurve?.angle).toBe(angle);
+});
+
+test('explicit circular conversion replaces the legacy roller dimensions without resurrecting them', async () => {
+  const h = harness(), content = demonstration();
+  content.components = [{ ...content.components[0], kind: 'roller-curve', height: .01, rollerDimensions: { diameter: .005, length: .02 } }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Legacy ellipse', content });
+  const edited = structuredClone(first.content); delete edited.components[0].rollerDimensions;
+  edited.components[0].circularCurve = { angle: 90, outerRadius: .08, rollerLength: .025, rollerDiameter: .002 };
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Configure true circle', content: edited });
+  expect(second.content.components[0]).not.toHaveProperty('rollerDimensions');
+  expect(h.revisions[0].scene.content.components[0].rollerDimensions).toEqual({ diameter: .005, length: .02 });
+});
+
 test('transport endpoint heights and exact leg counts survive revisions, omission and compatible conversion', async () => {
   const h = harness(), content = demonstration();
   const profile = { startHeight: .2, endHeight: .4, legCount: 5 };

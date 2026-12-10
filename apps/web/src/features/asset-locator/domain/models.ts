@@ -16,6 +16,7 @@ export interface TemplateDefaults {
 }
 export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
+  circularCurve?: CircularCurve;
   transportProfile?: TransportProfile;
   rollerCount?: number;
   junctionLayout?: { count: number; angle: number; side: 'left' | 'right' };
@@ -37,6 +38,8 @@ export interface Component {
   verification: 'provisional' | 'surveyed';
   note: string;
 }
+/** All lengths use normalized scene-width units; radius ends at the outer roller tip. */
+export interface CircularCurve { angle: number; outerRadius: number; rollerLength: number; rollerDiameter: number }
 export interface TransportProfile { startHeight: number; endHeight: number; legCount: number }
 export interface Content {
   widthMeters?: number | null;

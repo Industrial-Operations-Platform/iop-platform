@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Circular roller curve configuration
+
+| Task context | Status |
+| --- | --- |
+| [IOP-281 — Circular roller curves defined by angle and radius](items/IOP-281-circular-roller-curves.md) | Completed; validated locally, pending publication approval |
+
 ## Stacked feature batch workflow
 
 | Task context | Status |

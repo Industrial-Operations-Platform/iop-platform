@@ -150,6 +150,8 @@ export class Locator {
       const previousComponents = new Map(previous?.content.components.map(component => [component.id, component]));
       content.components = content.components.map(component => {
         const before = previousComponents.get(component.id);
+        if (component.kind === 'roller-curve' && before?.kind === component.kind && component.circularCurve === undefined && before.circularCurve)
+          component = { ...component, circularCurve: { ...before.circularCurve } };
         if (isTransportKind(component.kind) && before && isTransportKind(before.kind) && component.transportProfile === undefined && before.transportProfile)
           component = { ...component, transportProfile: { ...before.transportProfile } };
         if (component.kind === 'belt-junction' && before?.kind === component.kind && component.junctionLayout === undefined && before.junctionLayout !== undefined)
@@ -172,7 +174,7 @@ export class Locator {
         return {
           ...component,
           ...(component.rollerGroups === undefined && before.rollerGroups !== undefined ? { rollerGroups: before.rollerGroups.map(group => ({ ...group })) } : {}),
-          ...(component.rollerDimensions === undefined && before.rollerDimensions !== undefined ? { rollerDimensions: { ...before.rollerDimensions } } : {}),
+          ...(!component.circularCurve && component.rollerDimensions === undefined && before.rollerDimensions !== undefined ? { rollerDimensions: { ...before.rollerDimensions } } : {}),
         };
       });
       // Revalidate preserved optional fields against the edited body dimensions.

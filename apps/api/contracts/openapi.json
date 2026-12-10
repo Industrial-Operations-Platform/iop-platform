@@ -6967,6 +6967,41 @@
           "referenceComponentId"
         ]
       },
+      "LocatorCircularCurveDto": {
+        "type": "object",
+        "properties": {
+          "angle": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 360,
+            "description": "Circular sweep in degrees; 360 closes the circle."
+          },
+          "outerRadius": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 0.5,
+            "description": "Radius from the circle center to the outer roller tip, in normalized scene-width units."
+          },
+          "rollerLength": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 0.5,
+            "description": "Radial roller length in normalized scene-width units; strictly less than outerRadius."
+          },
+          "rollerDiameter": {
+            "type": "number",
+            "minimum": 0.000001,
+            "maximum": 0.3,
+            "description": "Barrel diameter in normalized scene-width units; at most component height multiplied by 0.3."
+          }
+        },
+        "required": [
+          "angle",
+          "outerRadius",
+          "rollerLength",
+          "rollerDiameter"
+        ]
+      },
       "LocatorTransportProfileDto": {
         "type": "object",
         "properties": {
@@ -7088,6 +7123,14 @@
       "LocatorComponentDto": {
         "type": "object",
         "properties": {
+          "circularCurve": {
+            "description": "Explicit circular geometry for roller-curve. Incompatible with legacy rollerDimensions. Omission preserves a saved profile.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LocatorCircularCurveDto"
+              }
+            ]
+          },
           "transportProfile": {
             "description": "Transport surface endpoints and exact leg count. Omission preserves an existing transport profile; unconfigured legacy geometry remains unchanged.",
             "allOf": [

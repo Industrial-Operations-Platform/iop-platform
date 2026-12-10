@@ -145,7 +145,7 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 
-  test(`Curve spacing and growing roller count persist on ${variant.name}`, async ({ page }, info) => {
+  test(`Circular curve angle radius and spacing persist on ${variant.name}`, async ({ page }, info) => {
     await page.setViewportSize(variant);
     const fixture = await installLocatorFixture(page, true, variant.appearance, variant.language);
     fixture.scenes[0].content.widthMeters = 20;
@@ -157,34 +157,37 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await main.locator('.locator-scene-card').first().click();
     await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
     await main.getByRole('button', { name: /Spacing curve/ }).click();
-    const count = main.getByRole('spinbutton', { name: label('Roller count', 'Anzahl der Rollen'), exact: true });
+    await main.getByRole('button', { name: label('Configure circular geometry', 'Kreisgeometrie konfigurieren'), exact: true }).click();
+    const angle = main.getByRole('spinbutton', { name: label('Curve angle (degrees)', 'Kurvenwinkel (Grad)'), exact: true });
+    const radius = main.getByRole('spinbutton', { name: label('Outer roller-tip radius', 'Radius bis zum \u00e4u\u00dferen Rollenende'), exact: true });
     const spacing = main.getByRole('spinbutton', { name: label('Roller center spacing', 'Rollenabstand Mitte zu Mitte'), exact: true });
-    const originalSpacing = Number(await spacing.inputValue());
-    await count.fill('32');
-    expect(Number(await spacing.inputValue())).toBeCloseTo(originalSpacing, 5);
-    const revision = main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true });
-    await revision.fill('Set curve roller spacing and grow the curve');
+    await angle.fill('360'); await radius.fill('1.2'); await radius.blur();
+    await main.getByLabel(label('Revision note', 'Versionsnotiz'), { exact: true }).fill('Configure a circular curve by radius and sweep');
     const save = main.getByRole('button', { name: label('Save scene revision', 'Szenenversion speichern'), exact: true });
-    await spacing.fill(''); await expect(save).toBeDisabled();
-    await spacing.fill(String(originalSpacing * 2)); await spacing.blur();
-    await expect(count).toHaveValue('16'); await expect(save).toBeEnabled();
-    await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
+    await angle.fill('361'); await expect(save).toBeDisabled();
+    await angle.fill('360'); await spacing.fill(''); await expect(save).toBeDisabled();
+    await spacing.fill('10'); await spacing.blur(); await expect(save).toBeEnabled();
+    await expect(angle).toHaveValue('360'); await expect(radius).toHaveValue('1.2');
+    await expect(main.getByRole('spinbutton', { name: label('Length', 'L\u00e4nge'), exact: true })).toHaveCount(0);
+    await main.getByRole('button', { name: label('Focus selected component', 'Ausgew\u00e4hlte Komponente fokussieren'), exact: true }).click();
     await main.getByRole('combobox', { name: label('View preset', 'Ansichtsvorlage'), exact: true }).selectOption('top');
-    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('curve-spacing-3d.png') });
-    await count.scrollIntoViewIfNeeded();
-    await page.screenshot({ path: info.outputPath('curve-spacing-responsive.png'), fullPage: true });
+    await main.locator('.locator-model-pane').screenshot({ path: info.outputPath('circular-curve-3d.png') });
+    await angle.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath('circular-curve-responsive.png'), fullPage: true });
     await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
     const saved = fixture.saves[0].content.components[0];
-    expect(saved.width).toBeCloseTo(.1); expect(saved.depth).toBeCloseTo(.16);
-    expect(saved.rollerGroups?.reduce((sum, group) => sum + group.rollerCount, 0)).toBe(16);
+    expect(saved.circularCurve).toMatchObject({ angle: 360, outerRadius: .06 });
+    expect(saved).not.toHaveProperty('rollerDimensions');
+    const count = saved.rollerGroups!.reduce((sum, group) => sum + group.rollerCount, 0);
+    const centerRadius = saved.circularCurve!.outerRadius - saved.circularCurve!.rollerLength / 2;
+    expect(2 * centerRadius * 20 * Math.sin(Math.PI / count)).toBeCloseTo(.1, 2);
     expect(saved.rollerGroups?.[0].motorRoller).toBe(3);
     await page.reload();
     await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
     await main.locator('.locator-scene-card').first().click();
     await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
     await main.getByRole('button', { name: /Spacing curve/ }).click();
-    await expect(count).toHaveValue('16');
-    expect(Number(await spacing.inputValue())).toBeCloseTo(originalSpacing * 2, 4);
+    await expect(angle).toHaveValue('360'); await expect(radius).toHaveValue('1.2');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
   test(`Belt junction settings persist on ${variant.name}`, async ({ page }, info) => {

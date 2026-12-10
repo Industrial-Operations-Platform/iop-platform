@@ -3,11 +3,34 @@ import { defaultBeltLayout } from '../domain/multi-belt';
 import { defaultJunctionLayout } from '../domain/belt-junction';
 
 export function changeComponentKind(component: Component, kind: ComponentKind): Component {
-  const { transportProfile, junctionLayout, rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
-  return { ...rest, kind, ...(isTransportKind(kind) && transportProfile ? { transportProfile: { ...transportProfile } } : {}), ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
+  const { circularCurve, transportProfile, junctionLayout, rollerCount, rollerGroups, rollerDimensions, beltLayout, ...rest } = component;
+  return { ...rest, kind, ...(kind === 'roller-curve' && circularCurve ? { circularCurve: { ...circularCurve } } : {}), ...(isTransportKind(kind) && transportProfile ? { transportProfile: { ...transportProfile } } : {}), ...(isRollerKind(kind) ? { rollerGroups: rollerGroups ?? [], ...(rollerDimensions ? { rollerDimensions } : {}) } : {}),
     ...(kind === 'tapered-roller-curve' ? { rollerCount: rollerCount ?? 16 } : {}),
     ...(kind === 'belt-junction' ? { junctionLayout: { ...(junctionLayout ?? defaultJunctionLayout) } } : {}),
     ...(kind === 'multi-belt' ? { beltLayout: beltLayout ?? defaultBeltLayout(component.depth) } : {}), verification: 'provisional' };
+}
+
+/** Resize from the end, keeping surviving drive groups and motor choices. */
+export function resizeRollerGroups(groups: readonly RollerGroup[], count: number): RollerGroup[] {
+  if (!Number.isSafeInteger(count) || count < 1 || count > rollerGroupLimits.totalRollers)
+    throw new RangeError('Choose a roller count between 1 and 256.');
+  let remaining = count;
+  const next: RollerGroup[] = [];
+  for (const group of groups) {
+    if (!remaining) break;
+    const rollerCount = Math.min(group.rollerCount, remaining);
+    next.push({ rollerCount, motorRoller: group.motorRoller !== null && group.motorRoller <= rollerCount ? group.motorRoller : null });
+    remaining -= rollerCount;
+  }
+  for (let index = next.length - 1; index >= 0 && remaining; index--) {
+    const extra = Math.min(rollerGroupLimits.rollersPerGroup - next[index].rollerCount, remaining);
+    next[index].rollerCount += extra; remaining -= extra;
+  }
+  while (remaining) {
+    const rollerCount = Math.min(rollerGroupLimits.rollersPerGroup, remaining);
+    next.push({ rollerCount, motorRoller: null }); remaining -= rollerCount;
+  }
+  return next;
 }
 
 function withGroups(component: Component, groups: RollerGroup[]): Component {
