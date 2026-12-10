@@ -1,6 +1,6 @@
 # IOP-279 — Editable curve roller spacing and junction angle
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 
 Owner request (2026-12-10): edit the distance between curve rollers rather than
 the total component length, and choose any BJ junction angle from 20 to 70 degrees.
@@ -22,3 +22,4 @@ Related: [IOP-274](IOP-274-tapered-roller-curve.md),
 Asset Locator boundaries and scene snapshots.
 
 [Execution and validation](../completed/IOP-279-curve-spacing-junction-angle-plan.md).
+[Approved publication](../completed/IOP-279-publication-plan.md).

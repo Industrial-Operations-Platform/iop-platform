@@ -1,6 +1,6 @@
 # IOP-279 — Curve spacing and junction angle execution
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 Branch: `feature/IOP-279-curve-spacing-junction-angle`, created from clean `develop`.
 [Scope](../items/IOP-279-curve-spacing-junction-angle.md).
 
@@ -70,3 +70,6 @@ Count growth scales the footprint uniformly, preserving bend proportions and rol
 dimensions. Existing BJ schematic short-footprint clipping is unchanged; exact
 physical tip angles require adequate length/depth as documented in the operator
 guide. Geometry remains provisional, without surveyed installation claims.
+
+Validated implementation: `61567cd`. The owner approved integration and publication
+on 2026-12-10; see the [publication record](IOP-279-publication-plan.md).

@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-279 — Editable curve roller spacing and junction angle](items/IOP-279-curve-spacing-junction-angle.md) | Completed; validated locally, pending publication approval |
+| [IOP-279 — Editable curve roller spacing and junction angle](items/IOP-279-curve-spacing-junction-angle.md) | Completed; integrated into develop and published to origin |
 
 ## Conveyor endpoint heights and optional legs
 
