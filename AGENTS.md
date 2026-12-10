@@ -62,8 +62,21 @@ report the pending changes and reason instead of silently leaving them uncommitt
 
 Use at least one temporary branch per story, including documentation. Before edits,
 verify the branch and create/switch to `docs/IOP-NNN-slug`, `feature/IOP-NNN-slug`
-or `fix/IOP-NNN-slug` from `develop`; record it in the execution plan. Do not mix
+or `fix/IOP-NNN-slug` from `develop` (or the preceding story in an authorized batch
+stack, as below); record it in the execution plan. Do not mix
 stories or commit directly to `master`, `develop` or `stage`.
+
+When the owner requests several features together, implement the whole requested
+batch as a stack: first story branch from `develop`, each subsequent story branch
+from the preceding validated story head. Keep a separate item, plan and logical
+commits for each story; record its base branch/head and review its own delta against
+that base. Do not publish between features. At the end, request publication approval
+once for all named stack branches and `develop`; integrate the final cumulative
+head into `develop` and push all those refs together in one atomic push to `origin`.
+The last head contains the complete batch, while earlier branch heads preserve
+per-feature review. This standing instruction authorizes dependent branching within
+the requested batch, not inclusion of unrelated pending stories. See Accepted
+[ADR-0008](docs/architecture/adr/ADR-0008-story-branches.md) (2026-12-10).
 
 The owner reviews and performs merges. The promotion path is story → develop →
 stage → master; creating these branches does not configure deployment environments.

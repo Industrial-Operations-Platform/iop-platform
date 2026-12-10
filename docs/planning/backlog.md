@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Stacked feature batch workflow
+
+| Task context | Status |
+| --- | --- |
+| [IOP-280 — Stacked branches for feature batches](items/IOP-280-stacked-feature-batches.md) | Completed; validated locally, pending publication approval |
+
 ## Curve roller spacing and junction angle
 
 | Task context | Status |

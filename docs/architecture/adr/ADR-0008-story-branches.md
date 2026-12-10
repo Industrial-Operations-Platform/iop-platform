@@ -18,7 +18,9 @@ workflow while retaining control of merges and remote publication.
 Rename local main to master, preserving existing history. Create develop and stage
 at the same baseline. Start new story work from develop on at least one temporary
 branch per story: docs/IOP-NNN-slug, feature/IOP-NNN-slug or fix/IOP-NNN-slug.
-Record the branch in its execution plan. Apply this to documentation as well as code.
+For owner-requested feature batches, use the accepted stacked-branch refinement
+below instead. Record the branch and its base in its execution plan. Apply this to
+documentation as well as code.
 
 The owner reviews and performs promotion through story → develop → stage → master.
 Do not commit directly to long-lived branches or automatically merge/rebase/delete
@@ -61,3 +63,32 @@ Do not wait for or poll GitHub Actions or automatic deployment; do not infer the
 success from a successful push. A later narrower instruction takes precedence.
 Existing separate-approval requirements for stage/master promotion, history
 rewrites and review branch deletion remain unchanged.
+
+## Owner-approved feature batch stacks — 2026-12-10
+
+Accepted by the owner's explicit request to save this standing directive; see
+[IOP-280](../../planning/items/IOP-280-stacked-feature-batches.md).
+
+When several features are requested together, implement all authorized stories
+using one branch per story in a sequential stack. The first starts from develop;
+each subsequent branch starts from the preceding validated story head. Record the
+base branch/commit in each story's plan and retain separate items and logical
+commits. Review a story's incremental diff against its recorded base; inherited
+earlier features are dependencies, not additional work assigned to that story.
+This explicitly authorizes dependent branching within the requested batch and
+supersedes the develop-only base rule for those subsequent branches.
+
+Validate the individual features and combined final state. Keep earlier branch
+heads for review and do not publish intermediate features. At batch completion,
+request one publication approval naming all stack branches and develop. The existing
+approval convention then covers documentation closure, integration of the final
+cumulative head into develop, and one atomic push of all named stack branches and
+develop to origin. Only that final batch head updates develop; per-feature branch
+history remains available without separate intermediate pushes or squashing it.
+
+An incompatible remote advance or lack of atomic push support must be resolved
+before publication. Do not infer permission to rewrite history or publish partial
+intermediate states. Unrelated pending prerequisites remain separately authorized;
+stage/master promotion and branch deletion retain their existing restrictions.
+Finish clean on synchronized develop and verify remote heads directly; this does
+not establish CI or deployment success.

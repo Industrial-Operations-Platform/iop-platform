@@ -83,7 +83,28 @@ linked supporting document with a distinct filename, not a second canonical item
 [ADR-0008](../architecture/adr/ADR-0008-story-branches.md) records the owner-requested
 local branch workflow. Use a story branch from develop before changes, including
 plans and documentation, and record its name in the plan. At least one branch per
-story; additional slices may use distinct names. Do not mix unrelated stories.
+story; additional slices may use distinct names. For an owner-requested feature
+batch, use the stacked-branch exception below. Do not mix unrelated stories.
+
+The owner's standing instruction of 2026-12-10 applies when several features are
+requested together. Implement the entire authorized batch sequentially as a stack:
+branch the first story from develop and each next story from the preceding validated
+story head. Keep separate items, plans and logical commits per story, recording the
+base branch and commit in each plan. Review each story's incremental diff against
+its recorded base; the final story head contains all preceding features. Validate
+each feature and the combined final state before publication. Do not push individual
+features as they finish or collapse their history into one feature commit.
+
+Request publication approval once at the end, naming every stack branch and develop.
+Approval covers required documentation closure, integrating the final cumulative
+head into develop and publishing all stack refs plus develop in one atomic push to
+origin. Develop receives the final complete batch rather than intermediate feature
+updates. Earlier story heads remain available for per-feature review. If origin
+has advanced incompatibly or atomic publication is unavailable, resolve that
+condition before publishing; do not silently fall back to intermediate pushes or
+rewrite the stack. Finish clean on synchronized develop under the existing convention.
+This is authorization to create dependent branches within the requested batch;
+unrelated unmerged stories still require separate authorization.
 
 The owner controls promotion through story → develop → stage → master.
 When asking to publish, state that approval includes merging the reviewed story
@@ -108,9 +129,10 @@ to push and identify the exact refs and remote. Never push or change the remote
 default branch without authorization. The local main → master rename preserves
 history; existing baseline commits are not retroactively split into story branches.
 
-If another unmerged story is a prerequisite, report it and wait for the owner's
+If an unmerged story outside the requested batch is a prerequisite, report it and wait for the owner's
 integration, or obtain explicit authorization for a dependent branch. Do not merge
-it silently to make its files appear. Independent stories can branch from develop.
+it silently to make its files appear. Single stories start from develop; stories
+within a requested batch follow the stack above even when functionally independent.
 
 ## Start work
 
