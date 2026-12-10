@@ -8,13 +8,13 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-283 — Restore circular curve CI validation](items/IOP-283-circular-curve-ci.md) | In progress |
+| [IOP-283 — Restore circular curve CI validation](items/IOP-283-circular-curve-ci.md) | Completed; full Linux validation passed, published with IOP-282 |
 
 ## Full belt junction angle range
 
 | Task context | Status |
 | --- | --- |
-| [IOP-282 — Full belt junction angle range](items/IOP-282-bj-full-angle-range.md) | Completed; validated locally, pending publication approval |
+| [IOP-282 — Full belt junction angle range](items/IOP-282-bj-full-angle-range.md) | Completed; integrated into develop and published to origin |
 
 ## Circular roller curve configuration
 

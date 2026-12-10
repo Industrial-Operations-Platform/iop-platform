@@ -1,6 +1,6 @@
 # IOP-282 — BJ full angle range execution
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 Branch: `feature/IOP-282-bj-full-angle-range`, from develop `c2c1c0f`.
 [Scope](../items/IOP-282-bj-full-angle-range.md).
 
@@ -39,3 +39,8 @@ records. Read dependency stories IOP-276/279 are English; no translations requir
   retains the existing bounded schematic limiting shape, documented in the guide.
 - Documentation checks resolved 329 local links; item/backlog states agree.
   Staged whitespace and bounded secret checks passed for all 14 changed files.
+
+Implementation: `c2a6ca7`. The owner approved publication conditional on correcting
+develop's circular-curve browser regression. [IOP-283](IOP-283-circular-curve-ci-plan.md)
+records the successful combined full validation and
+[single stack publication](IOP-283-stack-publication-plan.md).

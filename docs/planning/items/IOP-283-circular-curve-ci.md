@@ -1,6 +1,6 @@
 # IOP-283 — Restore circular curve CI validation
 
-Status: In progress.
+Status: Completed; integrated into develop and published to origin with IOP-282.
 
 Owner request (2026-12-10): before publishing the approved BJ range change, review
 the failed latest develop commit and correct validation so it can be tested on
@@ -16,3 +16,6 @@ and radius while retaining custom-group, viewport and save assertions, verify th
 combined [IOP-282](IOP-282-bj-full-angle-range.md) stack, and publish once after
 validation. Do not weaken checks, restore obsolete controls or claim hosted
 deployment success without evidence.
+
+[Full validation](../completed/IOP-283-circular-curve-ci-plan.md) and
+[approved stack publication](../completed/IOP-283-stack-publication-plan.md).

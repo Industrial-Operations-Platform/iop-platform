@@ -1,6 +1,6 @@
 # IOP-283 — Circular curve CI correction
 
-Status: In progress.
+Status: Completed; integrated into develop and published to origin with IOP-282.
 Branch: `fix/IOP-283-circular-curve-ci`, based on
 `feature/IOP-282-bj-full-angle-range` at `c2a6ca7` under the stacked-batch directive.
 [Scope](../items/IOP-283-circular-curve-ci.md).
@@ -39,3 +39,31 @@ publication record. No unrelated cleanup. Dependency stories are English.
   isolated Linux directory, separate image tags and a synthetic Railway check.
   No checkout permissions or real services were changed. Logs remain ignored
   under `.railway/IOP-283/`.
+
+## Final validation
+
+The complete Linux `npm run test:poc` finished with exit 0 on the combined BJ
+runtime and exact corrected test overlay. Results:
+
+| Layer | Result |
+| --- | --- |
+| Script tests | 14 suites / 114 passed |
+| API/HTTP/architecture | 64 suites / 660 passed |
+| Web behavior/localization | 87 suites / 675 passed |
+| Database configuration | 79 passed |
+| Real PostgreSQL integration | 32 suites / 353 passed |
+| Full Chromium journeys | 206 passed, 8.9 minutes |
+| Typecheck, builds, design and browser contract | Passed |
+| All four CI container images | Built successfully |
+| Synthetic Railway image | Migrations, web/API, secure access, password change and non-root runtime passed |
+
+The synthetic image check needed the existing Compose plugin mounted into its
+disposable runner; retry passed and removed its test services/volume. These were
+test-environment corrections, not changes to project configuration or real
+installations. Runtime image sources are the tracked BJ parent, which is unchanged
+by this test-only fix. Logs and captures remain ignored. Inspected both corrected
+desktop/mobile editor captures. No additional failures required implementation.
+
+Correction commit: `ad6d4ef`. The owner-approved
+[stack publication](IOP-283-stack-publication-plan.md) includes IOP-282 and IOP-283
+in one final push; the new hosted CI/deployment outcome is not inferred or polled.
