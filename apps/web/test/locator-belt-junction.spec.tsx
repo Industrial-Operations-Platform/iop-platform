@@ -24,7 +24,7 @@ test('layout editing preserves identity and duplication, while conversion clears
   for (const count of [0, 33, 1.5, NaN]) expect(() => withJunctionLayout(base, { count, angle: 45, side: 'left' })).toThrow(RangeError);
 });
 
-test.each([45, 60] as const)('contiguous strips form the requested %s degree tip and mirror without gaps', angle => {
+test.each([20, 30, 45, 52.5, 60, 70])('contiguous strips form the requested %s degree tip and mirror without gaps', angle => {
   const left = junctionStrips(20, 6, { count: 8, angle, side: 'left' });
   const right = junctionStrips(20, 6, { count: 8, angle, side: 'right' });
   expect(left[0][1][0] - left.at(-1)![2][0]).toBeCloseTo(6 / Math.tan(angle * Math.PI / 180));
@@ -62,4 +62,22 @@ test.each(['en', 'de'] as const)('localized %s editor guards invalid counts whil
   fireEvent.change(count, { target: { value: '32' } }); expect(validity).toHaveBeenLastCalledWith(true);
   fireEvent.change(screen.getByLabelText(locale === 'en' ? 'Junction side' : 'Anschlussseite'), { target: { value: 'right' } });
   expect(latest.junctionLayout).toEqual({ count: 32, angle: 60, side: 'right' });
+});
+
+test('angle drafts block saving until a finite inclusive 20–70 degree value is restored', () => {
+  const validity = jest.fn(); let latest = base;
+  function Editor() { const [component, setComponent] = useState(base); return <BeltJunctionEditor component={component}
+    change={next => { latest = next; setComponent(next); }} onValidityChange={validity}/>; }
+  render(<IdentityRoot><Editor/></IdentityRoot>);
+  const angle = screen.getByLabelText('Junction angle');
+  for (const value of ['', '19.9', '70.1']) {
+    fireEvent.change(angle, { target: { value } });
+    expect(validity).toHaveBeenLastCalledWith(false);
+    expect(latest).toBe(base);
+  }
+  for (const value of ['20', '52.5', '70']) {
+    fireEvent.change(angle, { target: { value } });
+    expect(validity).toHaveBeenLastCalledWith(true);
+    expect(latest.junctionLayout?.angle).toBe(Number(value));
+  }
 });

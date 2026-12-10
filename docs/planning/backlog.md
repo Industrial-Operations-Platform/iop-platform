@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Curve roller spacing and junction angle
+
+| Task context | Status |
+| --- | --- |
+| [IOP-279 — Editable curve roller spacing and junction angle](items/IOP-279-curve-spacing-junction-angle.md) | Completed; validated locally, pending publication approval |
+
 ## Conveyor endpoint heights and optional legs
 
 | Task context | Status |

@@ -38,10 +38,10 @@ test('belt junction settings survive immutable revisions and omission, and clear
   const legacy = structuredClone(first.content); delete legacy.components[0].junctionLayout;
   const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Legacy edit', content: legacy });
   expect(second.content.components[0].junctionLayout).toEqual({ count: 11, angle: 60, side: 'right' });
-  const edited = structuredClone(second.content); edited.components[0].junctionLayout = { count: 8, angle: 45, side: 'left' };
+  const edited = structuredClone(second.content); edited.components[0].junctionLayout = { count: 8, angle: 52.5, side: 'left' };
   const third = await h.app.save('manager', { id: first.id, expectedRevision: 2, note: 'Change angle', content: edited });
   expect(h.revisions[0].scene.content.components[0].junctionLayout).toEqual({ count: 11, angle: 60, side: 'right' });
-  expect((await h.app.detail('manager', third.id)).scene.content.components[0].junctionLayout?.angle).toBe(45);
+  expect((await h.app.detail('manager', third.id)).scene.content.components[0].junctionLayout?.angle).toBe(52.5);
   const converted = structuredClone(third.content); converted.components[0].kind = 'conveyor'; delete converted.components[0].junctionLayout;
   const last = await h.app.save('manager', { id: first.id, expectedRevision: 3, note: 'Convert', content: converted });
   expect(last.content.components[0]).not.toHaveProperty('junctionLayout');
@@ -52,11 +52,11 @@ test('junction admission rejects incompatible, malformed and out-of-range layout
   const validate = (junctionLayout: unknown, kind = 'belt-junction') => validContent({ ...demonstration(), components: [{ ...component, kind, junctionLayout }] });
   const layout = { count: 8, angle: 45, side: 'left' };
   for (const count of [0, 33, 2.5, NaN, Infinity, '8']) expect(() => validate({ ...layout, count })).toThrow(LocatorError);
-  for (const angle of [0, 30, 90, NaN, '45']) expect(() => validate({ ...layout, angle })).toThrow(LocatorError);
+  for (const angle of [0, 19.99, 70.01, 90, NaN, Infinity, '45']) expect(() => validate({ ...layout, angle })).toThrow(LocatorError);
   for (const side of ['', 'up', null]) expect(() => validate({ ...layout, side })).toThrow(LocatorError);
   for (const value of [null, [], { ...layout, extra: true }, { count: 8, angle: 45 }]) expect(() => validate(value)).toThrow(LocatorError);
   expect(() => validate(layout, 'multi-belt')).toThrow(LocatorError);
-  for (const count of [1, 32]) for (const angle of [45, 60]) for (const side of ['left', 'right'])
+  for (const count of [1, 32]) for (const angle of [20, 30, 45, 52.5, 60, 70]) for (const side of ['left', 'right'])
     expect(validate({ count, angle, side }).components[0].junctionLayout).toEqual({ count, angle, side });
   expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('junctionLayout');
 });
@@ -464,4 +464,18 @@ test('five eight-roller groups persist within one component and one immutable sc
   expect(detail.scene.content.components[0]).toEqual(roller);
   expect(detail.scene.content.components[0].rollerGroups?.reduce((total, group) => total + group.rollerCount, 0)).toBe(40);
   expect(h.revisions).toHaveLength(1);
+});
+
+test('grown curve dimensions and spacing-derived groups round trip without replacing history', async () => {
+  const h = harness(), content = demonstration();
+  content.widthMeters = 20;
+  content.components = [{ ...content.components[0], kind: 'roller-curve', width: .05, depth: .08, height: .005,
+    rollerGroups: [{ rollerCount: 8, motorRoller: 3 }], rollerDimensions: { diameter: .005, length: .02 } }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Initial curve', content });
+  const edited = structuredClone(first.content);
+  Object.assign(edited.components[0], { width: .1, depth: .16, rollerGroups: [{ rollerCount: 16, motorRoller: 3 }] });
+  const second = await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Grow at constant pitch', content: edited });
+  expect((await h.app.detail('manager', second.id)).scene.content.components[0]).toMatchObject({
+    width: .1, depth: .16, rollerGroups: [{ rollerCount: 16, motorRoller: 3 }], rollerDimensions: { diameter: .005, length: .02 } });
+  expect(h.revisions[0].scene.content.components[0]).toMatchObject({ width: .05, depth: .08, rollerGroups: [{ rollerCount: 8, motorRoller: 3 }] });
 });

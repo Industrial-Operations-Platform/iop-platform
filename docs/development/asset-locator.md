@@ -174,7 +174,8 @@ metadata. Older clients omitting it preserve the same multi-belt identity's layo
 Choose **Belt conveyors → Contiguous belts with oblique tip** for a belt junction
 (external names BJ / Gurtanschlussförderer or BJm). Unlike the separated multi-belt
 template, its adjacent strips fill the full width and form an oblique discharge tip.
-Set **Belt count** (1–32), **Junction angle** (45°/60°) and **Junction side** (left/right).
+Set **Belt count** (1–32), **Junction angle** (20°–70°, including decimal values)
+and **Junction side** (left/right).
 Individual belt width follows total module width divided by count. Dimensions,
 elevation, rotation, selection and asset linking use the normal transport controls.
 
@@ -365,7 +366,7 @@ A section allows up to 32 groups
 and 256 rollers overall. Groups follow the section's local length and rotation,
 sharing its footprint and elevation. Poly-V belts connect adjacent rollers only
 within each group; no belt spans a boundary. All groups use the section's uniform
-schematic pitch, which is not a surveyed roller spacing.
+schematic pitch until metric curve spacing is explicitly configured.
 
 Choose **Motor roller** separately for every group. Numbers start at 1 within
 that group, from the section's local start. Assigned motor rollers use a distinct
@@ -406,7 +407,7 @@ an initial profile from its body before editing. Without a profile its original
 schematic proportions remain available. Profiles survive revision saves and older
 clients, are checked against the edited body, and are removed on conversion to a
 non-roller kind. Explicit curved profiles keep their dimensions without footprint
-stretching. Review roller spacing after choosing custom group counts.
+stretching. Use the curve spacing control to set the center pitch or resize the curve by count.
 
 Model editing uses a bounded workspace: the model stays beside an independently
 scrolling inspector on desktop and above it on narrow screens. Within a selected
@@ -689,3 +690,22 @@ geometry, all templates, source navigation, no-WebGL editing and revision saves.
 The PostgreSQL suite covers forced RLS, current profiles/grants, concurrent edits,
 immutable revisions and retained placements. Root integration additionally checks
 the host wiring, generated OpenAPI and actual desktop/narrow rendering.
+
+## Curve roller spacing and length
+
+For **Motorized roller curve** and **Motorized roller S-curve**, set a scene scale
+and use **Curve roller spacing**. **Roller center spacing** measures distance along
+the centerline, not total component length. Changing it fits the nearest whole
+roller count (1–256) in the current footprint; **Actual roller spacing** shows the
+result after rounding. Roller centers have half a pitch of clearance at each end.
+
+Changing **Roller count**, an individual drive-group count or the repeated layout
+extends or shortens the curve at the existing center pitch. Its footprint scales
+uniformly about the existing position, retaining rotation and bend proportions.
+The available count is bounded by the scene's normalized dimension limits. Roller
+diameter and axial length remain unchanged; missing roller dimensions initialize
+from the current body so metric spacing is not stretched by schematic fitting.
+Surviving group/motor choices are retained; removed trailing rollers lose their
+assignments. Clearing every group restores the existing automatic preview.
+Spacing is derived from dimensions and groups already stored in scene revisions;
+no separate conflicting spacing field is persisted. All geometry remains provisional.

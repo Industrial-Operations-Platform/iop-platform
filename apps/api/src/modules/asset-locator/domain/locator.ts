@@ -22,7 +22,7 @@ export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
   transportProfile?: { startHeight: number; endHeight: number; legCount: number };
   rollerCount?: number;
-  junctionLayout?: { count: number; angle: 45 | 60; side: 'left' | 'right' };
+  junctionLayout?: { count: number; angle: number; side: 'left' | 'right' };
   beltLayout?: { count: number; width: number };
   componentTypeId?: string;
   rollerDimensions?: RollerDimensions;
@@ -161,9 +161,9 @@ export function validComponent(value: unknown): Component {
     exact(value.junctionLayout, ['count', 'angle', 'side']);
     const layout = value.junctionLayout;
     if (result.kind !== 'belt-junction' || !Number.isSafeInteger(layout.count) ||
-        (layout.count as number) < 1 || (layout.count as number) > 32 || ![45, 60].includes(layout.angle as number) || !['left', 'right'].includes(layout.side as string))
+        (layout.count as number) < 1 || (layout.count as number) > 32 || (typeof layout.angle !== 'number' || !Number.isFinite(layout.angle) || layout.angle < 20 || layout.angle > 70) || !['left', 'right'].includes(layout.side as string))
       throw new LocatorError('invalid_locator');
-    result.junctionLayout = { count: layout.count as number, angle: layout.angle as 45 | 60, side: layout.side as 'left' | 'right' };
+    result.junctionLayout = { count: layout.count as number, angle: layout.angle as number, side: layout.side as 'left' | 'right' };
   }
   if (hasBelts) {
     exact(value.beltLayout, ['count', 'width']);

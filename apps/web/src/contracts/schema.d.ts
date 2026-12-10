@@ -2506,11 +2506,8 @@ export interface components {
         };
         LocatorJunctionLayoutDto: {
             count: number;
-            /**
-             * @description Connection angle between belt travel and the joining main line, in degrees.
-             * @enum {number}
-             */
-            angle: 45 | 60;
+            /** @description Connection angle between belt travel and the joining main line, in degrees. */
+            angle: number;
             /** @enum {string} */
             side: "left" | "right";
         };

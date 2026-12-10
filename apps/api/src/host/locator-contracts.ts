@@ -23,8 +23,8 @@ export class LocatorBeltLayoutDto {
 export class LocatorJunctionLayoutDto {
   @ApiProperty({ type: 'integer', minimum: 1, maximum: 32 })
   count!: number;
-  @ApiProperty({ enum: [45, 60], description: 'Connection angle between belt travel and the joining main line, in degrees.' })
-  angle!: 45 | 60;
+  @ApiProperty({ minimum: 20, maximum: 70, description: 'Connection angle between belt travel and the joining main line, in degrees.' })
+  angle!: number;
   @ApiProperty({ enum: ['left', 'right'] })
   side!: 'left' | 'right';
 }

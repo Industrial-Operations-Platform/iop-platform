@@ -18,7 +18,7 @@ export interface RollerDimensions { diameter: number; length: number }
 export interface Component {
   transportProfile?: TransportProfile;
   rollerCount?: number;
-  junctionLayout?: { count: number; angle: 45 | 60; side: 'left' | 'right' };
+  junctionLayout?: { count: number; angle: number; side: 'left' | 'right' };
   beltLayout?: BeltLayout;
   componentTypeId?: string;
   rollerDimensions?: RollerDimensions;

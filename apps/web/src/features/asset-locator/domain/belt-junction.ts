@@ -7,7 +7,7 @@ export function junctionLayoutFor(component: Component): JunctionLayout {
 }
 export function validJunctionLayout(layout: JunctionLayout): boolean {
   return Number.isSafeInteger(layout.count) && layout.count >= 1 && layout.count <= 32 &&
-    (layout.angle === 45 || layout.angle === 60) && (layout.side === 'left' || layout.side === 'right');
+    Number.isFinite(layout.angle) && layout.angle >= 20 && layout.angle <= 70 && (layout.side === 'left' || layout.side === 'right');
 }
 
 /** Contiguous strip corners in local length/depth coordinates; no installed dimensions inferred. */

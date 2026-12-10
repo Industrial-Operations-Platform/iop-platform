@@ -5,6 +5,8 @@ import { isRollerKind, isTransportKind, type Component } from '../../domain/mode
 import { ComponentTemplatePicker } from './ComponentTemplatePicker';
 import { dimensionFactor, fromMeters, toMeters, type MetricScale } from '../../domain/measurements';
 import { MetricLengthField } from './MetricLengthField';
+import { curveRollerCountBounds, withCurveDriveGroups } from '../../application/curve-spacing';
+import { CurveSpacingEditor } from './CurveSpacingEditor';
 import { RollerGroupsEditor } from './RollerGroupsEditor';
 import { changeComponentKind } from '../../application/roller-groups';
 import { RollerDimensionsEditor } from './RollerDimensionsEditor';
@@ -28,6 +30,7 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
   useEffect(() => () => onValidityChange?.(true), [onValidityChange]);
   const validity = (key: string, valid: boolean) => setInvalid(previous => previous[key] === !valid ? previous : { ...previous, [key]: !valid });
   const field = <K extends keyof Component>(key: K, value: Component[K]) => change({ ...component, [key]: value, verification: key === 'verification' ? value as Component['verification'] : 'provisional' });
+  const curveBounds = scale && (component.kind === 'roller-curve' || component.kind === 'roller-s-curve') ? curveRollerCountBounds(component, scale) : undefined;
   const dimension = (key: 'width' | 'depth' | 'height', label: string) => scale ?
     <MetricLengthField key={key} label={t(label)} value={toMeters(component[key], key, scale)} min={dimensionFactor(scale, key) * .001} max={dimensionFactor(scale, key)} change={value => value !== null && field(key, fromMeters(value, key, scale))} onValidityChange={valid => validity(key, valid)}/> :
     <Field key={key}><span className="locator-field-label">{t(key)} {t('(schematic units)')}</span><Input type="number" min={.001} max={1} step={.001} value={component[key]} onChange={event => field(key, Number(event.target.value))}/></Field>;
@@ -60,7 +63,8 @@ export function ComponentEditor({ component, assetLinkControl, pending, change, 
       </FieldRow>
       {positionControls}
     </fieldset>
-    {isRollerKind(component.kind) && <RollerGroupsEditor component={component} change={change}/>}
+    {(component.kind === 'roller-curve' || component.kind === 'roller-s-curve') && <CurveSpacingEditor key={component.id} component={component} scale={scale} change={change} onValidityChange={valid => validity('spacing', valid)}/>}
+    {isRollerKind(component.kind) && <RollerGroupsEditor component={component} countBounds={curveBounds} change={next => change(curveBounds && scale ? withCurveDriveGroups(component, next, scale) : next)}/>}
     {isRollerKind(component.kind) && <RollerDimensionsEditor component={component} scale={scale} change={change} onValidityChange={valid => validity('rollers', valid)}/>}
     <Disclosure summary={t('Asset link and evidence')} className="locator-form-section" open={!!component.assetId}>
       <div className="locator-fields">
