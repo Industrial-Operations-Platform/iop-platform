@@ -1,6 +1,6 @@
 # IOP-280 — Save the stacked feature batch directive
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 Authorized by the owner's explicit workflow request.
 Branch: `docs/IOP-280-stacked-feature-batches`, created from clean develop.
 [Scope](../items/IOP-280-stacked-feature-batches.md).
@@ -28,4 +28,5 @@ item/plan. Documentation only; no runtime changes or new architectural pattern.
   restrictions remain consistent. No new architecture decision is inferred.
 - Checked local Markdown links, IOP-280 identity and mirrored completion states;
   whitespace validation passed. No runtime tests apply to this documentation-only
-  change. Commit locally; publication remains separately approved.
+  change. Validated directive commit: `8b00acc`; the owner subsequently approved
+  publication. See the [publication record](IOP-280-publication-plan.md).

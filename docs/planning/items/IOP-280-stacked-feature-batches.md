@@ -1,6 +1,6 @@
 # IOP-280 — Stacked branches for feature batches
 
-Status: Completed; validated locally, pending publication approval.
+Status: Completed; integrated into develop and published to origin.
 
 Owner request (2026-12-10): when several features are requested together, implement
 them on successive story branches, each based on the previous one, and publish
@@ -20,3 +20,4 @@ the cumulative result once at the end while retaining per-feature history.
 Decision: [ADR-0008](../../architecture/adr/ADR-0008-story-branches.md).
 
 [Execution evidence](../completed/IOP-280-stacked-feature-batches-plan.md).
+[Approved publication](../completed/IOP-280-publication-plan.md).

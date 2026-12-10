@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-280 — Stacked branches for feature batches](items/IOP-280-stacked-feature-batches.md) | Completed; validated locally, pending publication approval |
+| [IOP-280 — Stacked branches for feature batches](items/IOP-280-stacked-feature-batches.md) | Completed; integrated into develop and published to origin |
 
 ## Curve roller spacing and junction angle
 
