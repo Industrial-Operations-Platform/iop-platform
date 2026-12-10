@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Circular curve CI correction
+
+| Task context | Status |
+| --- | --- |
+| [IOP-283 — Restore circular curve CI validation](items/IOP-283-circular-curve-ci.md) | In progress |
+
 ## Full belt junction angle range
 
 | Task context | Status |

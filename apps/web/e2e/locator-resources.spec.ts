@@ -1033,7 +1033,7 @@ for (const scenario of [
     await page.setViewportSize(scenario);
     const fixture = await installLocatorFixture(page, true, scenario.appearance, scenario.language);
     const original = fixture.scenes[0].content.components.find(component => component.id === 'conveyor-a')!;
-    const corner = { ...original, kind: 'roller-curve' as const, label: 'Custom roller bend', x: .28, y: .5, width: .25, depth: .3, height: .04, rollerGroups: [] };
+    const corner = { ...original, kind: 'roller-curve' as const, label: 'Custom roller bend', x: .28, y: .5, width: .25, depth: .3, height: .02, rollerGroups: [] };
     const opposing = { ...corner, id: 'opposing-rollers', kind: 'roller-s-curve' as const, label: 'Opposing roller bends', x: .7,
       rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 7, motorRoller: 2 }] };
     fixture.scenes[0].content = { ...fixture.scenes[0].content, widthMeters: 20, components: [corner, opposing] };
@@ -1068,8 +1068,12 @@ for (const scenario of [
     expect(after!.y + after!.height).toBeLessThanOrEqual(scenario.height);
     await expect(main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true })).toBeInViewport();
     await main.getByRole('combobox', { name: de ? 'Werkzeugauswahl' : 'Tool focus', exact: true }).selectOption('all');
-    await main.getByRole('spinbutton', { name: de ? 'Länge' : 'Length', exact: true }).fill('6');
-    await main.getByRole('spinbutton', { name: de ? 'Breite' : 'Width', exact: true }).focus();
+    await button('Configure circular geometry', 'Kreisgeometrie konfigurieren').click();
+    const radius = main.getByRole('spinbutton', { name: de ? 'Radius bis zum \u00e4u\u00dferen Rollenende' : 'Outer roller-tip radius', exact: true });
+    await radius.fill('3.4');
+    await main.getByRole('spinbutton', { name: de ? 'Kurvenwinkel (Grad)' : 'Curve angle (degrees)', exact: true }).focus();
+    await expect(radius).toHaveValue('3.4');
+    await expect(main.getByRole('spinbutton', { name: de ? 'L\u00e4nge' : 'Length', exact: true })).toHaveCount(0);
     await expect(canvas).toBeInViewport();
     const resized = await canvas.boundingBox();
     expect(resized!.y).toBeCloseTo(before!.y, 0);
@@ -1086,8 +1090,10 @@ for (const scenario of [
     await main.getByLabel(de ? 'Versionsnotiz' : 'Revision note', { exact: true }).fill('Custom groups and curved roller geometry');
     await button('Save scene revision', 'Szenenversion speichern').click();
     await expect.poll(() => fixture.saves.length).toBe(1);
-    expect(fixture.saves[0].content.components[0]).toMatchObject({ kind: 'roller-curve', width: .3,
-      rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 11, motorRoller: 7 }, { rollerCount: 1, motorRoller: 1 }] });
+    expect(fixture.saves[0].content.components[0]).toMatchObject({ kind: 'roller-curve', circularCurve: { angle: 90, rollerDiameter: .006 },
+      rollerGroups: [{ rollerCount: 6, motorRoller: 3 }, { rollerCount: 11, motorRoller: 7 }, { rollerCount: 11, motorRoller: 1 }] });
+    expect(fixture.saves[0].content.components[0].circularCurve!.outerRadius).toBeCloseTo(.17, 10);
+    expect(fixture.saves[0].content.components[0].circularCurve!.rollerLength).toBeCloseTo(.06, 10);
     expect(fixture.saves[0].content.components[1]).toEqual(opposing);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(errors).toEqual([]); expect(fixture.unexpectedRequests).toEqual([]);
