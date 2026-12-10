@@ -21,7 +21,7 @@ export const locatorGerman: Readonly<Record<string, string>> = {
   'Use 1 to 64 individual legs and surface heights at least the body height.': '1 bis 64 einzelne Stuetzbeine und Oberflaechenhoehen mindestens in Korpushoehe verwenden.',
   'Belt junction': 'Gurtanschlussförderer',
   'Contiguous belts with oblique tip': 'Angrenzende Gurte mit schräger Spitze',
-  'Choose a junction angle between 20 and 70 degrees.': 'Wählen Sie einen Anschlusswinkel zwischen 20 und 70 Grad.',
+  'Choose a junction angle between 0 and 90 degrees.': 'Wählen Sie einen Anschlusswinkel zwischen 0 und 90 Grad.',
   'Junction angle': 'Anschlusswinkel',
   'Junction side': 'Anschlussseite',
   'Left': 'Links',

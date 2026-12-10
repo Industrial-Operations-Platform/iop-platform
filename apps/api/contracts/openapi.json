@@ -7040,8 +7040,8 @@
           },
           "angle": {
             "type": "number",
-            "minimum": 20,
-            "maximum": 70,
+            "minimum": 0,
+            "maximum": 90,
             "description": "Connection angle between belt travel and the joining main line, in degrees."
           },
           "side": {

@@ -174,8 +174,11 @@ metadata. Older clients omitting it preserve the same multi-belt identity's layo
 Choose **Belt conveyors → Contiguous belts with oblique tip** for a belt junction
 (external names BJ / Gurtanschlussförderer or BJm). Unlike the separated multi-belt
 template, its adjacent strips fill the full width and form an oblique discharge tip.
-Set **Belt count** (1–32), **Junction angle** (20°–70°, including decimal values)
+Set **Belt count** (1–32), **Junction angle** (0°–90°, including decimal values)
 and **Junction side** (left/right).
+Both endpoints are supported: 90° produces equal belt lengths; 0° uses the bounded
+schematic limiting tip, since a finite-width section cannot represent a physically
+parallel connection exactly within a finite footprint.
 Individual belt width follows total module width divided by count. Dimensions,
 elevation, rotation, selection and asset linking use the normal transport controls.
 

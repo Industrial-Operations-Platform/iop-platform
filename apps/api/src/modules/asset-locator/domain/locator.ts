@@ -171,7 +171,7 @@ export function validComponent(value: unknown): Component {
     exact(value.junctionLayout, ['count', 'angle', 'side']);
     const layout = value.junctionLayout;
     if (result.kind !== 'belt-junction' || !Number.isSafeInteger(layout.count) ||
-        (layout.count as number) < 1 || (layout.count as number) > 32 || (typeof layout.angle !== 'number' || !Number.isFinite(layout.angle) || layout.angle < 20 || layout.angle > 70) || !['left', 'right'].includes(layout.side as string))
+        (layout.count as number) < 1 || (layout.count as number) > 32 || (typeof layout.angle !== 'number' || !Number.isFinite(layout.angle) || layout.angle < 0 || layout.angle > 90) || !['left', 'right'].includes(layout.side as string))
       throw new LocatorError('invalid_locator');
     result.junctionLayout = { count: layout.count as number, angle: layout.angle as number, side: layout.side as 'left' | 'right' };
   }

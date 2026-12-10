@@ -92,16 +92,26 @@ test('belt junction settings survive immutable revisions and omission, and clear
   expect(last.content.components[0]).not.toHaveProperty('junctionLayout');
 });
 
+test.each([0, 90])('junction endpoint %s survives save/reload and immutable revisions', async angle => {
+  const h = harness(), content = demonstration();
+  content.components = [{ ...content.components[0], kind: 'belt-junction', junctionLayout: { count: 8, angle, side: 'left' } }];
+  const first = await h.app.save('manager', { id: '', expectedRevision: 0, note: 'Endpoint angle', content });
+  expect((await h.app.detail('manager', first.id)).scene.content.components[0].junctionLayout?.angle).toBe(angle);
+  const edited = structuredClone(first.content); edited.components[0].junctionLayout!.angle = 52.5;
+  await h.app.save('manager', { id: first.id, expectedRevision: 1, note: 'Fractional angle', content: edited });
+  expect(h.revisions[0].scene.content.components[0].junctionLayout?.angle).toBe(angle);
+});
+
 test('junction admission rejects incompatible, malformed and out-of-range layouts', () => {
   const component = { ...demonstration().components[0], kind: 'belt-junction' };
   const validate = (junctionLayout: unknown, kind = 'belt-junction') => validContent({ ...demonstration(), components: [{ ...component, kind, junctionLayout }] });
   const layout = { count: 8, angle: 45, side: 'left' };
   for (const count of [0, 33, 2.5, NaN, Infinity, '8']) expect(() => validate({ ...layout, count })).toThrow(LocatorError);
-  for (const angle of [0, 19.99, 70.01, 90, NaN, Infinity, '45']) expect(() => validate({ ...layout, angle })).toThrow(LocatorError);
+  for (const angle of [-.01, 90.01, NaN, Infinity, '45']) expect(() => validate({ ...layout, angle })).toThrow(LocatorError);
   for (const side of ['', 'up', null]) expect(() => validate({ ...layout, side })).toThrow(LocatorError);
   for (const value of [null, [], { ...layout, extra: true }, { count: 8, angle: 45 }]) expect(() => validate(value)).toThrow(LocatorError);
   expect(() => validate(layout, 'multi-belt')).toThrow(LocatorError);
-  for (const count of [1, 32]) for (const angle of [20, 30, 45, 52.5, 60, 70]) for (const side of ['left', 'right'])
+  for (const count of [1, 32]) for (const angle of [0, .1, 20, 30, 45, 52.5, 60, 70, 89.9, 90]) for (const side of ['left', 'right'])
     expect(validate({ count, angle, side }).components[0].junctionLayout).toEqual({ count, angle, side });
   expect(validContent({ ...demonstration(), components: [component] }).components[0]).not.toHaveProperty('junctionLayout');
 });

@@ -210,10 +210,11 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await count.fill('0'); await expect(save).toBeDisabled();
     await count.fill('12'); await expect(save).toBeEnabled();
     const angle = main.getByRole('spinbutton', { name: label('Junction angle', 'Anschlusswinkel'), exact: true });
-    await angle.fill('19'); await expect(save).toBeDisabled();
-    await angle.fill('70.1'); await expect(save).toBeDisabled();
-    await angle.fill('20'); await expect(save).toBeEnabled();
-    await main.getByRole('spinbutton', { name: label('Junction angle', 'Anschlusswinkel'), exact: true }).fill('52.5');
+    await angle.fill('-0.1'); await expect(save).toBeDisabled();
+    await angle.fill('90.1'); await expect(save).toBeDisabled();
+    await angle.fill('0'); await expect(save).toBeEnabled();
+    const endpoint = variant.name === 'desktop' ? 0 : 90;
+    await angle.fill(String(endpoint));
     await main.getByRole('combobox', { name: label('Junction side', 'Anschlussseite'), exact: true }).selectOption('right');
     await main.getByRole('button', { name: label('Focus selected component', 'Ausgewählte Komponente fokussieren'), exact: true }).click();
     await main.getByRole('combobox', { name: label('View preset', 'Ansichtsvorlage'), exact: true }).selectOption('top');
@@ -223,7 +224,7 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await main.locator('[data-tool="modify"]').screenshot({ path: info.outputPath('belt-junction-editor.png') });
     await save.click(); await expect.poll(() => fixture.saves.length).toBe(1);
     const component = fixture.saves[0].content.components.at(-1)!;
-    expect(component).toMatchObject({ kind: 'belt-junction', junctionLayout: { count: 12, angle: 52.5, side: 'right' }, assetId: '' });
+    expect(component).toMatchObject({ kind: 'belt-junction', junctionLayout: { count: 12, angle: endpoint, side: 'right' }, assetId: '' });
     expect(component).not.toHaveProperty('rollerGroups');
     await page.reload();
     await page.getByRole('navigation', { name: label('Main navigation', 'Hauptnavigation'), exact: true }).getByRole('button', { name: 'Asset Locator', exact: true }).click();
@@ -231,7 +232,7 @@ for (const variant of [{ name: 'desktop', width: 1440, height: 1000, language: '
     await main.getByRole('button', { name: label('Edit model', 'Modell bearbeiten'), exact: true }).click();
     await main.getByRole('button', { name: 'Belt junction — ' + label('Belt junction', 'Gurtanschlussförderer'), exact: true }).click();
     await expect(count).toHaveValue('12');
-    await expect(main.getByRole('spinbutton', { name: label('Junction angle', 'Anschlusswinkel'), exact: true })).toHaveValue('52.5');
+    await expect(main.getByRole('spinbutton', { name: label('Junction angle', 'Anschlusswinkel'), exact: true })).toHaveValue(String(endpoint));
     await expect(main.getByRole('combobox', { name: label('Junction side', 'Anschlussseite'), exact: true })).toHaveValue('right');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });

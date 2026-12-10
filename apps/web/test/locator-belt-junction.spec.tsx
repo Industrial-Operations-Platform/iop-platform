@@ -50,6 +50,21 @@ test.each([1, 8, 32])('geometry with %s belts fits its footprint and has pickabl
   group.traverse(object => expect(object.userData.componentId).toBe(base.id));
 });
 
+test.each([0, .001, 89.999, 90])('endpoint and near-endpoint angle %s stays finite, bounded and pickable', angle => {
+  for (const side of ['left', 'right'] as const) {
+    const strips = junctionStrips(20, 6, { count: 32, angle, side });
+    expect(strips.flat(2).every(Number.isFinite)).toBe(true);
+    if (angle === 90) expect(strips.every(strip => strip[1][0] === 10 && strip[2][0] === 10)).toBe(true);
+    if (angle === 0) expect(Math.abs(strips[0][1][0] - strips.at(-1)![2][0])).toBeCloseTo(18);
+    const group = componentGeometry(withJunctionLayout(base, { count: 32, angle, side }), identity, false, false, 60, true);
+    const bounds = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3());
+    expect(bounds.x).toBeCloseTo(20); expect(bounds.z).toBeCloseTo(6);
+    group.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(-9, 20, 0), new THREE.Vector3(0, -1, 0));
+    expect(ray.intersectObjects(group.children.filter(child => child.name === 'junction-belt')).length).toBeGreaterThan(0);
+  }
+});
+
 test.each(['en', 'de'] as const)('localized %s editor guards invalid counts while retaining angle and side', locale => {
   setLanguage(locale); const validity = jest.fn(); let latest = base;
   function Editor() { const [component, setComponent] = useState(base); return <BeltJunctionEditor component={component}
@@ -64,18 +79,18 @@ test.each(['en', 'de'] as const)('localized %s editor guards invalid counts whil
   expect(latest.junctionLayout).toEqual({ count: 32, angle: 60, side: 'right' });
 });
 
-test('angle drafts block saving until a finite inclusive 20–70 degree value is restored', () => {
+test('angle drafts block saving until a finite inclusive 0 to 90 degree value is restored', () => {
   const validity = jest.fn(); let latest = base;
   function Editor() { const [component, setComponent] = useState(base); return <BeltJunctionEditor component={component}
     change={next => { latest = next; setComponent(next); }} onValidityChange={validity}/>; }
   render(<IdentityRoot><Editor/></IdentityRoot>);
   const angle = screen.getByLabelText('Junction angle');
-  for (const value of ['', '19.9', '70.1']) {
+  for (const value of ['', '-0.1', '90.1']) {
     fireEvent.change(angle, { target: { value } });
     expect(validity).toHaveBeenLastCalledWith(false);
     expect(latest).toBe(base);
   }
-  for (const value of ['20', '52.5', '70']) {
+  for (const value of ['0', '.1', '52.5', '89.9', '90']) {
     fireEvent.change(angle, { target: { value } });
     expect(validity).toHaveBeenLastCalledWith(true);
     expect(latest.junctionLayout?.angle).toBe(Number(value));

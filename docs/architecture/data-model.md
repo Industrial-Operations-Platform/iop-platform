@@ -116,7 +116,7 @@ Existing scene snapshots remain unchanged until explicit circular conversion;
 older-client omission preserves the profile for the same kind/identity.
 
 IOP-276 adds optional `junctionLayout` for `belt-junction` snapshots: integer `count`
-(1–32), `angle` (any finite value from 20 through 70 degrees, including decimals) and `side` (`left`/`right`). Contiguous strip
+(1–32), `angle` (any finite value from 0 through 90 degrees, including decimals) and `side` (`left`/`right`). Contiguous strip
 width derives from total component depth/count. Omission preserves settings for
 the same identity and kind; conversion removes them. Legacy unconfigured junctions
 use provisional drawing defaults. Existing generic `junction` and `multi-belt`

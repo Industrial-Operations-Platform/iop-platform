@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Full belt junction angle range
+
+| Task context | Status |
+| --- | --- |
+| [IOP-282 — Full belt junction angle range](items/IOP-282-bj-full-angle-range.md) | Completed; validated locally, pending publication approval |
+
 ## Circular roller curve configuration
 
 | Task context | Status |

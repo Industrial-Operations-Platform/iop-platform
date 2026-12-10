@@ -24,7 +24,7 @@ export function BeltJunctionEditor({ component, change, onValidityChange }: {
       <Field>{t('Belt count')}<Input type="number" min={1} max={32} step={1} value={entry} aria-invalid={!countValid}
         onChange={event => { const raw = event.target.value; setEntry(raw); const next = { ...layout, count: Number(raw) };
           if (raw.trim() !== '' && validJunctionLayout(next)) update(next); }}/></Field>
-      <Field>{t('Junction angle')}<Input type="number" min={20} max={70} step="any" value={angleEntry} aria-invalid={!angleValid}
+      <Field>{t('Junction angle')}<Input type="number" min={0} max={90} step="any" value={angleEntry} aria-invalid={!angleValid}
         onChange={event => { const raw = event.target.value; setAngleEntry(raw); const next = { ...layout, angle: Number(raw) };
           if (raw.trim() !== '' && validJunctionLayout(next)) update(next); }}/></Field>
       <Field>{t('Junction side')}<Select value={layout.side} onChange={event => update({ ...layout, side: event.target.value as JunctionLayout['side'] })}>
@@ -33,6 +33,6 @@ export function BeltJunctionEditor({ component, change, onValidityChange }: {
     </FieldRow>
     <p className="locator-muted">{t('Adjacent belts fill the module width and end at an oblique tip. Individual belt width follows total width and belt count.')}</p>
     {!countValid && <p role="alert">{t('Choose an integer belt count between 1 and 32.')}</p>}
-    {!angleValid && <p role="alert">{t('Choose a junction angle between 20 and 70 degrees.')}</p>}
+    {!angleValid && <p role="alert">{t('Choose a junction angle between 0 and 90 degrees.')}</p>}
   </fieldset>;
 }
