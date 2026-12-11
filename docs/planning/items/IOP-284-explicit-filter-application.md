@@ -1,6 +1,6 @@
 # IOP-284 — Apply analytical filter drafts without waiting for previews
 
-Status: Completed locally; publication pending. Requested by the owner on 2026-12-11 after month edits
+Status: Completed; included in the owner-approved develop/origin publication. Requested by the owner on 2026-12-11 after month edits
 triggered loading and disabled Apply before the complete criteria were ready.
 
 ## Scope and acceptance
@@ -19,3 +19,5 @@ Reuses [IOP-237](IOP-237-preserve-month-filters.md),
 No API, persistence or architectural boundary change.
 
 [Execution plan](../completed/IOP-284-explicit-filter-application-plan.md).
+
+Publication approved by the owner on 2026-12-11; see the [stack publication record](../completed/IOP-285-stack-publication-plan.md).

@@ -1,6 +1,6 @@
 # IOP-285 — Execution plan
 
-Status: Completed locally; publication pending. Authorized by the owner's 2026-12-11 date/filter request.
+Status: Completed; included in the owner-approved develop/origin publication. Authorized by the owner's 2026-12-11 date/filter request.
 Item: [IOP-285](../items/IOP-285-date-timeline.md).
 Branch: `feature/IOP-285-date-timeline`, based on
 `fix/IOP-284-explicit-filter-application` at `feb6332`.
@@ -65,4 +65,4 @@ to publish both named story branches and develop atomically to origin.
   architectural pattern, API/schema change or project-language translation needed.
 - Documentation links, item IDs/statuses and both incremental branch diffs checked.
 
-Publication remains pending explicit approval for both story branches and develop.
+The owner approved integration and publication of both story branches and develop on 2026-12-11. See the [stack publication record](IOP-285-stack-publication-plan.md).

@@ -1,6 +1,6 @@
 # IOP-285 — Year timeline and flexible analytical dates
 
-Status: Completed locally; publication pending. Owner request of 2026-12-11: put a friendly date selector
+Status: Completed; included in the owner-approved develop/origin publication. Owner request of 2026-12-11: put a friendly date selector
 above the analytical breakdown, default to the latest month, and support years,
 intervals across years and arbitrary individual months.
 
@@ -23,3 +23,5 @@ Ranges are inclusive calendar months; only available reporting months are includ
 No new persistence, API, architectural pattern or calendar-day filtering.
 
 [Execution plan](../completed/IOP-285-date-timeline-plan.md).
+
+Publication approved by the owner on 2026-12-11; see the [stack publication record](../completed/IOP-285-stack-publication-plan.md).

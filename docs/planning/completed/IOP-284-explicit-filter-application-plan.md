@@ -1,6 +1,6 @@
 # IOP-284 — Execution plan
 
-Status: Completed locally; publication pending. Owner request: 2026-12-11.
+Status: Completed; included in the owner-approved develop/origin publication. Owner request: 2026-12-11.
 Item: [IOP-284](../items/IOP-284-explicit-filter-application.md).
 Branch: `fix/IOP-284-explicit-filter-application`, based on `develop` at `111e632`.
 First story of the authorized filter/date batch; IOP-285 will branch from its
@@ -38,3 +38,5 @@ create a local logical commit. Publication requires the owner's approval.
 - Date edits are local. Dimension suggestions remain optional and nonblocking;
   explicit submission validates ancestors and preserves drafts on failure.
 - No API/schema changes or new architectural patterns. All read story contexts were English.
+
+Publication approved by the owner on 2026-12-11; see the [stack publication record](IOP-285-stack-publication-plan.md).

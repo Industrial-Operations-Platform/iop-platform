@@ -8,8 +8,8 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-284 — Apply analytical filter drafts without waiting for previews](items/IOP-284-explicit-filter-application.md) | Completed locally; publication pending |
-| [IOP-285 — Year timeline and flexible analytical dates](items/IOP-285-date-timeline.md) | Completed locally; publication pending |
+| [IOP-284 — Apply analytical filter drafts without waiting for previews](items/IOP-284-explicit-filter-application.md) | Completed; included in the owner-approved develop/origin publication |
+| [IOP-285 — Year timeline and flexible analytical dates](items/IOP-285-date-timeline.md) | Completed; included in the owner-approved develop/origin publication |
 
 ## Circular curve CI correction
 
