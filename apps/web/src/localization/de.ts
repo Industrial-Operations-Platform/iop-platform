@@ -7,6 +7,20 @@ import {locatorRefinementsGerman} from "./locator-refinements-de";
 import {locatorGerman} from "./locator-de";
 import {integrationGerman} from './integrations-de';
 export const german: Readonly<Record<string, string>> = {
+  "Year timeline": "Jahresübersicht",
+  "Date selection mode": "Zeitraumauswahl",
+  "Individual months": "Einzelne Monate",
+  "Month range": "Monatsbereich",
+  "From month": "Von Monat",
+  "Through month": "Bis Monat",
+  "Includes available months from both ends of the range. Months without imports are skipped.": "Enthält die verfügbaren Monate einschließlich Anfang und Ende. Monate ohne Importe werden übersprungen.",
+  "{0} available months in {1}": "{0} verfügbare Monate in {1}",
+  "Use year {0}": "Jahr {0} auswählen",
+  "Latest month": "Letzter Monat",
+  "Changes ready to apply.": "Änderungen zum Anwenden bereit.",
+  "{0} months · {1} – {2}": "{0} Monate · {1} – {2}",
+  "Breakdown ·": "Aufschlüsselung ·",
+  "Choose dates and conditions, then apply filters. Dates stay selected in all detail views.": "Datum und Bedingungen auswählen, dann Filter anwenden. Der Zeitraum bleibt in allen Detailansichten ausgewählt.",
   "Applying filters…": "Filter werden angewendet…",
   ...componentTypesGerman,
   "Select at least one equipment item to save a search.": "W?hle mindestens ein Betriebsmittel aus, um eine Suche zu speichern.",

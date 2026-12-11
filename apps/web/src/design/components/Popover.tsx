@@ -47,9 +47,12 @@ export function Popover({
       panel.current.style.setProperty("--popover-top", `${top}px`);
     };
     position();
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(position);
+    if (panel.current) observer?.observe(panel.current);
     window.addEventListener("resize", position);
     window.addEventListener("scroll", position, true);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("resize", position);
       window.removeEventListener("scroll", position, true);
     };

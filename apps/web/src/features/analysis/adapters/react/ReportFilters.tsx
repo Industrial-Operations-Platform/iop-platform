@@ -57,6 +57,7 @@ export function ReportFilters({
   const draftKey = JSON.stringify(draftRequest);
   const latestDraftKey = useRef(draftKey);
   latestDraftKey.current = draftKey;
+  const changed = draftKey !== JSON.stringify(monthSelection(selection, appliedMonths));
   const latestOptionKey = useRef(optionKey);
   latestOptionKey.current = optionKey;
   useEffect(() => {
@@ -132,33 +133,36 @@ export function ReportFilters({
         });
       }}
     >
-      <Disclosure
-        className="analysis-filter-panel"
-        variant="plain"
-        summary={
-          <>
-            {t("Months · ")}
-            {monthSelectionSummary(appliedMonths)}
-            {activeCount > 0 ? t(" · {0} active", [activeCount]) : ""}
-          </>
-        }
-      >
+      <div className="analysis-date-filters">
         <MonthMultiPicker
           value={draftMonths}
           months={choices}
           onChange={(value) => {
             setDraftMonths(value);
             setFailed(false);
+            setOptionRequest(undefined);
           }}
         />
         <p>
           {t(
-            "Select one or more months, then apply. Other filters stay selected. Selected months stay active in all detail views. Clear filters restores all available months.",
+            "Choose dates and conditions, then apply filters. Dates stay selected in all detail views.",
           )}
         </p>
         {!draftMonths.length && (
           <p role="alert">{t("Select at least one month.")}</p>
         )}
+      </div>
+      <Disclosure
+        className="analysis-filter-panel"
+        variant="plain"
+        summary={
+          <>
+            {t("Breakdown · ")}
+            {monthSelectionSummary(appliedMonths)}
+            {activeCount > 0 ? t(" · {0} active", [activeCount]) : ""}
+          </>
+        }
+      >
         <FieldRow>
           {view > 1 && (
             <>
@@ -216,9 +220,6 @@ export function ReportFilters({
               </Field>
             </>
           )}
-          <Button type="submit" disabled={!draftMonths.length || applying}>
-            {t("Apply filters ")}
-          </Button>
         </FieldRow>
         {view > 1 && (
           <>
@@ -282,23 +283,25 @@ export function ReportFilters({
             <p>
               {t("Selecting a lower filter fills its unique higher filters. Ambiguous values stay All. Changing a higher filter clears the following filters.")}
             </p>
-            {applying && <p role="status">{t("Applying filters…")}</p>}
-            {failed && (
-              <p role="alert">
-                {t("Could not validate these filters. Check the values and try again.")}
-              </p>
-            )}
           </>
         )}
       </Disclosure>
-      <Button
-        type="button"
-        variant="secondary"
-        className="analysis-clear-filters"
-        onClick={clear}
-      >
-        {t("Clear filters ")}
-      </Button>
+      {changed && <p className="analysis-footnote">{t("Changes ready to apply.")}</p>}
+      {applying && <p role="status">{t("Applying filters…")}</p>}
+      {failed && <p role="alert">{t("Could not validate these filters. Check the values and try again.")}</p>}
+      <FieldRow className="analysis-filter-actions">
+        <Button type="submit" disabled={!draftMonths.length || applying}>
+          {t("Apply filters ")}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="analysis-clear-filters"
+          onClick={clear}
+        >
+          {t("Clear filters ")}
+        </Button>
+      </FieldRow>
     </FilterForm>
   );
 }

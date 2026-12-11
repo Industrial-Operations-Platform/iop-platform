@@ -37,7 +37,7 @@ test("restore keeps all 53 exact identities across five sections and opens only 
   expect(screen.getByRole("button", { name: "Start a new selection" })).toHaveAttribute("aria-pressed", "true");
   expect(within(screen.getByRole("list", { name: "Selected equipment" })).getAllByRole("checkbox")).toHaveLength(53);
   expect(report).not.toHaveBeenCalled(); expect(equipment).not.toHaveBeenCalled(); expect(onSelect).not.toHaveBeenCalled();
-  expect(screen.getByText(/Months: 2026-01, 2026-08/)).toBeInTheDocument();
+  expect(screen.getByText(/Months: Jan 2026, Aug 2026/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Open analysis (53)" }));
   expect(onSelect).toHaveBeenCalledWith(choices);
 });

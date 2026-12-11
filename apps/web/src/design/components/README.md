@@ -54,7 +54,7 @@ surface tokens represent backgrounds. Keep charts on the same selected identity.
 | `SearchControl` | Labelled search icon that reveals/focuses a controlled input; optional compact caption; closing or Escape clears it and restores focus; caller owns matching |
 | `FilterForm`, `Disclosure` | Form surface with opt-in plain toolbar treatment; native collapsible content with plain/panel/divided variants |
 | `Panel` | Content, chart, empty and metric surface treatments |
-| `MonthMultiPicker`, `monthSelectionSummary` | Compact year/month popover with native checkboxes, available/retained months, per-year/all-month selection and bounded summaries; values remain caller-owned |
+| `MonthMultiPicker`, `monthSelectionSummary` | Date popover with bounded year timeline, individual-month grid, whole-year and inclusive cross-year range modes, latest/all/clear actions and localized summaries; only available/retained months are selected and values remain caller-owned |
 | `MonthPicker` | Controlled calendar-month dropdown using shared native select styling |
 | `ComparisonCard` | Shared metric surface with caller-supplied state, value and textual comparison; `compact` reduces spacing; `layout="row"` aligns labels and figures in two columns; optional `action` reserves room for a details control |
 | `MetricGrid`, `MetricCard` | Responsive centered labels/figures/captions; `layout="paired"` centers two cards; `tone` adds neutral/info/attention emphasis; use `iop-metric-description` for supporting text |

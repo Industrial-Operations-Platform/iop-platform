@@ -138,7 +138,7 @@ for (const width of [1440, 375]) for (const appearance of ["light", "dark"]) {
     await page
       .getByRole("button", { name: "Apply filters", exact: true })
       .click();
-    await expect(panel.locator("summary")).toContainText("2026-05, 2026-07");
+    await expect(panel.locator("summary")).toContainText("May 2026, Jul 2026");
     await expect
       .poll(() => requests.at(-1)?.months)
       .toEqual(["2026-05", "2026-07"]);
@@ -217,7 +217,7 @@ for (const width of [1440, 375]) for (const appearance of ["light", "dark"]) {
       "Halle analysis",
     ]) {
       await page.getByRole("button", { name: title, exact: true }).click();
-      await expect(panel.locator("summary")).toContainText("2026-05, 2026-07");
+      await expect(panel.locator("summary")).toContainText("May 2026, Jul 2026");
       await expect(page.locator('input[type="date"]')).toHaveCount(0);
       await expect
         .poll(() => requests.at(-1)?.months)
