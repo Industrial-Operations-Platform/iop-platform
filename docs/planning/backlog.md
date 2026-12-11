@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Localized analytical date CI correction
+
+| Task context | Status |
+| --- | --- |
+| [IOP-286 — Restore CI checks for localized analytical dates](items/IOP-286-date-summary-ci.md) | Completed; owner-approved publication and deployment retry |
+
 ## Analytical filter and date selection
 
 | Task context | Status |

@@ -97,7 +97,7 @@ for (const scenario of [
   const matches = dialog.getByRole("list", { name: translate("Matching equipment"), exact: true });
   await expect(matches.getByRole("checkbox")).toHaveCount(4);
   expect(reports.length).toBe(beforeSelect);
-  await expect(dialog).toContainText("2025-01, 2026-11");
+  await expect(dialog).toContainText(scenario.language === "de" ? "Jan. 2025, Nov. 2026" : "Jan 2025, Nov 2026");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: info.outputPath("equipment-search.png"), fullPage: true });
   await dialog.screenshot({ path: info.outputPath("equipment-search-dialog.png") });
