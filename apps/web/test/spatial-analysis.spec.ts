@@ -2,7 +2,7 @@ import { spatialEquipment } from '../src/features/analysis/domain/spatial-analys
 import { familyReport, familySelection } from './fixtures/equipment-family';
 import { AnalysisWorkspace } from '../src/features/analysis/application/workspace';
 import type { AnalysisGateway } from '../src/features/analysis/application/workspace';
-import { equipmentHeat, registeredRingTracks } from '../src/features/asset-locator/application/equipment-heat';
+import { equipmentHeat, equipmentShare, registeredRingTracks } from '../src/features/asset-locator/application/equipment-heat';
 import { equipmentLocations } from './fixtures/equipment-location';
 import type { EquipmentLocations } from '../src/features/asset-locator/domain/models';
 
@@ -31,8 +31,26 @@ test('heat adds explicitly shared identities once per code, separates scene-loca
   ] };
   const heat = equipmentHeat(locations, [{ code: 'A', frequency: 4, seconds: 60 }, { code: 'B', frequency: 6, seconds: 120 }, { code: 'C', frequency: 999, seconds: 999 }, { code: 'D', frequency: 1, seconds: 30 }]);
   expect(heat.maximum).toEqual({ frequency: 10, seconds: 180 });
+  expect(heat.total).toEqual({ frequency: 1010, seconds: 1209 });
+  expect(equipmentShare(10, heat.total.frequency)).toBeCloseTo(10 / 1010);
   expect([...heat.values.values()]).toEqual([{ frequency: 10, seconds: 180, codes: ['A', 'B'] }, { frequency: 1, seconds: 30, codes: ['D'] }]);
   expect(equipmentHeat(locations, []).values.size).toBe(0);
+});
+
+test('selected totals count each code once even when unlocated, and shares keep zero and empty samples finite', () => {
+  const heat = equipmentHeat(equipmentLocations(), [
+    { code: '=ZONE-S1', frequency: 6, seconds: 60 },
+    { code: '=ZONE-S1', frequency: 6, seconds: 60 },
+    { code: '=ZONE-IDLE', frequency: 4, seconds: 120 },
+  ]);
+  expect(heat.total).toEqual({ frequency: 10, seconds: 180 });
+  expect(heat.values.size).toBe(1);
+  expect(equipmentShare(6, heat.total.frequency)).toBe(.6);
+  expect(equipmentShare(60, heat.total.seconds)).toBeCloseTo(1 / 3);
+  for (const [value, total] of [[0, 0], [0, 10], [10, 0], [NaN, 10], [1, Infinity]]) {
+    expect(equipmentShare(value, total)).toBe(0);
+  }
+  expect(equipmentHeat(equipmentLocations(), []).total).toEqual({ frequency: 0, seconds: 0 });
 });
 
 test('legacy duplicate physical points never contribute repeated rings or surface peaks', () => {

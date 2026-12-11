@@ -583,7 +583,8 @@ equipment's available scenes for this period. The two independent zero-to-maximu
 scales remain labelled; equal or single positive values fill the corresponding ring.
 Neutral full-ring tracks remain neutral during component selection. Exact values
 stay in the tooltip and table. **Visualization** offers **Dual rings** (the default),
-**Frequency surface** and **Alarm-time surface**.
+**Frequency surface**, **Alarm-time surface**, **Frequency spheres** and
+**Alarm-time spheres**.
 Body materials retain their component colors. Multiple exact source codes
 linked to one component contribute additively, once per code. Baseline rings without
 colored arcs can mean measured zero or unavailable selected data on a registered
@@ -610,6 +611,18 @@ are never added into a new total. Coincident positions
 show the higher peak; the component list retains access to every individual item.
 Terrain height is analytical and does not represent physical elevation. Switching
 visualizations retains the scene, camera, selected equipment and reporting filters.
+
+The two sphere modes center a soft spherical cloud on each explicitly placed
+component. Its opaque core marks the exact origin; opacity fades continuously
+toward the edge. Violet-to-coral-to-yellow color and increasing opacity show the
+component's share of the complete selected frequency or accumulated alarm-time
+total. This denominator includes selected equipment without a location and is
+shared across scenes. The legend runs from 0% to 100%; hover and selected-equipment
+facts show the exact percentage. Multiple source codes on one component contribute
+once each. Measured zero has a neutral core without a cloud; missing data has no
+sphere. Selection adds a gold halo without changing analytical color. Only the
+core or physical component is pickable, so a diffuse edge cannot capture a neighbor's
+source. Radius is a fixed visual aid, independent of physical dimensions.
 
 The highlighted surface dot enlarges and turns gold with a contrasting halo above
 the terrain, so the selected sensor remains identifiable even when the surface

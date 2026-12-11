@@ -96,7 +96,7 @@ test('suspending a hidden scene disposes WebGL and restores its camera and selec
 
 test('component hover exposes exact source codes and both measures, and clears on navigation, Escape, context loss and scene changes', async () => {
   const heat = { metric: 'both' as const, values: new Map([[component.id, { frequency: 8, seconds: 90, codes: ['=EXACT-S1'] }]]),
-    maximum: { frequency: 8, seconds: 90 } };
+    maximum: { frequency: 8, seconds: 90 }, total: { frequency: 8, seconds: 90 } };
   const props = { scene, selectedId: '', problemAssetIds: problems, onSelect: jest.fn() };
   const view = render(<SceneViewport {...props} heat={heat}/>);
   const first = await rendererReady(scene.id);

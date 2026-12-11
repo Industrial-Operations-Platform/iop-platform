@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Sensor-centered analytical visualization
+
+| Task context | Status |
+| --- | --- |
+| [IOP-286 — Sensor-centered activity spheres](items/IOP-286-sensor-activity-spheres.md) | Completed locally; publication pending |
+
 ## Circular curve CI correction
 
 | Task context | Status |

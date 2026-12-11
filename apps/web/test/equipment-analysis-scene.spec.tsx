@@ -33,7 +33,7 @@ test('one placement focuses directly, multiple placements require a choice, and 
   expect(screen.getByText('Equipment with multiple placements has no analytical markers. Review its links in Asset Locator.')).toBeInTheDocument();
   expect(latest().heat!.values.get('Sensor S1')).toEqual({ frequency: 6, seconds: 0, codes: ['=ZONE-S1'] });
   expect(latest().componentCodes?.get('Sensor S1')).toEqual(['=ZONE-S1']);
-  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(expect.arrayContaining(['Dual rings', 'Frequency surface', 'Alarm-time surface']));
+  expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(expect.arrayContaining(['Dual rings', 'Frequency surface', 'Alarm-time surface', 'Frequency spheres', 'Alarm-time spheres']));
   fireEvent.change(screen.getByRole('combobox', { name: 'Visualization' }), { target: { value: 'frequency' } });
   expect(latest().heat!.metric).toBe('frequency');
   expect(latest().selectedId).toBe('Sensor S1');
@@ -73,6 +73,23 @@ test('refresh discovers new registrations; failed/replaced late requests cannot 
   gateway.locateEquipment.mockRejectedValueOnce(new Error('Current access denied'));
   fireEvent.click(screen.getByRole('button', { name: 'Refresh equipment locations' }));
   await screen.findByRole('alert'); expect(screen.queryByRole('table')).toBeNull();
+});
+
+test('sphere choices share the complete selected denominator and retain focus without additional location reads', async () => {
+  const { app, gateway } = harness();
+  render(<EquipmentAnalysisScene application={app} {...input} focusedCode="=ZONE-S1" onFocus={() => {}} />);
+  await screen.findByRole('combobox', { name: 'Visualization' });
+  const latest = () => jest.mocked(SceneViewport).mock.calls.at(-1)![0];
+  const selector = screen.getByRole('combobox', { name: 'Visualization' });
+  for (const [mode, share] of [['frequency-spheres', '60%'], ['seconds-spheres', '0%']]) {
+    fireEvent.change(selector, { target: { value: mode } });
+    expect(latest().heat!.metric).toBe(mode);
+    expect(latest().heat!.total).toEqual({ frequency: 10, seconds: 1200 });
+    expect(latest().selectedId).toBe('Sensor S1');
+    expect(screen.getByRole('note', { name: 'Analytical heat scale' })).toHaveTextContent('including equipment without a location');
+    expect(screen.getByText(share, { selector: 'dd' })).toBeInTheDocument();
+  }
+  expect(gateway.locateEquipment).toHaveBeenCalledTimes(1);
 });
 
 test('preview uses only an explicit current-scene placement without changing selection, camera requests or reads', async () => {
