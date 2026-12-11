@@ -89,7 +89,7 @@ for (const width of [1440, 375]) {
     await expect(apply).toBeEnabled();
     await apply.click();
     await expect(page.getByRole("heading", { name: "No matching records", exact: true })).toHaveCount(0);
-    await expect(page.locator(".analysis-filter-panel summary")).toContainText("2026-05, 2026-07");
+    await expect(page.locator(".analysis-filter-panel summary")).toContainText("May 2026, Jul 2026");
     await page.locator(".analysis-data summary").click();
     await expect(page.locator(".analysis-data").getByRole("button", { name: "Alarm", exact: true })).toBeVisible();
     expect(requests).toHaveLength(beforeRestore);
