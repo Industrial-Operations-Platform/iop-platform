@@ -1,6 +1,6 @@
 # IOP-286 — Execution plan
 
-Status: Completed locally; publication pending. Authorized by the owner's request to fix the failed Actions
+Status: Completed; owner-approved publication and deployment retry. Authorized by the owner's request to fix the failed Actions
 deployment on 2026-12-11. [Scope](../items/IOP-286-date-summary-ci.md).
 Branch: `fix/IOP-286-date-summary-ci`, based on `develop` at `92bac82`.
 
@@ -55,8 +55,9 @@ Evidence remains ignored under `.railway/IOP-286/`.
 - Repository secret guard passed for 1,819 indexed files. Documentation links,
   IDs/statuses and Git whitespace checked; read dependency stories were English.
 - Existing successful CI unit/database/contract evidence at 92bac82 remains valid
-  for unchanged layers. No new hosted run or deployment has been triggered.
-- The existing IOP-225 policy classifies this fix as validation-only. Owner approval
-  must cover integrating fix/IOP-286-date-summary-ci into develop, publishing both
-  refs to origin, and dispatching validation.yml on develop with deploy=true to
-  retry delivery of the already approved analytical functions.
+  for unchanged layers. No hosted run or deployment was triggered during local validation.
+- The existing IOP-225 policy classifies this fix as validation-only. The owner
+  approved integrating fix/IOP-286-date-summary-ci into develop, publishing both
+  refs to origin and dispatching validation.yml on develop with deploy=true.
+  See the [publication record](IOP-286-publication-plan.md); no new Actions result
+  or successful deployment is inferred from publication or dispatch.

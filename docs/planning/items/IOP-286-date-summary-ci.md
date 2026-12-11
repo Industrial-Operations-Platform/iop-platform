@@ -1,6 +1,6 @@
 # IOP-286 — Restore CI checks for localized analytical dates
 
-Status: Completed locally; publication pending. The owner reported failed GitHub Actions deployment on
+Status: Completed; owner-approved publication and deployment retry. The owner reported failed GitHub Actions deployment on
 2026-12-11 and requested a correction.
 
 [Run 48776956981](https://github.com/Industrial-Operations-Platform/iop-platform/actions/runs/48776956981)
@@ -23,3 +23,7 @@ three equipment quick-access journeys still expect ISO month summaries after
 
 No runtime, API, workflow, architectural boundary or visual identity change.
 [Execution plan](../completed/IOP-286-date-summary-ci-plan.md).
+
+The owner approved merging the correction into develop, publishing both branches
+to origin and dispatching the workflow with deploy=true on 2026-12-11. See the
+[publication record](../completed/IOP-286-publication-plan.md).

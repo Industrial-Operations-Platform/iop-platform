@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-286 — Restore CI checks for localized analytical dates](items/IOP-286-date-summary-ci.md) | Completed locally; publication and deployment retry pending approval |
+| [IOP-286 — Restore CI checks for localized analytical dates](items/IOP-286-date-summary-ci.md) | Completed; owner-approved publication and deployment retry |
 
 ## Analytical filter and date selection
 
