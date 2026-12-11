@@ -7,6 +7,7 @@ import {locatorRefinementsGerman} from "./locator-refinements-de";
 import {locatorGerman} from "./locator-de";
 import {integrationGerman} from './integrations-de';
 export const german: Readonly<Record<string, string>> = {
+  "Applying filters…": "Filter werden angewendet…",
   ...componentTypesGerman,
   "Select at least one equipment item to save a search.": "W?hle mindestens ein Betriebsmittel aus, um eine Suche zu speichern.",
   "Saved searches": "Gespeicherte Suchen",

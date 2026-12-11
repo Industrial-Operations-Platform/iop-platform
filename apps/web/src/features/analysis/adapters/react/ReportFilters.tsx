@@ -1,6 +1,7 @@
 import { t } from "../../../../localization/i18n";
 import { useEffect, useRef, useState } from "react";
 import { changeReportFilter, completeReportAncestors } from "../../domain/report-filters";
+import { prepareReportFilters } from "../../application/apply-report-filters";
 import {
   Button,
   Disclosure,
@@ -42,22 +43,24 @@ export function ReportFilters({
   const [draft, setDraft] = useState(selection);
   const appliedMonths = selection.months ?? [selection.from.slice(0, 7)];
   const [draftMonths, setDraftMonths] = useState(appliedMonths);
-  const optionRequest = monthSelection(draft, draftMonths);
+  const draftRequest = monthSelection(draft, draftMonths);
+  const [optionRequest, setOptionRequest] = useState<ReportRequest>();
   const optionKey = JSON.stringify({
-    months: optionRequest.months,
+    months: draftRequest.months,
     filters: draft.filters ?? {},
   });
-  const appliedKey = JSON.stringify({
-    months: [...appliedMonths].sort(),
-    filters: selection.filters ?? {},
-  });
   const [preview, setPreview] = useState<{ key: string; report: Report }>();
-  const [failedKey, setFailedKey] = useState<string>();
-  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const submitting = useRef(false);
+  const submission = useRef(0);
+  const draftKey = JSON.stringify(draftRequest);
+  const latestDraftKey = useRef(draftKey);
+  latestDraftKey.current = draftKey;
   const latestOptionKey = useRef(optionKey);
   latestOptionKey.current = optionKey;
   useEffect(() => {
-    if (!loadOptions || optionKey === appliedKey || !draftMonths.length) return;
+    if (!loadOptions || !optionRequest) return;
     let active = true;
     const timer = setTimeout(() => {
       void loadOptions(optionRequest).then(
@@ -65,24 +68,20 @@ export function ReportFilters({
           if (!active || latestOptionKey.current !== optionKey) return;
           setPreview({ key: optionKey, report: result });
           setDraft(current => {
-            if (latestOptionKey.current !== optionKey) return current;
+            if (submitting.current || latestOptionKey.current !== optionKey) return current;
             const filters = completeReportAncestors(current.filters, result.filterAncestors);
             return JSON.stringify(filters) === JSON.stringify(current.filters ?? {}) ? current : { ...current, filters };
           });
         },
-        () => {
-          if (active) setFailedKey(optionKey);
-        },
+        () => { /* Suggestions are optional; Apply can retry the submitted criteria. */ },
       );
     }, 150);
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [optionKey, appliedKey, loadOptions, retry]);
-  const pending = !!loadOptions && optionKey !== appliedKey &&
-    preview?.key !== optionKey && failedKey !== optionKey;
-  const failed = failedKey === optionKey && preview?.key !== optionKey;
+  }, [optionRequest, loadOptions]);
+  useEffect(() => () => { submission.current++; }, []);
   const optionsFor = (field: Dimension) => {
     const prefix = (request: ReportRequest) =>
       JSON.stringify({
@@ -92,9 +91,9 @@ export function ReportFilters({
       });
     // Ancestors remain usable while a new descendant list is loading.
     const candidate = [preview?.report, report].find(
-      (candidate) => candidate && prefix(candidate.selection) === prefix(optionRequest),
+      (candidate) => candidate && prefix(candidate.selection) === prefix(draftRequest),
     );
-    return candidate ? candidate.options[field] ?? [] : undefined;
+    return (candidate ?? report)?.options[field] ?? [];
   };
   const choices = [...new Set([...months, ...appliedMonths])].sort();
   const activeCount =
@@ -106,7 +105,11 @@ export function ReportFilters({
     const next = monthSelection(cleared, choices);
     setDraft(next);
     setDraftMonths(next.months ?? appliedMonths);
-    setFailedKey(undefined);
+    submission.current++;
+    submitting.current = false;
+    setApplying(false);
+    setFailed(false);
+    setOptionRequest(undefined);
     onApply(next);
   };
   return (
@@ -114,8 +117,19 @@ export function ReportFilters({
       className="analysis-filters"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!draftMonths.length || pending || failed) return;
-        onApply(monthSelection(draft, draftMonths));
+        if (!draftMonths.length || submitting.current) return;
+        setFailed(false);
+        if (!loadOptions) { onApply(draftRequest); return; }
+        submitting.current = true;
+        setApplying(true);
+        const token = ++submission.current;
+        void prepareReportFilters(draftRequest, loadOptions).then(next => {
+          if (submission.current === token && latestDraftKey.current === draftKey) onApply(next);
+        }, () => {
+          if (submission.current === token && latestDraftKey.current === draftKey) setFailed(true);
+        }).finally(() => {
+          if (submission.current === token) { submitting.current = false; setApplying(false); }
+        });
       }}
     >
       <Disclosure
@@ -134,7 +148,7 @@ export function ReportFilters({
           months={choices}
           onChange={(value) => {
             setDraftMonths(value);
-            setFailedKey(undefined);
+            setFailed(false);
           }}
         />
         <p>
@@ -202,7 +216,7 @@ export function ReportFilters({
               </Field>
             </>
           )}
-          <Button type="submit" disabled={!draftMonths.length || pending || failed}>
+          <Button type="submit" disabled={!draftMonths.length || applying}>
             {t("Apply filters ")}
           </Button>
         </FieldRow>
@@ -221,14 +235,15 @@ export function ReportFilters({
                     <Select
                       aria-label={labels[d] + t(" filter")}
                       value={multiple ? summaryValue : selected[0] ?? ""}
-                      disabled={!!loadOptions && !optionsFor(d)}
                       onChange={(event) => {
                         if (multiple && event.target.value === summaryValue) return;
-                        setFailedKey(undefined);
-                        setDraft({
+                        setFailed(false);
+                        const next = {
                           ...draft,
                           filters: changeReportFilter(draft.filters, d, event.target.value),
-                        });
+                        };
+                        setDraft(next);
+                        if (draftMonths.length) setOptionRequest(monthSelection(next, draftMonths));
                       }}
                     >
                       {multiple && <option value={summaryValue} disabled>{t('{0} selected', [selected.length])}</option>}
@@ -267,19 +282,10 @@ export function ReportFilters({
             <p>
               {t("Selecting a lower filter fills its unique higher filters. Ambiguous values stay All. Changing a higher filter clears the following filters.")}
             </p>
-            {pending && <p role="status">{t("Updating compatible choices…")}</p>}
+            {applying && <p role="status">{t("Applying filters…")}</p>}
             {failed && (
               <p role="alert">
                 {t("Could not validate these filters. Check the values and try again.")}
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setFailedKey(undefined);
-                    setRetry((value) => value + 1);
-                  }}
-                >
-                  {t("Retry choices ")}
-                </Button>
               </p>
             )}
           </>

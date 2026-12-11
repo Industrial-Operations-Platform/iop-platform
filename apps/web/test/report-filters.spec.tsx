@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { Report, ReportRequest } from "../src/features/analysis/domain/models";
 import { ReportFilters } from "../src/features/analysis/adapters/react/ReportFilters";
 import { historySelection } from "../src/features/analysis/application/workspace";
@@ -111,181 +111,94 @@ test('multi-equipment filters show the complete count, preserve the set and keep
   expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ filters: { sector: ['Hall A'], area: ['Area A'] } }));
 });
 
-test("selecting equipment fills its unique draft parents, revalidates choices and applies explicitly", async () => {
+
+const dropdown = (field: string) => screen.getByRole("combobox", { name: field + " filter" });
+function mount(initial: ReportRequest, loadOptions: (request: ReportRequest) => Promise<Report>) {
+  const onApply = jest.fn();
+  const options = { sector: ["A", "B"], area: ["Area A", "Area B"], equipment: ["=EQ"], message: ["Jam"] };
+  const { container } = render(<ReportFilters selection={initial} months={months} view={5}
+    report={reportFor(initial, options)} loadOptions={loadOptions} onApply={onApply} />);
+  container.querySelector("details")!.open = true;
+  return onApply;
+}
+test("month and numeric drafts stay local and preserve every criterion until Apply", async () => {
   jest.useFakeTimers();
   try {
-    const initial = { ...selection, filters: {} };
-    const options = { sector: ["A", "B"], area: ["Area A", "Area B"], equipment: ["=EQ"], message: ["Alarm"] };
-    const loadOptions = jest.fn(async (request: ReportRequest) => ({ ...reportFor(request, options),
-      filterAncestors: request.filters?.sector ? {} : { sector: ["A"], area: ["Area A"] },
-    }));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={4}
-      report={reportFor(initial, options)} loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
+    const filters = { sector: ["A"], area: ["Area A"], equipment: ["=EQ"], duration: ["60"] };
+    const initial = { ...selection, filters, search: "Jam", metric: "duration" as const, period: "week" as const };
+    const loadOptions = jest.fn(async (request: ReportRequest) => reportFor(request, {}));
+    const onApply = mount(initial, loadOptions);
+    fireEvent.change(screen.getByLabelText("Duration (seconds) filter"), { target: { value: "120" } });
+    fireEvent.click(monthCheckbox("May 2026"));
+    fireEvent.click(monthCheckbox("July 2026"));
+    await act(async () => { jest.advanceTimersByTime(1000); });
+    expect(loadOptions).not.toHaveBeenCalled();
+    expect(dropdown("Bereich")).toHaveValue("Area A");
+    expect(dropdown("Bereich")).toBeEnabled();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(onApply).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply filters" })); });
+    expect(loadOptions).toHaveBeenCalledTimes(1);
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05"],
+      filters: { ...filters, duration: ["120"] }, search: "Jam", metric: "duration", period: "week", page: 1 }));
+  } finally { jest.useRealTimers(); }
+});
+test("optional suggestions never block Apply, which completes unique ancestors", async () => {
+  jest.useFakeTimers();
+  try {
+    const pending: { request: ReportRequest; resolve: (report: Report) => void }[] = [];
+    const loadOptions = jest.fn((request: ReportRequest) => new Promise<Report>(resolve => pending.push({ request, resolve })));
+    const onApply = mount({ ...selection, filters: {} }, loadOptions);
     fireEvent.change(dropdown("Betriebsmittelkennzeichen"), { target: { value: "=EQ" } });
     await act(async () => { jest.advanceTimersByTime(150); });
-    expect(dropdown("Sector / Halle")).toHaveValue("A");
-    expect(dropdown("Bereich")).toHaveValue("Area A");
-    expect(dropdown("Meldetext")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Apply filters" })).toBeEnabled();
     expect(onApply).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Apply filters" })).toBeDisabled();
-    await act(async () => { jest.advanceTimersByTime(150); });
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ filters: { sector: ["A"], area: ["Area A"], equipment: ["=EQ"] } }));
-    expect(loadOptions).toHaveBeenCalledTimes(2);
-    fireEvent.change(dropdown("Sector / Halle"), { target: { value: "B" } });
-    expect(dropdown("Bereich")).toHaveValue("");
-    expect(dropdown("Betriebsmittelkennzeichen")).toHaveValue("");
+    expect(screen.getByRole("status")).toHaveTextContent("Applying filters");
+    expect(screen.getByRole("button", { name: "Apply filters" })).toBeDisabled();
+    await act(async () => { pending[1].resolve({ ...reportFor(pending[1].request, {}),
+      filterAncestors: { sector: ["A"], area: ["Area A"] } }); });
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ filters: { equipment: ["=EQ"], sector: ["A"], area: ["Area A"] } }));
   } finally { jest.useRealTimers(); }
 });
-
-test("ambiguous areas keep Halle unrestricted and stale ancestor completions cannot overwrite newer choices", async () => {
+test("failed explicit submissions retain criteria and can be retried, including empty results", async () => {
+  const initial = { ...selection, filters: { area: ["Area A"] } };
+  const loadOptions = jest.fn<Promise<Report>, [ReportRequest]>().mockRejectedValueOnce(new Error("offline"))
+    .mockImplementation(async request => reportFor(request, {}));
+  const onApply = mount(initial, loadOptions);
+  fireEvent.click(monthCheckbox("May 2026"));
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply filters" })); });
+  expect(screen.getByRole("alert")).toHaveTextContent("Could not validate");
+  expect(dropdown("Bereich")).toHaveValue("Area A");
+  expect(onApply).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Apply filters" })); });
+  expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05", "2026-07"], filters: initial.filters }));
+});
+test("changed drafts and reset invalidate in-flight Apply and old suggestions", async () => {
   jest.useFakeTimers();
   try {
-    const initial = { ...selection, filters: {} };
-    const options = { sector: ["A", "B", "C"], area: ["Shared", "Area B", "Area C"] };
     const pending: { request: ReportRequest; resolve: (report: Report) => void }[] = [];
     const loadOptions = jest.fn((request: ReportRequest) => new Promise<Report>(resolve => pending.push({ request, resolve })));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={2}
-      report={reportFor(initial, options)} loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
-    fireEvent.change(dropdown("Bereich"), { target: { value: "Shared" } });
+    const onApply = mount({ ...selection, filters: {} }, loadOptions);
+    fireEvent.change(dropdown("Bereich"), { target: { value: "Area A" } });
     await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[0].resolve({ ...reportFor(pending[0].request, options), filterAncestors: {} }); });
+    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
+    fireEvent.click(monthCheckbox("May 2026"));
+    await act(async () => { pending[1].resolve(reportFor(pending[1].request, {}));
+      pending[0].resolve({ ...reportFor(pending[0].request, {}), filterAncestors: { sector: ["B"] } }); });
+    expect(onApply).not.toHaveBeenCalled();
     expect(dropdown("Sector / Halle")).toHaveValue("");
-    fireEvent.change(dropdown("Bereich"), { target: { value: "Area B" } });
-    await act(async () => { jest.advanceTimersByTime(150); });
-    fireEvent.change(dropdown("Bereich"), { target: { value: "Area C" } });
-    await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[2].resolve({ ...reportFor(pending[2].request, options), filterAncestors: { sector: ["C"] } }); });
-    await act(async () => { pending[1].resolve({ ...reportFor(pending[1].request, options), filterAncestors: { sector: ["B"] } }); });
-    expect(dropdown("Sector / Halle")).toHaveValue("C");
-    expect(dropdown("Bereich")).toHaveValue("Area C");
-    expect(onApply).not.toHaveBeenCalled();
-    await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[3].resolve({ ...reportFor(pending[3].request, options), filterAncestors: {} }); });
     fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ filters: { sector: ["C"], area: ["Area C"] } }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    await act(async () => { pending[2].resolve(reportFor(pending[2].request, {})); });
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ months, filters: {} }));
   } finally { jest.useRealTimers(); }
 });
-const dropdown = (field: string) => screen.getByRole("combobox", { name: field + " filter" });
-const values = (field: string) => within(dropdown(field)).getAllByRole("option").map((option) => (option as HTMLOptionElement).value);
-
-test("dropdown choices follow draft ancestors, clear descendants and ignore out-of-order responses before Apply", async () => {
-  jest.useFakeTimers();
-  try {
-    const initial = { ...selection, filters: { sector: ["A"], area: ["Area A"], equipment: ["=A"], message: ["Jam"], type: ["01"] } };
-    const pending: { request: ReportRequest; resolve: (report: Report) => void }[] = [];
-    const loadOptions = jest.fn((request: ReportRequest) => new Promise<Report>((resolve) => pending.push({ request, resolve })));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={4}
-      report={reportFor(initial, { sector: ["A", "B", "C"], area: ["Area A"], equipment: ["=A"], message: ["Jam"], type: ["01"], messageGroup: ["001"] })}
-      loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
-    expect(container.querySelector("datalist")).toBeNull();
-    fireEvent.change(dropdown("Sector / Halle"), { target: { value: "B" } });
-    for (const field of ["Bereich", "Betriebsmittelkennzeichen", "Meldetext", "Typ"]) expect(dropdown(field)).toHaveValue("");
-    expect(dropdown("Bereich")).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Apply filters" })).toBeDisabled();
-    await act(async () => { jest.advanceTimersByTime(150); });
-    fireEvent.change(dropdown("Sector / Halle"), { target: { value: "C" } });
-    await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[1].resolve(reportFor(pending[1].request, { sector: ["A", "B", "C"], area: ["Area C"], equipment: ["=C"], message: ["Alarm"], type: ["02"] })); });
-    await act(async () => { pending[0].resolve(reportFor(pending[0].request, { area: ["Area B"] })); });
-    expect(values("Bereich")).toEqual(["", "Area C"]);
-    expect(onApply).not.toHaveBeenCalled();
-    fireEvent.change(dropdown("Bereich"), { target: { value: "Area C" } });
-    expect(dropdown("Betriebsmittelkennzeichen")).toBeDisabled();
-    await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[2].resolve(reportFor(pending[2].request, { sector: ["A", "B", "C"], area: ["Area C"], equipment: ["=C"], message: ["Alarm"], type: ["02"] })); });
-    expect(values("Betriebsmittelkennzeichen")).toEqual(["", "=C"]);
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ filters: { sector: ["C"], area: ["Area C"] }, months: ["2026-07"] }));
-  } finally { jest.useRealTimers(); }
-});
-
-test("failed month choices can be retried without clearing retained filters", async () => {
-  jest.useFakeTimers();
-  try {
-    const initial = { ...selection, filters: { sector: ["A"], area: ["Area A"] } };
-    const loadOptions = jest.fn<Promise<Report>, [ReportRequest]>()
-      .mockRejectedValueOnce(new Error("offline"))
-      .mockImplementation(async (request) => reportFor(request, { sector: ["B"], area: ["Area B"] }));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={2}
-      report={reportFor(initial, { sector: ["A"], area: ["Area A"] })} loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
-    fireEvent.click(monthCheckbox("May 2026"));
-    expect(dropdown("Sector / Halle")).toHaveValue("A");
-    await act(async () => { jest.advanceTimersByTime(150); });
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not validate");
-    expect(screen.getByRole("button", { name: "Apply filters" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Retry choices" }));
-    await act(async () => { jest.advanceTimersByTime(150); });
-    expect(values("Bereich")).toEqual(["", "Area B", "Area A"]);
-    expect(dropdown("Bereich")).toHaveValue("Area A");
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05", "2026-07"], filters: initial.filters }));
-  } finally { jest.useRealTimers(); }
-});
-
-test("adding and removing months retains applied and unsaved criteria even with no matching choices", async () => {
-  jest.useFakeTimers();
-  try {
-    const filters = { sector: ["A"], area: ["Area A"], equipment: ["=A"], message: ["Jam"], type: ["01"], messageGroup: ["001"], frequency: ["2"], duration: ["60"] };
-    const initial: ReportRequest = { ...selection, filters, search: "Jam", dimension: "messageGroup", metric: "duration", period: "week", page: 3 };
-    const options = Object.fromEntries(Object.entries(filters));
-    const loadOptions = jest.fn(async (request: ReportRequest) => reportFor(request, {}));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={5}
-      report={reportFor(initial, options)} loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
-    fireEvent.change(screen.getByLabelText("Duration (seconds) filter"), { target: { value: "120" } });
-    const expected = { ...filters, duration: ["120"] };
-    fireEvent.click(monthCheckbox("May 2026"));
-    expect(dropdown("Sector / Halle")).toHaveValue("A");
-    expect(screen.getByRole("button", { name: "Apply filters" })).toBeDisabled();
-    await act(async () => { jest.advanceTimersByTime(150); });
-    fireEvent.click(monthCheckbox("July 2026"));
-    await act(async () => { jest.advanceTimersByTime(150); });
-    expect(loadOptions.mock.calls.at(-1)?.[0]).toMatchObject({ months: ["2026-05"], filters: expected, search: "Jam" });
-    for (const [label, value] of [["Sector / Halle", "A"], ["Bereich", "Area A"], ["Betriebsmittelkennzeichen", "=A"], ["Meldetext", "Jam"], ["Typ", "01"], ["Meldegruppe", "001"]]) {
-      expect(dropdown(label)).toHaveValue(value);
-      expect(dropdown(label)).toBeEnabled();
-    }
-    expect(screen.getByLabelText("Frequency filter")).toHaveValue("2");
-    expect(screen.getByLabelText("Duration (seconds) filter")).toHaveValue("120");
-    expect(onApply).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05"], filters: expected,
-      search: "Jam", dimension: "messageGroup", metric: "duration", period: "week", page: 1 }));
-    fireEvent.change(dropdown("Bereich"), { target: { value: "" } });
-    expect(dropdown("Bereich")).toHaveValue("");
-    expect(dropdown("Betriebsmittelkennzeichen")).toHaveValue("");
-  } finally { jest.useRealTimers(); }
-});
-
-test("a late response for older months cannot replace current choices or retained filters", async () => {
-  jest.useFakeTimers();
-  try {
-    const initial = { ...selection, filters: { area: ["Area A"] } };
-    const pending: { request: ReportRequest; resolve: (report: Report) => void }[] = [];
-    const loadOptions = jest.fn((request: ReportRequest) => new Promise<Report>(resolve => pending.push({ request, resolve })));
-    const onApply = jest.fn();
-    const { container } = render(<ReportFilters selection={initial} months={months} view={2}
-      report={reportFor(initial, { sector: ["A"], area: ["Area A"] })} loadOptions={loadOptions} onApply={onApply} />);
-    container.querySelector("details")!.open = true;
-    fireEvent.click(monthCheckbox("May 2026"));
-    await act(async () => { jest.advanceTimersByTime(150); });
-    fireEvent.click(monthCheckbox("July 2026"));
-    await act(async () => { jest.advanceTimersByTime(150); });
-    await act(async () => { pending[1].resolve(reportFor(pending[1].request, {})); });
-    await act(async () => { pending[0].resolve(reportFor(pending[0].request, { area: ["Stale area"] })); });
-    expect(values("Bereich")).toEqual(["", "Area A"]);
-    expect(dropdown("Bereich")).toHaveValue("Area A");
-    fireEvent.click(screen.getByRole("button", { name: "Apply filters" }));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ months: ["2026-05"], filters: initial.filters }));
-  } finally { jest.useRealTimers(); }
+test("changing a parent still clears descendants immediately", () => {
+  mount({ ...selection, filters: { sector: ["A"], area: ["Area A"], equipment: ["=EQ"] } }, jest.fn());
+  fireEvent.change(dropdown("Sector / Halle"), { target: { value: "B" } });
+  expect(dropdown("Bereich")).toHaveValue("");
+  expect(dropdown("Betriebsmittelkennzeichen")).toHaveValue("");
+  expect(screen.getByRole("button", { name: "Apply filters" })).toBeEnabled();
 });
