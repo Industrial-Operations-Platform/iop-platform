@@ -4,6 +4,13 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Analytical filter and date selection
+
+| Task context | Status |
+| --- | --- |
+| [IOP-284 — Apply analytical filter drafts without waiting for previews](items/IOP-284-explicit-filter-application.md) | Completed; included in the owner-approved develop/origin publication |
+| [IOP-285 — Year timeline and flexible analytical dates](items/IOP-285-date-timeline.md) | Completed; included in the owner-approved develop/origin publication |
+
 ## Circular curve CI correction
 
 | Task context | Status |

@@ -373,9 +373,20 @@
 
 .analysis-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 12px;
+}
+.analysis-date-filters {
+  border-bottom: 1px solid var(--iop-line);
+  padding-bottom: 12px;
+}
+.analysis-date-filters p {
+  color: var(--iop-muted);
+  margin: 8px 0 0;
+}
+.iop-ui .analysis-filter-actions {
+  margin-top: 8px;
 }
 .analysis-filter-panel {
   min-width: 0;

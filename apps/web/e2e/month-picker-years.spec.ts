@@ -50,6 +50,7 @@ for (const scenario of [
       .getByRole("button", { name: translate("Data analysis"), exact: true }).click();
     const tabs = page.getByRole("navigation", { name: translate("Analysis templates"), exact: true });
     await tabs.getByRole("button", { name: translate("Equipment analysis"), exact: true }).click();
+    await expect.poll(() => requests.at(-1)?.months).toEqual(["2026-12"]);
     await page.getByRole("button", { name: translate("Clear filters"), exact: true }).click();
     const filters = page.locator(".analysis-filter-panel");
     await expect(filters.locator("summary")).toContainText("36");
@@ -62,11 +63,38 @@ for (const scenario of [
     await expect.poll(() => requests.at(-1)?.filters?.equipment).toEqual(["EQ-1"]);
     await filters.locator("summary").click();
     const trigger = page.getByRole("button", { name: translate("Choose months"), exact: true });
+    await page.locator(".analysis-filters").screenshot({ path: info.outputPath("date-above-breakdown.png") });
     await trigger.click();
     const picker = page.getByRole("dialog", { name: translate("Choose months"), exact: true });
     const year = picker.getByRole("combobox", { name: translate("Year"), exact: true });
     await expect(year).toHaveValue("2026");
     await expect(picker.locator(".iop-month-choices input")).toHaveCount(12);
+    let draftRequests = requests.length;
+    await picker.getByRole("button", { name: translate("Month range"), exact: true }).click();
+    await picker.getByRole("combobox", { name: translate("From month"), exact: true }).selectOption("2025-11");
+    await picker.getByRole("combobox", { name: translate("Through month"), exact: true }).selectOption("2026-02");
+    await picker.screenshot({ path: info.outputPath("cross-year-range-control.png") });
+    expect(requests).toHaveLength(draftRequests);
+    await picker.getByRole("button", { name: translate("Done"), exact: true }).click();
+    await apply.click();
+    await expect.poll(() => requests.at(-1)?.months).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
+    await expect.poll(() => requests.at(-1)?.filters?.equipment).toEqual(["EQ-1"]);
+    await trigger.click();
+    draftRequests = requests.length;
+    await picker.getByRole("button", { name: translate("Whole year"), exact: true }).click();
+    await year.selectOption("2024");
+    await picker.getByRole("button", { name: translate("Use year {0}").replace("{0}", "2024"), exact: true }).click();
+    await picker.screenshot({ path: info.outputPath("whole-year-control.png") });
+    expect(requests).toHaveLength(draftRequests);
+    await picker.getByRole("button", { name: translate("Done"), exact: true }).click();
+    await apply.click();
+    await expect.poll(() => requests.at(-1)?.months).toEqual(months.filter(month => month.startsWith("2024-")));
+    await trigger.click();
+    draftRequests = requests.length;
+    await picker.getByRole("button", { name: translate("Latest month"), exact: true }).click();
+    await expect(year).toHaveValue("2026");
+    await expect(apply).toBeEnabled();
+    expect(requests).toHaveLength(draftRequests);
     await picker.getByRole("button", { name: translate("Clear month selection"), exact: true }).click();
     await expect(apply).toBeDisabled();
     await expect(page.getByRole("alert")).toHaveText(translate("Select at least one month."));
@@ -93,17 +121,21 @@ for (const scenario of [
     await page.keyboard.press("Escape");
     await expect(picker).toHaveCount(0);
     await expect(trigger).toBeFocused();
+    await filters.locator("summary").click();
     const equipment = page.getByRole("combobox", { name: translate("Betriebsmittelkennzeichen") + translate(" filter"), exact: true });
     await expect(equipment).toHaveValue("EQ-1");
     await expect(apply).toBeEnabled();
     await apply.click();
     const selected = ["2024-05", "2025-11", "2026-01"];
-    await expect(filters.locator("summary")).toContainText(selected.join(", "));
+    const summary = selected.map(month => new Intl.DateTimeFormat(scenario.language === "de" ? "de-CH" : "en-GB", {
+      month: "short", year: "numeric", timeZone: "UTC",
+    }).format(new Date(month + "-01T00:00:00Z"))).join(", ");
+    await expect(filters.locator("summary")).toContainText(summary);
     await expect.poll(() => requests.at(-1)?.months).toEqual(selected);
     await expect.poll(() => requests.at(-1)?.filters?.equipment).toEqual(["EQ-1"]);
     for (const view of ["Error analysis", "Daily / monthly"]) {
       await tabs.getByRole("button", { name: translate(view), exact: true }).click();
-      await expect(filters.locator("summary")).toContainText(selected.join(", "));
+      await expect(filters.locator("summary")).toContainText(summary);
       await expect.poll(() => requests.at(-1)?.months).toEqual(selected);
     }
     await page.getByRole("button", { name: translate("Clear filters"), exact: true }).click();

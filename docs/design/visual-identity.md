@@ -239,12 +239,18 @@ for scope and desktop/narrow evidence.
 
 ## Reusable component contract
 
-`MonthMultiPicker` uses the shared viewport-bounded, start-aligned Popover, a native year select
-and a three-column, twelve-month checkbox grid. Unavailable months are disabled;
-selected months use the existing active surface/ink. Keep selections across years,
-show per-year mixed/all state and provide bulk/clear actions. Large selection
-summaries use counts and year coverage instead of an unbounded month list. The
-executive `MonthPicker` retains its deliberate single-month native select.
+`MonthMultiPicker` uses the shared viewport-bounded, start-aligned Popover, a native
+year select and a horizontally bounded year timeline with selection counts. Under
+the owner's [IOP-285](../planning/items/IOP-285-date-timeline.md) request, native
+button modes offer individual months in a three-column, twelve-month checkbox
+grid, a whole available year, or an inclusive month range across years. Unavailable
+months are disabled or skipped; no-import periods do not become measured zero.
+Selected months and modes reuse active surface/ink. Keep selections across years,
+per-year mixed/all state and bulk/clear/latest-month actions. Summaries use localized
+month names, bounded counts and range/year coverage. Dates stay above the analytical
+breakdown; one final Apply submits the draft. The executive `MonthPicker` retains
+its deliberate single-month native select. Popovers reposition when mode content
+changes size; preserve Escape/focus return and desktop/narrow light/dark behavior.
 
 New frontend presentation must reuse the public
 [component library](../../apps/web/src/design/components/README.md), now consumed

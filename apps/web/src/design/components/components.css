@@ -850,6 +850,42 @@
   gap: 8px;
   margin-top: 8px;
 }
+.iop-ui .iop-month-timeline {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 0;
+  margin: 8px 0;
+  border-bottom: 2px solid var(--iop-line);
+}
+.iop-ui .iop-month-timeline button {
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.iop-ui .iop-month-year-count {
+  color: var(--iop-muted);
+  font-size: var(--iop-compactSize);
+}
+.iop-ui .iop-month-modes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.iop-ui .iop-month-modes button {
+  padding: 6px;
+  white-space: normal;
+  font-size: var(--iop-compactSize);
+}
+.iop-ui .iop-month-timeline [aria-pressed="true"],
+.iop-ui .iop-month-modes [aria-pressed="true"] {
+  color: var(--iop-activeInk);
+  background: var(--iop-activeSurface);
+  border-color: var(--iop-activeInk);
+}
+.iop-ui .iop-month-range {
+  display: grid;
+  gap: 12px;
+}
 
 .iop-textarea {
   min-height: 6rem;
