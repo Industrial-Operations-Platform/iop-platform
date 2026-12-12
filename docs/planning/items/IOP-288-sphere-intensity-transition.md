@@ -25,5 +25,8 @@ new metric or physical influence interpretation.
 
 [Execution plan](../completed/IOP-288-sphere-intensity-transition-plan.md).
 
+The owner's subsequent green-to-red palette refinement is tracked in
+[IOP-289](IOP-289-sphere-activity-colors.md); the accepted fade remains unchanged.
+
 Publication approved on 2026-12-12; see the
 [publication record](../completed/IOP-288-publication-plan.md).

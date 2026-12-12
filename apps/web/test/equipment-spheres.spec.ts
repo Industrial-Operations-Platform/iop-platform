@@ -29,7 +29,7 @@ for (const palette of [identity, darkIdentity]) for (const metric of ['frequency
     expect(clouds[stronger].material.uniforms.tint.value.equals(clouds[weaker].material.uniforms.tint.value)).toBe(false);
     expect(spheres.children[2].children.some(child => child.name.endsWith('-sphere'))).toBe(false);
     const core = spheres.children[2].getObjectByName('analytical-sphere-core') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
-    expect(core.material.color.getHexString()).toBe(palette.line.slice(1));
+    expect(core.material.color.getHexString()).toBe(palette.locatorSphereZero.slice(1));
     expect(core.material.opacity).toBe(1);
     for (const [index, cloud] of clouds.entries()) {
       const center = spheres.children[index].getObjectByName('analytical-sphere-core') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
@@ -70,8 +70,31 @@ test('population size does not wash out display contrast and every scene uses th
   const spheres = createEquipmentSpheres(objects.slice(0, 1), input, identity)!;
   const cloud = spheres.getObjectByName('analytical-frequency-sphere') as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   expect(cloud.material.uniforms.intensity.value).toBe(1);
-  expect(cloud.material.uniforms.tint.value.getHexString()).toBe(identity.locatorSurfaceHigh.slice(1));
+  expect(cloud.material.uniforms.tint.value.getHexString()).toBe(identity.locatorSphereHigh.slice(1));
   const otherScene = createEquipmentSpheres(objects.slice(1, 2), input, identity)!;
   const weaker = otherScene.getObjectByName('analytical-frequency-sphere') as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   expect(weaker.material.uniforms.intensity.value).toBeCloseTo(1 / 3);
+});
+
+test.each([identity, darkIdentity])('sphere cores use the green/yellow/orange/red anchors in $canvas', palette => {
+  const ids = ['zero', 'low', 'medium', 'maximum'];
+  const anchors = ids.map(id => { const object = new THREE.Group(); object.userData.componentId = id; return object; });
+  const values = new Map(ids.map((id, index) => [id, { frequency: index, seconds: index * 60, codes: [id] }]));
+  const spheres = createEquipmentSpheres(anchors, { metric: 'frequency-spheres', maximum: { frequency: 3, seconds: 180 },
+    total: { frequency: 6, seconds: 360 }, values }, palette)!;
+  const colors = [palette.locatorSphereZero, palette.locatorSphereLow, palette.locatorSphereMedium, palette.locatorSphereHigh];
+  spheres.children.forEach((anchor, index) => {
+    const core = anchor.getObjectByName('analytical-sphere-core') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+    expect(core.material.color.getHexString()).toBe(colors[index].slice(1));
+    expect(core.material.opacity).toBe(1);
+  });
+});
+
+test('invalid measurements or a missing positive scale never become green zero markers', () => {
+  for (const frequency of [NaN, Infinity, -1]) {
+    expect(createEquipmentSpheres(objects, { ...heat, metric: 'frequency-spheres',
+      values: new Map([['A', { frequency, seconds: 0, codes: ['A'] }]]) }, identity)).toBeUndefined();
+  }
+  expect(createEquipmentSpheres(objects, { ...heat, metric: 'frequency-spheres',
+    maximum: { frequency: 0, seconds: 90 } }, identity)!.children.map(child => child.userData.componentId)).toEqual(['zero']);
 });

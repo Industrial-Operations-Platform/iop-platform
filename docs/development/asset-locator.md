@@ -616,14 +616,18 @@ The two sphere modes center a soft spherical cloud on each explicitly placed
 component. Its opaque core marks the exact origin and shares the surrounding
 sphere's intensity color. A continuous radial transition fades to a transparent
 edge; stronger values remain more opaque across that transition. Under IOP-288,
-violet-to-coral-to-yellow color and opacity compare the value with the shared
+display intensity and opacity compare the value with the shared
 maximum of mapped components across selected scenes, keeping differences visible
 from a distant view. The legend labels that measure/maximum display scale.
 Hover and selected-equipment facts retain the actual share of the complete
 selected frequency or accumulated alarm-time total, including selected equipment
 without a location in the denominator. Multiple source codes on one component contribute
-once each. Measured zero has a neutral core without a cloud; missing data has no
-sphere. Selection adds a gold halo without changing analytical color. Only the
+once each. Under IOP-289, the sphere gradient runs green through yellow and orange
+to intense red at the selected mapped maximum. A measured zero has a green opaque
+core without a cloud; missing or invalid data has no sphere. Green describes the
+chosen historical measure and period. The legend, center and cloud share the same
+four color stops; existing surface colors remain separate. Selection adds a gold
+halo without changing analytical color. Only the
 core or physical component is pickable, so a diffuse edge cannot capture a neighbor's
 source. Radius is a fixed visual aid, independent of physical dimensions.
 

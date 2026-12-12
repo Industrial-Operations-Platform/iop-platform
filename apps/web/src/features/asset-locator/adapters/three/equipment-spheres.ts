@@ -10,19 +10,20 @@ export function createEquipmentSpheres(objects: readonly THREE.Group[], heat: Eq
   const group = new THREE.Group();
   group.name = 'analytical-spheres';
   const geometry = new THREE.SphereGeometry(1, 32, 24);
+  const colors = [palette.locatorSphereZero, palette.locatorSphereLow, palette.locatorSphereMedium, palette.locatorSphereHigh];
   for (const object of objects) {
     const id = object.userData.componentId as string, activity = heat.values.get(id);
-    if (!activity) continue;
+    if (!activity || !Number.isFinite(activity[metric]) || activity[metric] < 0) continue;
+    if (activity[metric] > 0 && (!Number.isFinite(heat.maximum[metric]) || heat.maximum[metric] <= 0)) continue;
     // One display scale across scenes; exact population shares remain in the facts.
     const intensity = equipmentShare(activity[metric], heat.maximum[metric]);
-    const step = intensity * 2;
-    const color = new THREE.Color(intensity <= .5 ? palette.locatorSurfaceLow : palette.locatorSurfaceMid)
-      .lerp(new THREE.Color(intensity <= .5 ? palette.locatorSurfaceMid : palette.locatorSurfaceHigh), intensity <= .5 ? step : step - 1);
+    const step = intensity * (colors.length - 1), index = Math.min(Math.floor(step), colors.length - 2);
+    const color = new THREE.Color(colors[index]).lerp(new THREE.Color(colors[index + 1]), step - index);
     const anchor = new THREE.Group();
     anchor.name = 'analytical-sphere-anchor'; anchor.userData.componentId = id;
     anchor.position.copy(object.position);
     // The opaque exact-value core remains visible through the component body.
-    const core = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: intensity ? color : palette.line,
+    const core = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color,
       transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
     core.name = 'analytical-sphere-core'; core.scale.setScalar(.32); core.renderOrder = 3;
     core.userData.componentId = id;
