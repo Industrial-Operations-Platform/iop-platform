@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Sphere activity color scale
+
+| Task context | Status |
+| --- | --- |
+| [IOP-289 — Green-to-red sphere activity scale](items/IOP-289-sphere-activity-colors.md) | Completed locally; publication pending |
+
 ## Sphere intensity transition
 
 | Task context | Status |

@@ -25,6 +25,7 @@ instead of adding disconnected literal colors to components or chart options.
 | Comparison sequence | `#138df4`, `#2424a5`, `#f3773d`, `#147e8a`, `#a755ad` |
 | Heatmap low / high | `#e8f4ff` / `#0875cc` |
 | Locator frequency / alarm-time markers | `locatorFrequency`: `#c45a18` (light), `#ffad7d` (dark); `locatorDuration`: `#934bb0` (light), `#d49ee5` (dark) |
+| Sphere activity scale | `locatorSphereZero`: `#16a34a`; `locatorSphereLow`: `#f5d442`; `locatorSphereMedium`: `#f07c16`; `locatorSphereHigh`: `#e00000` in both appearances |
 | Better comparison ink / surface / border | `#18734a` / `#eef8f2` / `#b9dec8` |
 | Worse comparison | Existing error ink / surface / border tokens |
 | Warning metadata ink / surface | `#805500` / `#fff5d6` |
@@ -81,14 +82,19 @@ Under the owner's [IOP-287](../planning/items/IOP-287-sensor-activity-spheres.md
 request, **Frequency spheres** and **Alarm-time spheres** add one sphere at each
 explicit component origin. Under the owner's
 [IOP-288](../planning/items/IOP-288-sphere-intensity-transition.md) refinement,
-reuse the surface ramp against the shared selected mapped maximum so differences
+compare with the shared selected mapped maximum so differences
 remain visible in distant views. Stronger values retain greater opacity throughout
 the sphere. A continuous radial fade connects the opaque center to a transparent
 edge; the exact-value dot stays opaque in the same intensity color. Label this
 display scale with the measure and maximum across all selected scenes. Actual
 selected-total percentages remain unchanged in hover/details, including equipment
 without a location in that denominator.
-Measured zero uses a neutral core; unavailable data has no sphere. Sphere radius
+Under [IOP-289](../planning/items/IOP-289-sphere-activity-colors.md), the sphere
+palette runs green → yellow → orange → intense red using the shared sphere tokens
+above. The exact same four stops drive the core, cloud and legend. Green is measured
+zero for the chosen reporting period/measure; red is the selected mapped maximum.
+Known zero uses a green opaque core without an activity cloud; unavailable or invalid
+data has no sphere. The separate surface palette remains violet/coral/yellow. Sphere radius
 is a fixed visual aid, with no physical influence claim. Gold halos supplement
 body selection without changing analytical color. Exact hover/selection facts
 include the contribution percentage. The diffuse boundary cannot select an

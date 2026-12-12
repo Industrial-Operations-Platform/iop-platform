@@ -89,6 +89,9 @@ test('sphere choices share the complete selected denominator and retain focus wi
     const scale = screen.getByRole('note', { name: 'Analytical heat scale' });
     expect(scale).toHaveTextContent('Relative intensity');
     expect(scale).toHaveTextContent('highest mapped value across the selected scenes');
+    expect(scale).toHaveTextContent('Green: measured zero');
+    expect(scale).toHaveTextContent('intense red: selected maximum');
+    expect(scale.querySelector('.locator-sphere-gradient')).not.toBeNull();
     expect(scale).not.toHaveTextContent('100%');
     expect(screen.getByText(share, { selector: 'dd' })).toBeInTheDocument();
   }
