@@ -183,6 +183,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       await base.uncheck();
       const preset = model.getByRole('combobox', { name: t('View preset'), exact: true });
       await preset.selectOption('front');
+      await expect(preset).toHaveValue('front');
       const bounds = (await canvas.boundingBox())!;
       const front = new PerspectiveCamera(45, bounds.width / bounds.height, .1, 1500);
       front.position.set(sourceX, 2.2, 45); front.lookAt(sourceX, 2.2, 0); front.updateMatrixWorld();

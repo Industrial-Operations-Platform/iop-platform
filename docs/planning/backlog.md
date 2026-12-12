@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Integrated camera readiness correction
+
+| Task context | Status |
+| --- | --- |
+| [IOP-292 — Restore camera transitions in integrated validation](items/IOP-292-camera-readiness.md) | Completed; included in the owner-approved develop/origin publication |
+
 ## Analytical sphere floor clipping
 
 | Task context | Status |

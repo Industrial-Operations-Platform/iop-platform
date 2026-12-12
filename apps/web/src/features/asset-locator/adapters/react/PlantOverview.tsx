@@ -1,5 +1,5 @@
 import { t } from "../../../../localization/i18n";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Actions, Alert, Button } from '../../../../design/components';
 import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
@@ -22,6 +22,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
   const camera = useRef<CameraState | undefined>(cameraState), cameraChanged = useRef(onCameraChange);
   cameraChanged.current = onCameraChange;
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
   const { selectedPreset, selectPreset, cameraMoved } = useCameraPreset();
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
   const tooltip = useRef<HTMLDivElement>(null);
@@ -33,7 +34,8 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
     label.style.top = `${Math.max(8, Math.min(hovered.y + 12, host.clientHeight - label.offsetHeight - 8))}px`;
   }, [hovered]);
   const overview = useMemo(() => { const count = scenes.length, columns = Math.max(1, Math.ceil(Math.sqrt(count * 1.65))), rows = Math.max(1, Math.ceil(count / columns)); const scene: Scene = { id: 'uncalibrated-area-overview', revision: 0, authorId: '', createdAt: '', updatedAt: '', content: { name: 'Uncalibrated area tiles', group: '', locationId: '', referenceId: '', description: 'Tiles provide navigation, not physical plant placement.', calibration: 'pending', surveyNote: '', components: scenes.map((s, i) => ({ id: s.id, kind: 'cabinet', label: s.content.name, x: (i % columns + .5) / columns, y: (Math.floor(i / columns) + .5) / rows, elevation: null, rotation: 0, width: .9 / columns, depth: .9 / rows, height: .01, assetId: '', verification: 'provisional', note: 'Navigation tile; no physical adjacency implied.' })) } }; return { scene, tiles: scenes.map(s => { const ref = references.find(r => r.id === s.content.referenceId); return { scene: s, aspect: ref ? ref.width / ref.height : 1.65 }; }) }; }, [scenes, references]);
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setReady(false);
     setHovered(null);
     if (!isActive || !element.current || !scenes.length)
       return;
@@ -45,6 +47,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
       if (!active) return;
       view = createSceneRenderer(host, { ...overview, aspect: 1.65, palette: resolved === 'dark' ? darkIdentity : identity, selectedId: '', problemAssetIds: new Set(), cameraState: camera.current, onCameraChange: value => { if (active) { cameraMoved(value); setHovered(null); camera.current = value; cameraChanged.current?.(value); } }, onSelect: id => choose.current(id), onHover: target => { if (active) setHovered(target); } });
       controls.current = view;
+      setReady(true);
     }).catch(() => {
       if (!active) return;
       setFailed(true);
@@ -60,12 +63,13 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
     if (view) { view.preset(value); selectPreset(value, view.snapshot()); }
   };
   const hoveredScene = scenes.find(scene => scene.id === hovered?.id);
+  const unavailable = failed || !ready || !isActive;
   return <div className="locator-viewer">
     <Actions>
-      <Button variant="secondary" onClick={() => controls.current?.reset()} disabled={failed}>{t("Reset overview")}</Button>
-      <CameraPresetSelect unavailable={failed} onPreset={preset} selectedPreset={selectedPreset}/>
-      <Button variant="secondary" onClick={() => controls.current?.zoom(.85)} disabled={failed}>{t("Zoom in")}</Button>
-      <Button variant="secondary" onClick={() => controls.current?.zoom(1.15)} disabled={failed}>{t("Zoom out")}</Button>
+      <Button variant="secondary" onClick={() => controls.current?.reset()} disabled={unavailable}>{t("Reset overview")}</Button>
+      <CameraPresetSelect unavailable={unavailable} onPreset={preset} selectedPreset={selectedPreset}/>
+      <Button variant="secondary" onClick={() => controls.current?.zoom(.85)} disabled={unavailable}>{t("Zoom in")}</Button>
+      <Button variant="secondary" onClick={() => controls.current?.zoom(1.15)} disabled={unavailable}>{t("Zoom out")}</Button>
     </Actions>
     <div className="locator-overview-canvas" hidden={failed}>
       <div ref={element} className="locator-canvas" aria-hidden="true"/>
