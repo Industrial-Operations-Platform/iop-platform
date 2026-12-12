@@ -521,8 +521,10 @@ right-drag to pan and scroll to zoom. The focused scene region also supports arr
 keys to pan, Shift plus arrows to orbit, plus/minus to zoom, Home to reset and
 T for top view. The shared camera controls have visibly labeled **Move view** and
 **Orbit view** cross-shaped pads, **Zoom view** and **View presets**. The compact
-**View preset** selector offers four isometric angles plus top, bottom, front,
-back, left and right. Every orientation preserves the current center and camera
+**View preset** selector offers an inclined front view, four corner isometric
+angles plus top, bottom, front, back, left and right. The selected name remains
+visible until the camera moves, when it returns to **Choose a view**. Every
+orientation preserves the current center and camera
 distance, so an explicitly focused component/group stays close and centered.
 **Reset view** explicitly returns to the overall scene; **Reset overview** does
 the same for the area overview, which shares the preset selector. To inspect
@@ -630,6 +632,11 @@ four color stops; existing surface colors remain separate. Selection adds a gold
 halo without changing analytical color. Only the
 core or physical component is pickable, so a diffuse edge cannot capture a neighbor's
 source. Radius is a fixed visual aid, independent of physical dimensions.
+
+Under IOP-291, both sphere modes are cut at the horizontal floor surface: cloud,
+core and selection halo are invisible below it. Hiding the base plane or moving
+the camera underneath does not remove this cut. Hidden core regions cannot be
+selected or hovered; elevated spheres retain their actual component origin.
 
 The highlighted surface dot enlarges and turns gold with a contrasting halo above
 the terrain, so the selected sensor remains identifiable even when the surface

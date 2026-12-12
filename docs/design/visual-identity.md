@@ -100,6 +100,11 @@ body selection without changing analytical color. Exact hover/selection facts
 include the contribution percentage. The diffuse boundary cannot select an
 invented source or obscure neighboring source picking.
 
+Under [IOP-291](../planning/items/IOP-291-sphere-floor-clipping.md), sphere
+clouds, opaque cores and gold halos are clipped at the horizontal base surface.
+Nothing below that height is rendered or pickable, even with the base hidden.
+Origins, intensity colors and the fade above the floor remain unchanged.
+
 IOP-266 groups the shared scene camera controls into visibly labeled movement,
 orbit, zoom and view sections. Movement/orbit arrows form separate cross-shaped
 pads, with the existing 44px shared buttons. A compact native preset selector

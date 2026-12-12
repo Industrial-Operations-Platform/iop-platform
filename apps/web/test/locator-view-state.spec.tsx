@@ -1,8 +1,9 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { presetCamera } from '../src/features/asset-locator/adapters/three/camera-motion';
+import { panCamera, presetCamera, tiltCamera } from '../src/features/asset-locator/adapters/three/camera-motion';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { IdentityRoot } from '../src/design/components';
 import { setAppearance } from '../src/design/appearance';
+import { setLanguage, t } from '../src/localization/i18n';
 import { LocatorApplication, type Gateway } from '../src/features/asset-locator/application/locator';
 import { LocatorWorkspace } from '../src/features/asset-locator/adapters/react/LocatorWorkspace';
 import { SceneViewport } from '../src/features/asset-locator/adapters/react/SceneViewport';
@@ -51,7 +52,17 @@ function fakeRenderer(_container: HTMLElement, input: RendererInput): CameraCont
       const distance = offset(state), cosine = Math.cos(delta), sine = Math.sin(delta);
       move({ position: [state.target[0] + distance[0] * cosine + distance[2] * sine, state.position[1], state.target[2] - distance[0] * sine + distance[2] * cosine], target: state.target });
     }),
-    pan: jest.fn(), tilt: jest.fn(),
+    pan: jest.fn((horizontal, vertical) => {
+      const view = new PerspectiveCamera(45), target = new Vector3().fromArray(state.target);
+      view.position.fromArray(state.position); view.lookAt(target);
+      panCamera(view, target, horizontal, vertical);
+      move({ position: view.position.toArray(), target: target.toArray() });
+    }),
+    tilt: jest.fn(delta => {
+      const view = new PerspectiveCamera(), target = new Vector3().fromArray(state.target);
+      view.position.fromArray(state.position); tiltCamera(view, target, delta);
+      move({ position: view.position.toArray(), target: target.toArray() });
+    }),
     focus: jest.fn(id => {
       if (!input.scene.content.components.some(value => typeof id === 'string' ? value.id === id : id.includes(value.id))) return;
       move({ position: [30, 45, 60], target: [10, 0, 20] });
@@ -75,7 +86,7 @@ beforeEach(() => {
   setAppearance('light');
   jest.mocked(createSceneRenderer).mockImplementation(fakeRenderer);
 });
-afterEach(() => { cleanup(); setAppearance('light'); });
+afterEach(() => { cleanup(); setAppearance('light'); setLanguage('en'); });
 
 test('suspending a hidden scene disposes WebGL and restores its camera and selection on return', async () => {
   const props = { scene, selectedId: component.id, problemAssetIds: problems, onSelect: jest.fn() };
@@ -187,14 +198,65 @@ test('preset selection preserves focused target and zoom; reset explicitly retur
   fireEvent.click(screen.getByRole('button', { name: 'Focus selected component' }));
   fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
   const focused = latest().controls.snapshot(), radius = Math.hypot(...offset(focused));
-  for (const value of ['top', 'isometric-front-right', 'front', 'right', 'isometric-back-left']) {
+  for (const value of ['top', 'isometric-front', 'isometric-front-right', 'front', 'right', 'isometric-back-left']) {
     fireEvent.change(screen.getByRole('combobox', { name: 'View preset' }), { target: { value } });
+    expect(screen.getByRole('combobox', { name: 'View preset' })).toHaveValue(value);
     const next = latest().controls.snapshot();
     expect(next.target).toEqual(focused.target); expect(Math.hypot(...offset(next))).toBeCloseTo(radius);
   }
   expect(focusCalls()).toEqual(['sensor-a']);
   fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
   expect(latest().controls.snapshot()).toEqual({ position: [80, 95, 105], target: [0, 0, 0] });
+  expect(screen.getByRole('combobox', { name: 'View preset' })).toHaveValue('');
+});
+
+test.each(['scene', 'overview'] as const)('%s retains its selected preset on redraw and clears it after pointer or zoom movement', async kind => {
+  const props = { scene, selectedId: '', problemAssetIds: problems, onSelect: jest.fn() };
+  const content = () => kind === 'scene' ? <SceneViewport {...props}/> : <PlantOverview scenes={[scene]} references={[reference]} onScene={jest.fn()}/>;
+  const mounted = render(content());
+  await rendererReady(kind === 'scene' ? scene.id : 'uncalibrated-area-overview');
+  const select = screen.getByRole('combobox', { name: 'View preset' });
+  const choose = () => fireEvent.change(select, { target: { value: 'isometric-front' } });
+  choose();
+  expect(select).toHaveValue('isometric-front');
+  act(() => latest().move(latest().controls.snapshot()));
+  const count = views.length;
+  mounted.rerender(content());
+  if (kind === 'overview') await rendererReady('uncalibrated-area-overview', count);
+  expect(select).toHaveValue('isometric-front');
+  act(() => latest().move(camera));
+  expect(select).toHaveValue('');
+  choose();
+  fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+  expect(select).toHaveValue('');
+  choose();
+  expect(select).toHaveValue('isometric-front');
+});
+
+test.each(['Pan left', 'Rotate left', 'Rotate up', 'Zoom out', 'Reset view', 'Focus selected component'])(
+  '%s clears the chosen preset when it changes the camera', async name => {
+    render(<SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/>);
+    await rendererReady(scene.id);
+    const select = screen.getByRole('combobox', { name: 'View preset' });
+    fireEvent.change(select, { target: { value: 'isometric-front' } });
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(select).toHaveValue('');
+  });
+
+test('German front preset label remains selected until keyboard navigation changes the camera', async () => {
+  setLanguage('de');
+  render(<SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/>);
+  await rendererReady(scene.id);
+  const select = screen.getByRole('combobox', { name: t('View preset') });
+  fireEvent.change(select, { target: { value: 'isometric-front' } });
+  expect(screen.getByRole('option', { name: 'Isometrisch vorne' })).toHaveProperty('selected', true);
+  const canvas = screen.getByRole('region', { name: /3D/ });
+  fireEvent.keyDown(canvas, { key: 'ArrowLeft', shiftKey: true });
+  expect(screen.getByRole('option', { name: 'Ansicht wählen' })).toHaveProperty('selected', true);
+  fireEvent.keyDown(canvas, { key: 't' });
+  expect(select).toHaveValue('top');
+  fireEvent.click(screen.getByRole('button', { name: t('Focus selected component') }));
+  expect(select).toHaveValue('');
 });
 
 test('ordinary selection and same-scene revision redraw preserve the entire off-center camera without implicit focus', async () => {

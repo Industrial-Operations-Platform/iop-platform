@@ -1,6 +1,17 @@
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
 import { cameraPresets, panCamera, presetCamera, tiltCamera, type CameraPreset } from '../src/features/asset-locator/adapters/three/camera-motion';
 
+test('inclined front looks straight ahead from above without a sideways angle', () => {
+  const camera = new PerspectiveCamera(), target = new Vector3(12, 4, -8);
+  camera.position.set(30, 45, 60);
+  presetCamera(camera, target, 'isometric-front');
+  const offset = camera.position.clone().sub(target);
+  expect(offset.x).toBeCloseTo(0);
+  expect(offset.y).toBeGreaterThan(0);
+  expect(offset.z).toBeGreaterThan(0);
+  expect(offset.y).toBeCloseTo(offset.z);
+});
+
 test.each(Object.keys(cameraPresets) as CameraPreset[])('%s preserves a focused off-center target and close zoom', preset => {
   const camera = new PerspectiveCamera(), target = new Vector3(-20, 3, 12), original = target.clone();
   camera.position.copy(target).add(new Vector3(9, 12, 0));

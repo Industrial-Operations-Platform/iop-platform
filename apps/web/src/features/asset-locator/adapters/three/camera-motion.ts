@@ -1,6 +1,7 @@
 import { PerspectiveCamera, Spherical, Vector3 } from 'three';
 
 export const cameraPresets = {
+  'isometric-front': [0, 1, 1],
   'isometric-front-right': [1, 1, 1],
   'isometric-front-left': [-1, 1, 1],
   'isometric-back-right': [1, 1, -1],

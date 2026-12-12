@@ -8,10 +8,10 @@ function CameraGlyph({ children }: { children: ReactNode }) {
   return <svg className="iop-toolbar-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>;
 }
 
-/** Reapply the same orientation after a drag without an extra selector change. */
-export function CameraPresetSelect({ unavailable, onPreset }: { unavailable: boolean; onPreset: (preset: CameraPreset) => void }) {
-  return <div className="locator-camera-preset"><CompactSelect caption="View" label="View preset" value="" disabled={unavailable}
+export function CameraPresetSelect({ unavailable, onPreset, selectedPreset }: { unavailable: boolean; onPreset: (preset: CameraPreset) => void; selectedPreset: CameraPreset | '' }) {
+  return <div className="locator-camera-preset"><CompactSelect caption="View" label="View preset" value={selectedPreset} disabled={unavailable}
     choices={[{ id: '', label: t('Choose a view') },
+      { id: 'isometric-front', label: t('Isometric front') },
       { id: 'isometric-front-right', label: t('Isometric front right') },
       { id: 'isometric-front-left', label: t('Isometric front left') },
       { id: 'isometric-back-right', label: t('Isometric back right') },
@@ -22,8 +22,8 @@ export function CameraPresetSelect({ unavailable, onPreset }: { unavailable: boo
     onChange={value => { if (value) onPreset(value as CameraPreset); }} /></div>;
 }
 
-export function CameraToolbar({ controls, unavailable, onPreset, selection }: {
-  controls: () => CameraControls | null; unavailable: boolean; onPreset: (preset: CameraPreset) => void; selection: string | readonly string[];
+export function CameraToolbar({ controls, unavailable, onPreset, selection, selectedPreset }: {
+  controls: () => CameraControls | null; unavailable: boolean; onPreset: (preset: CameraPreset) => void; selection: string | readonly string[]; selectedPreset: CameraPreset | '';
 }) {
   const multiple = typeof selection !== 'string' && selection.length > 1;
   return <Actions className="locator-camera-toolbar">
@@ -60,7 +60,7 @@ export function CameraToolbar({ controls, unavailable, onPreset, selection }: {
     </div>
     <div className="locator-camera-group" role="group" aria-label={t('View presets')}>
       <span className="locator-camera-caption">{t('View presets')}</span>
-      <CameraPresetSelect unavailable={unavailable} onPreset={onPreset}/>
+      <CameraPresetSelect unavailable={unavailable} onPreset={onPreset} selectedPreset={selectedPreset}/>
       <div className="locator-camera-actions">
       <IconButton label={t('Reset view')} disabled={unavailable} onClick={() => controls()?.reset()}><CameraGlyph><path d="M4 10a8 8 0 1 1 1 8M4 4v6h6"/></CameraGlyph></IconButton>
       <IconButton label={t(multiple ? 'Focus selected components' : 'Focus selected component')} disabled={unavailable || !selection.length} onClick={() => controls()?.focus(selection)}><CameraGlyph><circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></CameraGlyph></IconButton>
