@@ -5,7 +5,7 @@ import { identity, darkIdentity } from '../../../../design/identity';
 import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
 import type { CameraControls, CameraState, HoverTarget } from '../three/renderer';
-import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
+import { equipmentShare, sphereMeasure, type EquipmentHeat, type HeatMeasure } from '../../application/equipment-heat';
 import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
@@ -40,6 +40,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
   const tooltip = useRef<HTMLDivElement>(null);
   const hoveredComponent = scene.content.components.find(component => component.id === hovered?.id);
   const activity = hoveredComponent && heat?.values.get(hoveredComponent.id);
+  const sphereMetric = heat && sphereMeasure(heat.metric);
   const codes = hoveredComponent && (componentCodes?.get(hoveredComponent.id) ?? activity?.codes);
   useLayoutEffect(() => {
     if (!hovered || !tooltip.current || !element.current) return;
@@ -112,6 +113,9 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
         new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(activity.frequency),
         new Intl.NumberFormat(locale(), { maximumFractionDigits: 2 }).format(activity.seconds / 60),
       ]) : t('No selected analytical data')}</span>}
+      {activity && heat && sphereMetric && <span>{t('Share of selected total')}: {new Intl.NumberFormat(locale(), {
+        style: 'percent', maximumFractionDigits: 2,
+      }).format(equipmentShare(activity[sphereMetric], heat.total[sphereMetric]))}</span>}
     </div>}
     </div>
     {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={false} onPreset={preset} selection={selectedIds ?? selectedId}/>}

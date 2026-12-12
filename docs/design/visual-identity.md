@@ -56,7 +56,7 @@ and available values in both appearances.
 
 The owner's [IOP-265](../planning/items/IOP-265-spatial-activity-surfaces.md)
 terrain references add **Frequency surface** and **Alarm-time surface** alongside
-the default **Dual rings**. Only this analytical surface and its labeled scale use
+the default **Dual rings**. The analytical surface and its labeled scale use
 a continuous violet/coral/yellow ramp: shared `locatorSurfaceLow` (`#431c76`),
 `locatorSurfaceMid` (`#e85b63`) and `locatorSurfaceHigh` (`#ffe66b`) in both appearances.
 Height and color compare the chosen measure with its maximum across the selected
@@ -76,6 +76,18 @@ remain unchanged. Equipment-chart hover previews an explicit current-scene
 placement without moving the camera; leaving restores persistent selection.
 Multiple placements require a prior explicit choice. The same highlight persists
 after choosing the 3D location action, including known-zero anchors.
+
+Under the owner's [IOP-287](../planning/items/IOP-287-sensor-activity-spheres.md)
+request, **Frequency spheres** and **Alarm-time spheres** add one sphere at each
+explicit component origin. Reuse the surface ramp for the component's percentage
+of the complete selected total, including equipment without a location. Higher
+shares use stronger opacity; an opaque exact-value core and a continuous spherical
+fade retain the sensor origin. The labeled scale is 0–100% across every scene.
+Measured zero uses a neutral core; unavailable data has no sphere. Sphere radius
+is a fixed visual aid, with no physical influence claim. Gold halos supplement
+body selection without changing analytical color. Exact hover/selection facts
+include the contribution percentage. The diffuse boundary cannot select an
+invented source or obscure neighboring source picking.
 
 IOP-266 groups the shared scene camera controls into visibly labeled movement,
 orbit, zoom and view sections. Movement/orbit arrows form separate cross-shaped

@@ -31,9 +31,9 @@ function surfaceColor(value: number, palette: Identity): THREE.Color {
 }
 
 /** Bounded terrain above the model; its vertical scale is deliberately nonphysical. */
-export function createEquipmentSurface(objects: readonly THREE.Group[], heat: EquipmentHeat & { metric: HeatMeasure },
+export function createEquipmentSurface(objects: readonly THREE.Group[], heat: Pick<EquipmentHeat, 'values' | 'maximum'> & { metric: HeatMeasure },
   palette: Identity, width: number, depth: number): THREE.Group | undefined {
-  if (heat.metric === 'both') return undefined;
+  if (heat.metric !== 'frequency' && heat.metric !== 'seconds') return undefined;
   const metric = heat.metric;
   const samples = objects.flatMap(object => {
     const id = object.userData.componentId as string, value = heat.values.get(id);
@@ -113,6 +113,6 @@ export function equipmentHitComponent(hit: THREE.Intersection): string {
 
 /** Picking follows the visible overlay even when another peak is physically in front. */
 export function pickEquipmentIntersection(hits: readonly THREE.Intersection[]): THREE.Intersection | undefined {
-  return hits.find(hit => hit.object.name === 'analytical-surface-anchor' && hit.object.renderOrder > 0)
+  return hits.find(hit => hit.object.name === 'analytical-sphere-core' || hit.object.name === 'analytical-surface-anchor' && hit.object.renderOrder > 0)
     ?? hits.find(hit => (hit.object as THREE.Mesh).isMesh && equipmentHitComponent(hit));
 }

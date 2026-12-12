@@ -14,6 +14,7 @@ import { panCamera, presetCamera, tiltCamera, type CameraPreset } from './camera
 import type { EquipmentHeat, HeatMeasure } from '../../application/equipment-heat';
 import { addEquipmentMetrics, addSelectionOutline, selectComponentObject } from './equipment-metrics';
 import { createEquipmentSurface, equipmentHitComponent, pickEquipmentIntersection, selectEquipmentSurface } from './equipment-surface';
+import { createEquipmentSpheres, selectEquipmentSpheres } from './equipment-spheres';
 export interface CameraState {
   position: number[];
   target: number[];
@@ -328,7 +329,12 @@ export function createSceneRenderer(container: HTMLElement, input: {
     scene.add(surface);
     selectEquipmentSurface(surface, new Set(input.selectedIds ?? [input.selectedId]), input.palette);
   }
-  const pickable = surface ? [...objects, surface] : objects;
+  const spheres = input.heat && !input.tiles ? createEquipmentSpheres(objects, input.heat, input.palette) : undefined;
+  if (spheres) {
+    scene.add(spheres);
+    selectEquipmentSpheres(spheres, new Set(input.selectedIds ?? [input.selectedId]));
+  }
+  const pickable = [...objects, ...(surface ? [surface] : []), ...(spheres ? [spheres] : [])];
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: surface ? input.palette.locatorSurfaceLow : input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = input.scene.content.widthMeters != null ? -.001 : -.15;
@@ -403,6 +409,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     const selected = new Set(typeof ids === 'string' ? [ids] : ids);
     objects.forEach(object => selectComponentObject(object, selected.has(object.userData.componentId as string), input.palette));
     if (surface) selectEquipmentSurface(surface, selected, input.palette);
+    if (spheres) selectEquipmentSpheres(spheres, selected);
     render();
   }, dispose() { if (disposed) return; disposed = true; clearHover(); renderer.domElement.removeEventListener('webglcontextlost', contextLost); observer?.disconnect(); window.removeEventListener('resize', resize); controls.removeEventListener('change', render); renderer.domElement.removeEventListener('pointerdown', press); renderer.domElement.removeEventListener('pointerup', select); renderer.domElement.removeEventListener('pointermove', hover); renderer.domElement.removeEventListener('pointerleave', clearHover); renderer.domElement.removeEventListener('pointercancel', clearHover); controls.dispose(); const materials = new Set<THREE.Material>(), geometries = new Set<THREE.BufferGeometry>(); scene.traverse(object => { const mesh = object as THREE.Mesh; if (mesh.geometry)
       geometries.add(mesh.geometry); if (mesh.material)

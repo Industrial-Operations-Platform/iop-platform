@@ -1,0 +1,74 @@
+import * as THREE from 'three';
+import type { Identity } from '../../../../design/identity';
+import { equipmentShare, sphereMeasure, type EquipmentHeat, type HeatMeasure } from '../../application/equipment-heat';
+
+/** One bounded sphere per exact source; the fade is a visual scale, not a physical radius. */
+export function createEquipmentSpheres(objects: readonly THREE.Group[], heat: EquipmentHeat & { metric: HeatMeasure },
+  palette: Identity): THREE.Group | undefined {
+  const metric = sphereMeasure(heat.metric);
+  if (!metric) return undefined;
+  const group = new THREE.Group();
+  group.name = 'analytical-spheres';
+  const geometry = new THREE.SphereGeometry(1, 32, 24);
+  for (const object of objects) {
+    const id = object.userData.componentId as string, activity = heat.values.get(id);
+    if (!activity) continue;
+    const share = equipmentShare(activity[metric], heat.total[metric]);
+    const step = share * 2;
+    const color = new THREE.Color(share <= .5 ? palette.locatorSurfaceLow : palette.locatorSurfaceMid)
+      .lerp(new THREE.Color(share <= .5 ? palette.locatorSurfaceMid : palette.locatorSurfaceHigh), share <= .5 ? step : step - 1);
+    const anchor = new THREE.Group();
+    anchor.name = 'analytical-sphere-anchor'; anchor.userData.componentId = id;
+    anchor.position.copy(object.position);
+    // The opaque exact-value core remains visible through the component body.
+    const core = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: share ? color : palette.line,
+      transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
+    core.name = 'analytical-sphere-core'; core.scale.setScalar(.32); core.renderOrder = 3;
+    core.userData.componentId = id;
+    anchor.add(core);
+    if (share) {
+      const material = new THREE.ShaderMaterial({
+        uniforms: { tint: { value: color }, strength: { value: .12 + .84 * share } },
+        vertexShader: `
+          varying vec3 viewNormal;
+          varying vec3 viewDirection;
+          void main() {
+            vec4 point = modelViewMatrix * vec4(position, 1.0);
+            viewNormal = normalMatrix * normal;
+            viewDirection = -point.xyz;
+            gl_Position = projectionMatrix * point;
+          }`,
+        fragmentShader: `
+          uniform vec3 tint;
+          uniform float strength;
+          varying vec3 viewNormal;
+          varying vec3 viewDirection;
+          void main() {
+            float facing = max(0.0, dot(normalize(viewNormal), normalize(viewDirection)));
+            gl_FragColor = vec4(tint, strength * pow(facing, 3.0));
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+        transparent: true, depthWrite: false, toneMapped: false,
+      });
+      const cloud = new THREE.Mesh(geometry, material);
+      cloud.name = `analytical-${metric}-sphere`; cloud.scale.setScalar(3.2);
+      // A diffuse boundary has no exact value and must not steal a neighboring source hit.
+      cloud.raycast = () => {};
+      anchor.add(cloud);
+    }
+    const halo = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: palette.focus,
+      side: THREE.BackSide, transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
+    halo.name = 'analytical-sphere-selection'; halo.scale.setScalar(.52); halo.visible = false;
+    halo.renderOrder = 4; halo.raycast = () => {};
+    anchor.add(halo); group.add(anchor);
+  }
+  return group.children.length ? group : undefined;
+}
+
+/** Selection changes only the gold halo, preserving analytical color and opacity. */
+export function selectEquipmentSpheres(spheres: THREE.Group, selected: ReadonlySet<string>): void {
+  for (const anchor of spheres.children) {
+    anchor.getObjectByName('analytical-sphere-selection')!.visible = selected.has(anchor.userData.componentId as string);
+  }
+}
