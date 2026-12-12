@@ -10,6 +10,7 @@ import { referenceUrl } from '../http/gateway';
 import { recenterCamera } from './camera-state';
 import { formatLength, metricScale, sceneUnits } from '../../domain/measurements';
 import { CameraToolbar } from './CameraToolbar';
+import { useCameraPreset } from './useCameraPreset';
 import type { CameraPreset } from '../three/camera-motion';
 
 export function SceneViewport({ scene, reference, selectedId, selectedIds, previewId, problemAssetIds, heat, componentCodes, onSelect, onPlace, showGuide = false, cameraState, onCameraChange, focusRequest, compact = false, active: isActive = true }: {
@@ -36,6 +37,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
   select.current = onSelect; place.current = onPlace; cameraChanged.current = onCameraChange; selection.current = previewId || (selectedIds ?? selectedId); focus.current = focusRequest;
   const [unavailable, setUnavailable] = useState(false), [imageError, setImageError] = useState(false);
   const [showBase, setShowBase] = useState(true);
+  const { selectedPreset, selectPreset, cameraMoved } = useCameraPreset();
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
   const tooltip = useRef<HTMLDivElement>(null);
   const hoveredComponent = scene.content.components.find(component => component.id === hovered?.id);
@@ -66,7 +68,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
         scene, aspect: reference ? reference.width / reference.height : 1.65,
         referenceUrl: showGuide && reference ? referenceUrl(reference.id) : undefined,
         palette: resolved === 'dark' ? darkIdentity : identity, selectedId: typeof selection.current === 'string' ? selection.current : '', selectedIds: typeof selection.current === 'string' ? undefined : selection.current, showBase, problemAssetIds, heat, cameraState: camera.current,
-        onCameraChange: value => { if (active) { setHovered(null); camera.current = value; cameraChanged.current?.(value); } },
+        onCameraChange: value => { if (active) { cameraMoved(value); setHovered(null); camera.current = value; cameraChanged.current?.(value); } },
         onSelect: (id, additive) => select.current(id, additive), onPlace: point => place.current?.(point),
         onHover: target => { if (active) setHovered(target); },
         onReferenceError: () => { if (active) setImageError(true); },
@@ -90,7 +92,12 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
   }, [scene, reference, problemAssetIds, heat, resolved, showGuide, showBase, isActive]);
   useEffect(() => { renderer.current?.select(previewId || (selectedIds ?? selectedId)); }, [selectedId, selectedIds, previewId]);
   useEffect(() => { if (renderer.current) applyFocus(renderer.current); }, [scene.id, focusRequest?.componentId, focusRequest?.visit]);
-  const preset = (value: CameraPreset) => { renderer.current?.preset(value); if (value === 'bottom') setShowBase(false); };
+  const preset = (value: CameraPreset) => {
+    const view = renderer.current;
+    if (!view) return;
+    view.preset(value); selectPreset(value, view.snapshot());
+    if (value === 'bottom') setShowBase(false);
+  };
   const key = (event: React.KeyboardEvent) => {
     if (!renderer.current) return;
     const actions: Record<string, () => void> = {
@@ -118,7 +125,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
       }).format(equipmentShare(activity[sphereMetric], heat.total[sphereMetric]))}</span>}
     </div>}
     </div>
-    {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={false} onPreset={preset} selection={selectedIds ?? selectedId}/>}
+    {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={false} onPreset={preset} selectedPreset={selectedPreset} selection={selectedIds ?? selectedId}/>}
     <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <Disclosure summary={t('Scale and navigation help')} open={!compact}>
     {scene.content.scaleEstimate && <p className="locator-muted">{t('Estimated dimensions — assumed belt width:')} {formatLength(scene.content.scaleEstimate.referenceWidthMeters)}. {t('Lengths and other sizes follow the model proportions; physical measurements remain pending.')}</p>}

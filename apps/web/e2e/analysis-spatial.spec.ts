@@ -215,9 +215,24 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await captureSurface('alarm-time-surface.png');
     await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
     const presets = model.getByRole('combobox', { name: t('View preset'), exact: true });
-    for (const value of ['isometric-front-right', 'front', 'left', 'isometric-back-left', 'top']) await presets.selectOption(value);
+    for (const value of ['isometric-front', 'isometric-front-right', 'front', 'left', 'isometric-back-left', 'top']) {
+      await presets.selectOption(value);
+      await expect(presets).toHaveValue(value);
+    }
     await hoverTopView(page, canvas, [20, 15.28, 0], [20, 1.24, 0], 45);
     await expect(model.getByRole('tooltip')).toContainText('=ZONE-M1');
+    await presets.selectOption('isometric-front');
+    await captureSurface('focused-inclined-front.png');
+    await model.getByRole('button', { name: t('Pan left'), exact: true }).click();
+    await expect(presets).toHaveValue('');
+    await presets.selectOption('isometric-front');
+    await canvas.scrollIntoViewIfNeeded();
+    const orbitBounds = (await canvas.boundingBox())!;
+    await page.mouse.move(orbitBounds.x + orbitBounds.width / 2, orbitBounds.y + orbitBounds.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(orbitBounds.x + orbitBounds.width / 2 + 30, orbitBounds.y + orbitBounds.height / 2 + 15);
+    await page.mouse.up();
+    await expect(presets).toHaveValue('');
     await presets.selectOption('isometric-front-right');
     await captureSurface('focused-isometric.png');
     await model.locator('.locator-camera-toolbar').scrollIntoViewIfNeeded();

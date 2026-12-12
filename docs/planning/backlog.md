@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Front inclined view and current preset selection
+
+| Task context | Status |
+| --- | --- |
+| [IOP-290 — Front inclined view and current preset selection](items/IOP-290-front-view-selection.md) | Completed; validated locally, publication approval pending |
+
 ## Sphere activity color scale
 
 | Task context | Status |

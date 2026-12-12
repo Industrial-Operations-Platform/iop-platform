@@ -521,8 +521,10 @@ right-drag to pan and scroll to zoom. The focused scene region also supports arr
 keys to pan, Shift plus arrows to orbit, plus/minus to zoom, Home to reset and
 T for top view. The shared camera controls have visibly labeled **Move view** and
 **Orbit view** cross-shaped pads, **Zoom view** and **View presets**. The compact
-**View preset** selector offers four isometric angles plus top, bottom, front,
-back, left and right. Every orientation preserves the current center and camera
+**View preset** selector offers an inclined front view, four corner isometric
+angles plus top, bottom, front, back, left and right. The selected name remains
+visible until the camera moves, when it returns to **Choose a view**. Every
+orientation preserves the current center and camera
 distance, so an explicitly focused component/group stays close and centered.
 **Reset view** explicitly returns to the overall scene; **Reset overview** does
 the same for the area overview, which shares the preset selector. To inspect

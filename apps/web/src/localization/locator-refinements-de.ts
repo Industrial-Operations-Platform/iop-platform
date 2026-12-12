@@ -19,6 +19,7 @@ export const locatorRefinementsGerman: Readonly<Record<string, string>> = {
   'View': 'Ansicht',
   'View preset': 'Ansichtsvorlage',
   'Choose a view': 'Ansicht wählen',
+  'Isometric front': 'Isometrisch vorne',
   'Isometric front right': 'Isometrisch vorne rechts',
   'Isometric front left': 'Isometrisch vorne links',
   'Isometric back right': 'Isometrisch hinten rechts',

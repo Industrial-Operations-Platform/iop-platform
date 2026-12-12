@@ -6,6 +6,8 @@ import { useAppearance } from '../../../../design/useAppearance';
 import type { Scene, ReferenceDimensions } from '../../domain/models';
 import type { CameraControls, CameraState, HoverTarget } from '../three/renderer';
 import { CameraPresetSelect } from './CameraToolbar';
+import { useCameraPreset } from './useCameraPreset';
+import type { CameraPreset } from '../three/camera-motion';
 /** Area tiles are navigation cards, explicitly unrelated to physical adjacency. */
 export function PlantOverview({ scenes, references, onScene, cameraState, onCameraChange, active: isActive = true }: {
   active?: boolean;
@@ -20,6 +22,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
   const camera = useRef<CameraState | undefined>(cameraState), cameraChanged = useRef(onCameraChange);
   cameraChanged.current = onCameraChange;
   const [failed, setFailed] = useState(false);
+  const { selectedPreset, selectPreset, cameraMoved } = useCameraPreset();
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
   const tooltip = useRef<HTMLDivElement>(null);
   const { resolved } = useAppearance();
@@ -40,7 +43,7 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
     const host = element.current;
     void import('../three/renderer').then(({createSceneRenderer}) => {
       if (!active) return;
-      view = createSceneRenderer(host, { ...overview, aspect: 1.65, palette: resolved === 'dark' ? darkIdentity : identity, selectedId: '', problemAssetIds: new Set(), cameraState: camera.current, onCameraChange: value => { if (active) { setHovered(null); camera.current = value; cameraChanged.current?.(value); } }, onSelect: id => choose.current(id), onHover: target => { if (active) setHovered(target); } });
+      view = createSceneRenderer(host, { ...overview, aspect: 1.65, palette: resolved === 'dark' ? darkIdentity : identity, selectedId: '', problemAssetIds: new Set(), cameraState: camera.current, onCameraChange: value => { if (active) { cameraMoved(value); setHovered(null); camera.current = value; cameraChanged.current?.(value); } }, onSelect: id => choose.current(id), onHover: target => { if (active) setHovered(target); } });
       controls.current = view;
     }).catch(() => {
       if (!active) return;
@@ -52,11 +55,15 @@ export function PlantOverview({ scenes, references, onScene, cameraState, onCame
   }, [overview, resolved, scenes.length, isActive]);
   if (!scenes.length)
     return null;
+  const preset = (value: CameraPreset) => {
+    const view = controls.current;
+    if (view) { view.preset(value); selectPreset(value, view.snapshot()); }
+  };
   const hoveredScene = scenes.find(scene => scene.id === hovered?.id);
   return <div className="locator-viewer">
     <Actions>
       <Button variant="secondary" onClick={() => controls.current?.reset()} disabled={failed}>{t("Reset overview")}</Button>
-      <CameraPresetSelect unavailable={failed} onPreset={preset => controls.current?.preset(preset)}/>
+      <CameraPresetSelect unavailable={failed} onPreset={preset} selectedPreset={selectedPreset}/>
       <Button variant="secondary" onClick={() => controls.current?.zoom(.85)} disabled={failed}>{t("Zoom in")}</Button>
       <Button variant="secondary" onClick={() => controls.current?.zoom(1.15)} disabled={failed}>{t("Zoom out")}</Button>
     </Actions>
