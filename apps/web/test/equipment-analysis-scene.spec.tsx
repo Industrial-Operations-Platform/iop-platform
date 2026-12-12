@@ -86,7 +86,10 @@ test('sphere choices share the complete selected denominator and retain focus wi
     expect(latest().heat!.metric).toBe(mode);
     expect(latest().heat!.total).toEqual({ frequency: 10, seconds: 1200 });
     expect(latest().selectedId).toBe('Sensor S1');
-    expect(screen.getByRole('note', { name: 'Analytical heat scale' })).toHaveTextContent('including equipment without a location');
+    const scale = screen.getByRole('note', { name: 'Analytical heat scale' });
+    expect(scale).toHaveTextContent('Relative intensity');
+    expect(scale).toHaveTextContent('highest mapped value across the selected scenes');
+    expect(scale).not.toHaveTextContent('100%');
     expect(screen.getByText(share, { selector: 'dd' })).toBeInTheDocument();
   }
   expect(gateway.locateEquipment).toHaveBeenCalledTimes(1);

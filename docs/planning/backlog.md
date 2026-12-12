@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Sphere intensity transition
+
+| Task context | Status |
+| --- | --- |
+| [IOP-288 — Readable sphere intensity and continuous opacity transition](items/IOP-288-sphere-intensity-transition.md) | Completed; included in the owner-approved develop/origin publication |
+
 ## Sensor activity sphere integration
 
 | Task context | Status |
