@@ -1,6 +1,6 @@
 # IOP-289 — Execution plan
 
-Status: Completed locally; publication pending. Authorized by the owner's 2026-12-12 color-scale refinement.
+Status: Completed; included in the owner-approved develop/origin publication. Authorized by the owner's 2026-12-12 color-scale refinement.
 Branch: `feature/IOP-289-sphere-activity-colors`, based on develop `3569173`.
 [Scope](../items/IOP-289-sphere-activity-colors.md).
 
@@ -43,4 +43,4 @@ Read dependency IOP-288 is English; no translation-only edits.
   scenarios completed; the test runner exited 0.
 - Documentation, IDs/statuses, whitespace, changed-file secret rules and the
   bounded story delta reviewed. No API/domain/database/source-schema changes or
-  translations. Publication remains pending explicit owner authorization.
+  translations. Owner approved publication on 2026-12-12; see the [publication record](IOP-289-publication-plan.md).

@@ -1,6 +1,6 @@
 # IOP-289 — Green-to-red sphere activity scale
 
-Status: Completed locally; publication pending. Owner request on 2026-12-12: keep the sphere rendering and
+Status: Completed; included in the owner-approved develop/origin publication. Owner request on 2026-12-12: keep the sphere rendering and
 change its color scale so the maximum is intense red and measured zero is green,
 with intermediate colors descending through the gradient.
 
@@ -21,3 +21,6 @@ tokens, legend and Three.js adapter within Accepted ADR-0032; no API/schema or
 architectural change. The existing surface palette remains separate.
 
 [Execution plan](../completed/IOP-289-sphere-activity-colors-plan.md).
+
+Publication approved on 2026-12-12; see the
+[publication record](../completed/IOP-289-publication-plan.md).

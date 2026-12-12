@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-289 — Green-to-red sphere activity scale](items/IOP-289-sphere-activity-colors.md) | Completed locally; publication pending |
+| [IOP-289 — Green-to-red sphere activity scale](items/IOP-289-sphere-activity-colors.md) | Completed; included in the owner-approved develop/origin publication |
 
 ## Sphere intensity transition
 
