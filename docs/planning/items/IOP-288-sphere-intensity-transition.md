@@ -1,6 +1,6 @@
 # IOP-288 — Readable sphere intensity and continuous opacity transition
 
-Status: Completed locally; publication pending. The owner clarified the sphere appearance on 2026-12-12:
+Status: Completed; included in the owner-approved develop/origin publication. The owner clarified the sphere appearance on 2026-12-12:
 the whole sphere's color and transparency must distinguish activity from a distant
 view, with a continuous fade from the center. The exact sensor dot stays opaque
 and uses the same intensity color.
@@ -24,3 +24,6 @@ application/React/Three.js boundaries and Accepted ADR-0032. No API, schema,
 new metric or physical influence interpretation.
 
 [Execution plan](../completed/IOP-288-sphere-intensity-transition-plan.md).
+
+Publication approved on 2026-12-12; see the
+[publication record](../completed/IOP-288-publication-plan.md).

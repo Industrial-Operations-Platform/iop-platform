@@ -1,6 +1,6 @@
 # IOP-288 — Execution plan
 
-Status: Completed locally; publication pending. Authorized by the owner's 2026-12-12 visual refinement.
+Status: Completed; included in the owner-approved develop/origin publication. Authorized by the owner's 2026-12-12 visual refinement.
 Branch: `feature/IOP-288-sphere-intensity-transition`, based on develop `c1f9a88`.
 [Scope](../items/IOP-288-sphere-intensity-transition.md).
 
@@ -58,6 +58,6 @@ architectural pattern. Read dependency IOP-287 is English; no translation edits.
 - Documentation links, story statuses, whitespace and changed-file secret rules
   checked. Read dependency context was English; no translations were required.
 
-The local refinement is complete. Publication of this newly named story branch
-and integration into develop require the owner's explicit approval; no remote
-publication or deployment outcome is claimed.
+The owner approved integrating this refinement into develop and publishing both
+branches to origin on 2026-12-12. See the [publication record](IOP-288-publication-plan.md).
+No hosted deployment outcome is inferred from Git publication.

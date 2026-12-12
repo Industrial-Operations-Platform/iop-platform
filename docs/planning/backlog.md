@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-288 — Readable sphere intensity and continuous opacity transition](items/IOP-288-sphere-intensity-transition.md) | Completed locally; publication pending |
+| [IOP-288 — Readable sphere intensity and continuous opacity transition](items/IOP-288-sphere-intensity-transition.md) | Completed; included in the owner-approved develop/origin publication |
 
 ## Sensor activity sphere integration
 
