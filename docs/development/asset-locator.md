@@ -613,12 +613,15 @@ Terrain height is analytical and does not represent physical elevation. Switchin
 visualizations retains the scene, camera, selected equipment and reporting filters.
 
 The two sphere modes center a soft spherical cloud on each explicitly placed
-component. Its opaque core marks the exact origin; opacity fades continuously
-toward the edge. Violet-to-coral-to-yellow color and increasing opacity show the
-component's share of the complete selected frequency or accumulated alarm-time
-total. This denominator includes selected equipment without a location and is
-shared across scenes. The legend runs from 0% to 100%; hover and selected-equipment
-facts show the exact percentage. Multiple source codes on one component contribute
+component. Its opaque core marks the exact origin and shares the surrounding
+sphere's intensity color. A continuous radial transition fades to a transparent
+edge; stronger values remain more opaque across that transition. Under IOP-288,
+violet-to-coral-to-yellow color and opacity compare the value with the shared
+maximum of mapped components across selected scenes, keeping differences visible
+from a distant view. The legend labels that measure/maximum display scale.
+Hover and selected-equipment facts retain the actual share of the complete
+selected frequency or accumulated alarm-time total, including selected equipment
+without a location in the denominator. Multiple source codes on one component contribute
 once each. Measured zero has a neutral core without a cloud; missing data has no
 sphere. Selection adds a gold halo without changing analytical color. Only the
 core or physical component is pickable, so a diffuse edge cannot capture a neighbor's

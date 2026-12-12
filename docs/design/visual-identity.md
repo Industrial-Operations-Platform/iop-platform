@@ -79,10 +79,15 @@ after choosing the 3D location action, including known-zero anchors.
 
 Under the owner's [IOP-287](../planning/items/IOP-287-sensor-activity-spheres.md)
 request, **Frequency spheres** and **Alarm-time spheres** add one sphere at each
-explicit component origin. Reuse the surface ramp for the component's percentage
-of the complete selected total, including equipment without a location. Higher
-shares use stronger opacity; an opaque exact-value core and a continuous spherical
-fade retain the sensor origin. The labeled scale is 0–100% across every scene.
+explicit component origin. Under the owner's
+[IOP-288](../planning/items/IOP-288-sphere-intensity-transition.md) refinement,
+reuse the surface ramp against the shared selected mapped maximum so differences
+remain visible in distant views. Stronger values retain greater opacity throughout
+the sphere. A continuous radial fade connects the opaque center to a transparent
+edge; the exact-value dot stays opaque in the same intensity color. Label this
+display scale with the measure and maximum across all selected scenes. Actual
+selected-total percentages remain unchanged in hover/details, including equipment
+without a location in that denominator.
 Measured zero uses a neutral core; unavailable data has no sphere. Sphere radius
 is a fixed visual aid, with no physical influence claim. Gold halos supplement
 body selection without changing analytical color. Exact hover/selection facts

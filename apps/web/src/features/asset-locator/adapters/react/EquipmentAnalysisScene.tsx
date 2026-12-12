@@ -116,13 +116,13 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
             <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>
             <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>
           </> : <span className="locator-surface-scale">
-            <strong>{t(activeMeasure === 'frequency' ? 'Frequency' : 'Accumulated alarm minutes')}{sphereMetric && <> · {t('Share of selected total')}</>}</strong>
-            <span>{sphereMetric ? '0%' : '0'}</span><i className="locator-surface-gradient" aria-hidden="true" />
-            <span>{sphereMetric ? '100%' : <>{number(activeMeasure === 'frequency' ? heat.maximum.frequency : heat.maximum.seconds / 60)} {t(activeMeasure === 'frequency' ? 'occurrences' : 'min')}</>}</span>
+            <strong>{t(activeMeasure === 'frequency' ? 'Frequency' : 'Accumulated alarm minutes')}{sphereMetric && <> · {t('Relative intensity')}</>}</strong>
+            <span>0</span><i className="locator-surface-gradient" aria-hidden="true" />
+            <span>{number(activeMeasure === 'frequency' ? heat.maximum.frequency : heat.maximum.seconds / 60)} {t(activeMeasure === 'frequency' ? 'occurrences' : 'min')}</span>
           </span>}
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
           <span>{sphereMetric
-            ? t('Each sphere is centered on its sensor. Color and opacity show its share of the selected total, including equipment without a location. A solid core fades toward the edge. Neutral cores indicate zero; missing data has no sphere. Gold outline: selected component. Sphere size is illustrative, not a physical influence radius.')
+            ? t('Color and opacity compare sensors with the highest mapped value across the selected scenes. The center uses the same color and stays opaque; the sphere fades smoothly to transparent. Hover and details show the share of the selected total. Neutral dots: zero; missing data: no sphere. Gold: selected component. Size is illustrative, not a physical influence radius.')
             : metric === 'both'
             ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Registered components retain empty rings for zero or unavailable data; hover for values. Gold outline: selected component.')
             : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. The enlarged gold dot and halo identify the highlighted component. Hover a chart to preview; select equipment to keep it highlighted.')}</span>

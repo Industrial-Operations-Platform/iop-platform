@@ -39,3 +39,6 @@ unchanged for traceability.
 - [x] Publish the cumulative head to develop/origin and finish with a clean tree.
 
 [Integration plan](../completed/IOP-287-sphere-integration-plan.md).
+
+The owner clarified distant-view contrast and continuous opacity on 2026-12-12;
+see [IOP-288](IOP-288-sphere-intensity-transition.md) for the display refinement.

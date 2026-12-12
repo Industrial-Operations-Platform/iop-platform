@@ -24,12 +24,19 @@ for (const palette of [identity, darkIdentity]) for (const metric of ['frequency
     spheres.children.forEach((anchor, index) => expect(anchor.position.equals(objects[index].position)).toBe(true));
     const clouds = spheres.children.slice(0, 2).map(anchor => anchor.children.find(child => child.name.endsWith('-sphere')) as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>);
     const stronger = metric === 'frequency-spheres' ? 0 : 1, weaker = 1 - stronger;
-    expect(clouds[stronger].material.uniforms.strength.value).toBeGreaterThan(clouds[weaker].material.uniforms.strength.value);
+    expect(clouds[stronger].material.uniforms.intensity.value).toBe(1);
+    expect(clouds[weaker].material.uniforms.intensity.value).toBeCloseTo(1 / 3);
     expect(clouds[stronger].material.uniforms.tint.value.equals(clouds[weaker].material.uniforms.tint.value)).toBe(false);
     expect(spheres.children[2].children.some(child => child.name.endsWith('-sphere'))).toBe(false);
     const core = spheres.children[2].getObjectByName('analytical-sphere-core') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
     expect(core.material.color.getHexString()).toBe(palette.line.slice(1));
     expect(core.material.opacity).toBe(1);
+    for (const [index, cloud] of clouds.entries()) {
+      const center = spheres.children[index].getObjectByName('analytical-sphere-core') as THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>;
+      expect(center.material.opacity).toBe(1);
+      expect(center.material.color.equals(cloud.material.uniforms.tint.value)).toBe(true);
+      expect(center.renderOrder).toBeGreaterThan(spheres.children[index].getObjectByName('analytical-sphere-selection')!.renderOrder);
+    }
     const colors = clouds.map(cloud => cloud.material.uniforms.tint.value.clone());
     selectEquipmentSpheres(spheres, new Set(['zero']));
     expect(spheres.children.map(anchor => anchor.getObjectByName('analytical-sphere-selection')!.visible)).toEqual([false, false, true]);
@@ -56,4 +63,15 @@ test('only exact cores are pickable; diffuse borders and selection halos cannot 
     expect(createEquipmentSpheres(objects, { ...heat, metric }, identity)).toBeUndefined();
   }
   expect(createEquipmentSpheres(objects, { ...heat, values: new Map(), metric: 'seconds-spheres' }, identity)).toBeUndefined();
+});
+
+test('population size does not wash out display contrast and every scene uses the supplied shared maximum', () => {
+  const input = { ...heat, total: { frequency: 1000000, seconds: 1000000 }, metric: 'frequency-spheres' as const };
+  const spheres = createEquipmentSpheres(objects.slice(0, 1), input, identity)!;
+  const cloud = spheres.getObjectByName('analytical-frequency-sphere') as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  expect(cloud.material.uniforms.intensity.value).toBe(1);
+  expect(cloud.material.uniforms.tint.value.getHexString()).toBe(identity.locatorSurfaceHigh.slice(1));
+  const otherScene = createEquipmentSpheres(objects.slice(1, 2), input, identity)!;
+  const weaker = otherScene.getObjectByName('analytical-frequency-sphere') as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+  expect(weaker.material.uniforms.intensity.value).toBeCloseTo(1 / 3);
 });

@@ -164,6 +164,8 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       await expect(share).toBeVisible();
       await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
       await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
+      await expect(model.getByRole('note', { name: t('Analytical heat scale') })).toContainText(t('Relative intensity'));
+      await captureSurface(`${metric}-distant-overview.png`);
       await hoverTopView(page, canvas, [-20, 1.32, 0]);
       await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
       await expect(model.getByRole('tooltip')).toContainText(t('Share of selected total'));

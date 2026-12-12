@@ -13,22 +13,23 @@ export function createEquipmentSpheres(objects: readonly THREE.Group[], heat: Eq
   for (const object of objects) {
     const id = object.userData.componentId as string, activity = heat.values.get(id);
     if (!activity) continue;
-    const share = equipmentShare(activity[metric], heat.total[metric]);
-    const step = share * 2;
-    const color = new THREE.Color(share <= .5 ? palette.locatorSurfaceLow : palette.locatorSurfaceMid)
-      .lerp(new THREE.Color(share <= .5 ? palette.locatorSurfaceMid : palette.locatorSurfaceHigh), share <= .5 ? step : step - 1);
+    // One display scale across scenes; exact population shares remain in the facts.
+    const intensity = equipmentShare(activity[metric], heat.maximum[metric]);
+    const step = intensity * 2;
+    const color = new THREE.Color(intensity <= .5 ? palette.locatorSurfaceLow : palette.locatorSurfaceMid)
+      .lerp(new THREE.Color(intensity <= .5 ? palette.locatorSurfaceMid : palette.locatorSurfaceHigh), intensity <= .5 ? step : step - 1);
     const anchor = new THREE.Group();
     anchor.name = 'analytical-sphere-anchor'; anchor.userData.componentId = id;
     anchor.position.copy(object.position);
     // The opaque exact-value core remains visible through the component body.
-    const core = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: share ? color : palette.line,
+    const core = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: intensity ? color : palette.line,
       transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
     core.name = 'analytical-sphere-core'; core.scale.setScalar(.32); core.renderOrder = 3;
     core.userData.componentId = id;
     anchor.add(core);
-    if (share) {
+    if (intensity) {
       const material = new THREE.ShaderMaterial({
-        uniforms: { tint: { value: color }, strength: { value: .12 + .84 * share } },
+        uniforms: { tint: { value: color }, intensity: { value: intensity }, coreRatio: { value: .32 / 3.2 } },
         vertexShader: `
           varying vec3 viewNormal;
           varying vec3 viewDirection;
@@ -40,12 +41,16 @@ export function createEquipmentSpheres(objects: readonly THREE.Group[], heat: Eq
           }`,
         fragmentShader: `
           uniform vec3 tint;
-          uniform float strength;
+          uniform float intensity;
+          uniform float coreRatio;
           varying vec3 viewNormal;
           varying vec3 viewDirection;
           void main() {
             float facing = max(0.0, dot(normalize(viewNormal), normalize(viewDirection)));
-            gl_FragColor = vec4(tint, strength * pow(facing, 3.0));
+            float radius = sqrt(max(0.0, 1.0 - facing * facing));
+            float fade = 1.0 - smoothstep(coreRatio, 1.0, radius);
+            float opacity = pow(fade, mix(4.0, 0.65, intensity));
+            gl_FragColor = vec4(tint, opacity);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,
@@ -60,7 +65,8 @@ export function createEquipmentSpheres(objects: readonly THREE.Group[], heat: Eq
     const halo = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: palette.focus,
       side: THREE.BackSide, transparent: true, opacity: 1, depthTest: false, depthWrite: false }));
     halo.name = 'analytical-sphere-selection'; halo.scale.setScalar(.52); halo.visible = false;
-    halo.renderOrder = 4; halo.raycast = () => {};
+    // Draw beneath the opaque core, leaving a gold ring rather than repainting its color.
+    halo.renderOrder = 2; halo.raycast = () => {};
     anchor.add(halo); group.add(anchor);
   }
   return group.children.length ? group : undefined;
