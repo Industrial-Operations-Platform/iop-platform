@@ -22,6 +22,9 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     let locationReads = 0;
     const reports: ReportRequest[] = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => {
+      if (message.type() === 'error' && /THREE.WebGLProgram|VALIDATE_STATUS|Shader Error/.test(message.text())) errors.push(message.text());
+    });
     page.on('request', request => { if (/\/locator\/(save|bootstrap|apply-model|upload-reference)/.test(request.url())) writes.push(request.url()); });
     await page.route('**/api/v1/analytics/availability', route => route.fulfill({ json: { dates: familyDates, latestDate: '2026-11-08', revision: 'r1', siteTimeZone: 'Europe/Zurich' } }));
     await page.route('**/api/v1/analytics/report', route => {
@@ -151,8 +154,25 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
     await expect(model.getByRole('button', { name: t('Focus selected component'), exact: true })).toBeEnabled();
     const visualization = model.getByRole('combobox', { name: t('Visualization'), exact: true });
-    expect(await visualization.locator('option').allTextContents()).toEqual([t('Dual rings'), t('Frequency surface'), t('Alarm-time surface')]);
+    expect(await visualization.locator('option').allTextContents()).toEqual([t('Dual rings'), t('Frequency surface'), t('Alarm-time surface'), t('Frequency spheres'), t('Alarm-time spheres')]);
     const readsBeforeSurface = locationReads;
+    for (const metric of ['frequency-spheres', 'seconds-spheres']) {
+      await visualization.selectOption(metric);
+      await expect(canvas).toBeVisible();
+      await expect(model.getByRole('heading', { name: '=ZONE-S1', exact: true })).toBeVisible();
+      const share = model.locator('.locator-analysis-selection').getByText(metric === 'frequency-spheres' ? '60%' : '0%', { exact: true });
+      await expect(share).toBeVisible();
+      await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+      await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
+      await hoverTopView(page, canvas, [-20, 1.32, 0]);
+      await expect(model.getByRole('tooltip')).toContainText('=ZONE-S1');
+      await expect(model.getByRole('tooltip')).toContainText(t('Share of selected total'));
+      await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
+      await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+      await captureSurface(`${metric}-focused.png`);
+      await model.locator('.locator-heat-legend').screenshot({ path: info.outputPath(`${metric}-legend.png`) });
+    }
+    expect(locationReads).toBe(readsBeforeSurface);
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
     await model.getByRole('combobox', { name: t('View preset'), exact: true }).selectOption('top');
     await visualization.selectOption('frequency');
@@ -303,7 +323,7 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
     await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
     await model.locator('.locator-scene-canvas').scrollIntoViewIfNeeded();
     await model.locator('.locator-scene-canvas').screenshot({ path: info.outputPath('dual-progress-rings-clustered.png') });
-    for (const metric of ['frequency', 'seconds']) {
+    for (const metric of ['frequency', 'seconds', 'frequency-spheres', 'seconds-spheres']) {
       await visualization.selectOption(metric);
       await expect(canvas).toBeVisible();
       await model.getByRole('button', { name: t('Reset view'), exact: true }).click();

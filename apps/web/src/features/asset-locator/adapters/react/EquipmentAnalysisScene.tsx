@@ -3,7 +3,7 @@ import { Actions, Alert, Button, CompactSelect, DetailFacts, Disclosure, Panel, 
   Table, TableText, TableViewport } from '../../../../design/components';
 import { locale, t } from '../../../../localization/i18n';
 import type { LocatorApplication } from '../../application/locator';
-import { equipmentHeat, registeredRingTracks, type HeatMeasure } from '../../application/equipment-heat';
+import { equipmentHeat, equipmentShare, registeredRingTracks, sphereMeasure, type HeatMeasure } from '../../application/equipment-heat';
 import type { EquipmentLocations, EquipmentMeasure } from '../../domain/models';
 import { SceneViewport } from './SceneViewport';
 import './locator.css';
@@ -41,7 +41,7 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
   const heat = useMemo(() => {
     if (!result || !scene) return undefined;
     const all = equipmentHeat(result, measures);
-    return { metric, maximum: all.maximum, registeredTracks: registeredRingTracks(result, scene.id), values: new Map(scene.content.components.flatMap(component => {
+    return { metric, maximum: all.maximum, total: all.total, registeredTracks: registeredRingTracks(result, scene.id), values: new Map(scene.content.components.flatMap(component => {
       const value = all.values.get(placementKey(scene.id, component.id));
       return value === undefined ? [] : [[component.id, value] as const];
     })) };
@@ -85,6 +85,8 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
     }
   };
   const focusedMeasure = measures.find(value => value.code === focusedCode);
+  const sphereMetric = sphereMeasure(metric);
+  const activeMeasure = sphereMetric ?? (metric === 'seconds' ? 'seconds' : 'frequency');
   const selectedComponent = scene?.content.components.find(value => value.id === componentId);
   const mapped = result?.equipment.filter(item => item.placements.length).length ?? 0;
   return <Panel className="locator-analysis-panel">
@@ -104,7 +106,8 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
             choices={result.scenes.map(value => ({ id: value.id, label: value.content.name }))}
             onChange={id => { setSceneId(id); setComponentId(''); setPlacement(''); }} />
           <CompactSelect caption="Visualization" value={metric}
-            choices={[{ id: 'both', label: t('Dual rings') }, { id: 'frequency', label: t('Frequency surface') }, { id: 'seconds', label: t('Alarm-time surface') }]}
+            choices={[{ id: 'both', label: t('Dual rings') }, { id: 'frequency', label: t('Frequency surface') }, { id: 'seconds', label: t('Alarm-time surface') },
+              { id: 'frequency-spheres', label: t('Frequency spheres') }, { id: 'seconds-spheres', label: t('Alarm-time spheres') }]}
             onChange={value => setMetric(value as typeof metric)} />
         </Actions>
         {!measures.length && <p>{t('Complete equipment totals are unavailable for this period. The model has no analytical colors.')}</p>}
@@ -113,12 +116,14 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
             <span className="locator-metric-key"><i className="locator-frequency-swatch" aria-hidden="true" />{t('Frequency')}: 0–{number(heat.maximum.frequency)} {t('occurrences')}</span>
             <span className="locator-metric-key"><i className="locator-duration-swatch" aria-hidden="true" />{t('Alarm minutes')}: 0–{number(heat.maximum.seconds / 60)}</span>
           </> : <span className="locator-surface-scale">
-            <strong>{t(metric === 'frequency' ? 'Frequency' : 'Accumulated alarm minutes')}</strong>
-            <span>0</span><i className="locator-surface-gradient" aria-hidden="true" />
-            <span>{number(metric === 'frequency' ? heat.maximum.frequency : heat.maximum.seconds / 60)} {t(metric === 'frequency' ? 'occurrences' : 'min')}</span>
+            <strong>{t(activeMeasure === 'frequency' ? 'Frequency' : 'Accumulated alarm minutes')}{sphereMetric && <> · {t('Share of selected total')}</>}</strong>
+            <span>{sphereMetric ? '0%' : '0'}</span><i className="locator-surface-gradient" aria-hidden="true" />
+            <span>{sphereMetric ? '100%' : <>{number(activeMeasure === 'frequency' ? heat.maximum.frequency : heat.maximum.seconds / 60)} {t(activeMeasure === 'frequency' ? 'occurrences' : 'min')}</>}</span>
           </span>}
           <span className="locator-metric-key"><i className="locator-selected-swatch" aria-hidden="true" />{t('Selected component')}</span>
-          <span>{metric === 'both'
+          <span>{sphereMetric
+            ? t('Each sphere is centered on its sensor. Color and opacity show its share of the selected total, including equipment without a location. A solid core fades toward the edge. Neutral cores indicate zero; missing data has no sphere. Gold outline: selected component. Sphere size is illustrative, not a physical influence radius.')
+            : metric === 'both'
             ? t('Outer ring: frequency. Inner ring: alarm time. Each arc shows its value relative to the selected maximum. Registered components retain empty rings for zero or unavailable data; hover for values. Gold outline: selected component.')
             : t('Height and color compare values with the selected maximum. The surface is interpolated across the scene; background color does not indicate measured activity. Dots identify exact component values; baseline dots are zero. Missing data has no dot. The enlarged gold dot and halo identify the highlighted component. Hover a chart to preview; select equipment to keep it highlighted.')}</span>
         </div>}
@@ -128,6 +133,8 @@ export function EquipmentAnalysisScene({ application, sector, area, codes, measu
         <DetailFacts items={[
           { label: t('Frequency'), value: focusedMeasure ? number(focusedMeasure.frequency) : t('Unavailable') },
           { label: t('Accumulated alarm minutes'), value: focusedMeasure ? number(focusedMeasure.seconds / 60) : t('Unavailable') },
+          ...sphereMetric && heat ? [{ label: t('Share of selected total'), value: focusedMeasure
+            ? `${number(equipmentShare(focusedMeasure[sphereMetric], heat.total[sphereMetric]) * 100)}%` : t('Unavailable') }] : [],
         ]} />
         {focused.placements.length > 1 && <CompactSelect caption="Placement" label="Equipment placement" value={placement}
           choices={[{ id: '', label: t('Choose an explicit placement') }, ...focused.placements.map(value => ({
