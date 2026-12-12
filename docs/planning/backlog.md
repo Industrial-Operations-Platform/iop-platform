@@ -8,13 +8,13 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-291 — Clip analytical spheres at the floor](items/IOP-291-sphere-floor-clipping.md) | Completed; validated locally, publication approval pending |
+| [IOP-291 — Clip analytical spheres at the floor](items/IOP-291-sphere-floor-clipping.md) | Completed; included in the owner-approved develop/origin publication |
 
 ## Front inclined view and current preset selection
 
 | Task context | Status |
 | --- | --- |
-| [IOP-290 — Front inclined view and current preset selection](items/IOP-290-front-view-selection.md) | Completed; validated locally, publication approval pending |
+| [IOP-290 — Front inclined view and current preset selection](items/IOP-290-front-view-selection.md) | Completed; included in the owner-approved develop/origin publication |
 
 ## Sphere activity color scale
 

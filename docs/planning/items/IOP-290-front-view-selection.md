@@ -1,6 +1,7 @@
 # IOP-290 — Front inclined view and current preset selection
 
-Status: Completed; validated locally, publication approval pending. Owner request: 2026-12-12.
+Status: Completed; included in the owner-approved develop/origin publication.
+Owner request and publication approval: 2026-12-12.
 
 ## Scope and acceptance
 
@@ -16,3 +17,5 @@ No API, schema or architectural boundary changes. Reuses the camera continuity
 from [IOP-273](IOP-273-locator-continuity.md).
 
 [Execution and evidence](../completed/IOP-290-front-view-selection-plan.md).
+
+[Approved batch publication](../completed/IOP-291-batch-publication-plan.md).

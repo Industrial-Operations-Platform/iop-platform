@@ -1,6 +1,7 @@
 # IOP-291 — Clip analytical spheres at the floor
 
-Status: Completed; validated locally, publication approval pending. Owner request: 2026-12-12.
+Status: Completed; included in the owner-approved develop/origin publication.
+Owner request and publication approval: 2026-12-12.
 
 ## Scope and acceptance
 
@@ -18,3 +19,5 @@ Three.js adapter under Accepted ADR-0032/0037. Reuse Three.js material clipping;
 no API, schema, business rule or architectural boundary changes.
 
 [Execution and evidence](../completed/IOP-291-sphere-floor-clipping-plan.md).
+
+[Approved batch publication](../completed/IOP-291-batch-publication-plan.md).

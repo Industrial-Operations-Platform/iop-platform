@@ -1,6 +1,6 @@
 # IOP-290 — Execution plan
 
-Status: Completed; validated locally, publication approval pending.
+Status: Completed; included in the owner-approved develop/origin publication.
 Authorized by the owner's 2026-12-12 request.
 Branch: `fix/IOP-290-front-view-selection` from `develop` at `409de9b`.
 First story in the requested camera/sphere correction stack.
@@ -39,3 +39,6 @@ First story in the requested camera/sphere correction stack.
   before the branch switch succeeded; all code changes were made on the story
   branch. Documentation links/statuses and whitespace reviewed; dependencies read
   are English, with no translation-only edits. No API/schema/boundary changes.
+
+Owner approved publishing both stack branches and develop on 2026-12-12;
+see the [batch publication record](IOP-291-batch-publication-plan.md).

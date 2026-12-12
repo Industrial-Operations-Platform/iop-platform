@@ -1,6 +1,6 @@
 # IOP-291 — Execution plan
 
-Status: Completed; validated locally, publication approval pending.
+Status: Completed; included in the owner-approved develop/origin publication.
 Authorized by the owner's 2026-12-12 request.
 Branch: `fix/IOP-291-sphere-floor-clipping`, based on
 `fix/IOP-290-front-view-selection` at `f50b57d` (validated camera story).
@@ -47,4 +47,5 @@ Dependencies read are English; no translation-only edits required.
 - Reviewed the incremental delta against f50b57d and the combined batch against
   develop; documentation links, IDs/statuses, whitespace and changed-file secret
   rules checked. No API/schema/domain changes or translations.
-- Publication requires one approval for both stack branches and develop.
+- Owner approved publishing both stack branches and develop on 2026-12-12;
+  see the [batch publication record](IOP-291-batch-publication-plan.md).
