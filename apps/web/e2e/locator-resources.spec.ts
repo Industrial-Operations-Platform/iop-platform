@@ -1269,6 +1269,7 @@ for (const scenario of [
     await expect(main.locator('.locator-component-row input:checked')).toHaveCount(2);
     await button('Move lower', 'Tiefer verschieben').click();
     await main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true }).selectOption('bottom');
+    await expect(main.getByRole('combobox', { name: de ? 'Ansichtsvorlage' : 'View preset', exact: true })).toHaveValue('bottom');
     await button('Focus selected components', 'Ausgewählte Komponenten fokussieren').click();
     await expect(main.getByRole('checkbox', { name: de ? 'Basisebene anzeigen' : 'Show base plane', exact: true })).not.toBeChecked();
     const canvas = main.locator('.locator-canvas canvas');

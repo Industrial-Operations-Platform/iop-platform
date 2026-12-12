@@ -36,6 +36,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
   const select = useRef(onSelect), place = useRef(onPlace), cameraChanged = useRef(onCameraChange), selection = useRef<string | readonly string[]>(selectedIds ?? selectedId), focus = useRef(focusRequest);
   select.current = onSelect; place.current = onPlace; cameraChanged.current = onCameraChange; selection.current = previewId || (selectedIds ?? selectedId); focus.current = focusRequest;
   const [unavailable, setUnavailable] = useState(false), [imageError, setImageError] = useState(false);
+  const [ready, setReady] = useState(false);
   const [showBase, setShowBase] = useState(true);
   const { selectedPreset, selectPreset, cameraMoved } = useCameraPreset();
   const [hovered, setHovered] = useState<HoverTarget | null>(null);
@@ -56,7 +57,8 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
     const request = focus.current, key = request ? `${scene.id}:${request.componentId}:${request.visit}` : '';
     if (request && focused.current !== key) { view.focus(request.componentId); focused.current = key; }
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setReady(false);
     if (!isActive || !element.current) return;
     setUnavailable(false); setImageError(false); setHovered(null);
     let view: CameraControls | null = null, active = true;
@@ -76,6 +78,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
           if (!active) return;
           if (view) { camera.current = view.snapshot(); cameraChanged.current?.(camera.current); view.dispose(); view = null; }
           renderer.current = null;
+          setReady(false);
           setHovered(null);
           setUnavailable(true);
         },
@@ -83,6 +86,7 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
       renderer.current = view;
       view.select(selection.current);
       applyFocus(view);
+      setReady(true);
     }).catch(() => { if (active) { setUnavailable(true); setHovered(null); host.replaceChildren(); } });
     return () => {
       active = false;
@@ -125,8 +129,8 @@ export function SceneViewport({ scene, reference, selectedId, selectedIds, previ
       }).format(equipmentShare(activity[sphereMetric], heat.total[sphereMetric]))}</span>}
     </div>}
     </div>
-    {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={false} onPreset={preset} selectedPreset={selectedPreset} selection={selectedIds ?? selectedId}/>}
-    <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
+    {!unavailable && <CameraToolbar controls={() => renderer.current} unavailable={!ready || !isActive} onPreset={preset} selectedPreset={selectedPreset} selection={selectedIds ?? selectedId}/>}
+    <label className="locator-guide-control"><input type="checkbox" checked={showBase} disabled={unavailable || !ready || !isActive} onChange={event => setShowBase(event.target.checked)}/>{t('Show base plane')}</label>
     <Disclosure summary={t('Scale and navigation help')} open={!compact}>
     {scene.content.scaleEstimate && <p className="locator-muted">{t('Estimated dimensions — assumed belt width:')} {formatLength(scene.content.scaleEstimate.referenceWidthMeters)}. {t('Lengths and other sizes follow the model proportions; physical measurements remain pending.')}</p>}
     {scale ? <p className="locator-muted locator-measurement-reference"><span className="locator-metric-swatch" aria-hidden="true"/>{t('Scale bar:')} {formatLength(scale.width / 10)} · {t('Grid spacing:')} {formatLength(scale.width / sceneUnits.gridDivisions)} · {t('Scene size:')} {formatLength(scale.width)} × {formatLength(scale.depth)}</p>

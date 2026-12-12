@@ -88,6 +88,48 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); setAppearance('light'); setLanguage('en'); });
 
+test.each(['scene', 'overview'] as const)('%s waits for its renderer before accepting camera commands', async kind => {
+  const props = { scene, selectedId: 'sensor-a', problemAssetIds: problems, onSelect: jest.fn() };
+  const content = (active = true) => kind === 'scene'
+    ? <SceneViewport {...props} active={active}/>
+    : <PlantOverview scenes={[scene]} references={[reference]} onScene={jest.fn()} active={active}/>;
+  const mounted = render(content());
+  const preset = screen.getByRole('combobox', { name: 'View preset' });
+  const zoom = screen.getByRole('button', { name: 'Zoom in' });
+  expect(preset).toBeDisabled(); expect(zoom).toBeDisabled();
+  const id = kind === 'scene' ? scene.id : 'uncalibrated-area-overview';
+  await rendererReady(id);
+  expect(preset).toBeEnabled(); expect(zoom).toBeEnabled();
+  mounted.rerender(content(false));
+  expect(preset).toBeDisabled(); expect(zoom).toBeDisabled();
+  const count = views.length;
+  mounted.rerender(content());
+  expect(preset).toBeDisabled();
+  await rendererReady(id, count);
+  fireEvent.change(preset, { target: { value: 'isometric-front' } });
+  expect(latest().controls.preset).toHaveBeenCalledWith('isometric-front');
+  expect(preset).toHaveValue('isometric-front');
+});
+
+test('base redraw waits for the replacement renderer before bottom view and focus', async () => {
+  render(<SceneViewport scene={scene} selectedId="sensor-a" problemAssetIds={problems} onSelect={jest.fn()}/>);
+  await rendererReady(scene.id);
+  const first = latest(), count = views.length;
+  const base = screen.getByRole('checkbox', { name: 'Show base plane' });
+  const preset = screen.getByRole('combobox', { name: 'View preset' });
+  const focus = screen.getByRole('button', { name: 'Focus selected component' });
+  fireEvent.click(base);
+  expect(first.controls.dispose).toHaveBeenCalledTimes(1);
+  expect(preset).toBeDisabled(); expect(focus).toBeDisabled(); expect(base).toBeDisabled();
+  await rendererReady(scene.id, count);
+  expect(base).toBeEnabled();
+  fireEvent.change(preset, { target: { value: 'bottom' } });
+  expect(latest().controls.preset).toHaveBeenCalledWith('bottom');
+  expect(preset).toHaveValue('bottom'); expect(base).not.toBeChecked();
+  fireEvent.click(focus);
+  expect(latest().controls.focus).toHaveBeenCalledWith('sensor-a');
+});
+
 test('suspending a hidden scene disposes WebGL and restores its camera and selection on return', async () => {
   const props = { scene, selectedId: component.id, problemAssetIds: problems, onSelect: jest.fn() };
   const view = render(<SceneViewport {...props}/>);
