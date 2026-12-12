@@ -8,7 +8,7 @@ See the [workflow](workflow.md).
 
 | Task context | Status |
 | --- | --- |
-| [IOP-287 - Sensor-centered activity spheres](items/IOP-287-sensor-activity-spheres.md) | In progress; cumulative publication authorized |
+| [IOP-287 - Sensor-centered activity spheres](items/IOP-287-sensor-activity-spheres.md) | Completed; included in the owner-approved cumulative publication |
 
 ## Localized analytical date CI correction
 

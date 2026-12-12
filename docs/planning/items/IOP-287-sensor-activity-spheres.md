@@ -1,6 +1,6 @@
 # IOP-287 — Sensor-centered activity spheres
 
-Status: In progress; cumulative integration and publication authorized on 2026-12-12. Authorized by the owner's
+Status: Completed; included in the owner-approved cumulative publication on 2026-12-12. Authorized by the owner's
 2026-12-11 request and reference image.
 
 ## Scope and acceptance
@@ -34,8 +34,8 @@ is already published for the date CI correction; IOP-287 is the canonical sphere
 story from this integration onward. Source commit c90599c and its branch remain
 unchanged for traceability.
 
-- [ ] Combine spheres with the published filter/date and CI changes.
-- [ ] Pass complete validation without breaking existing tests.
-- [ ] Publish the cumulative head to develop/origin and finish with a clean tree.
+- [x] Combine spheres with the published filter/date and CI changes.
+- [x] Pass complete validation without breaking existing tests.
+- [x] Publish the cumulative head to develop/origin and finish with a clean tree.
 
-[Integration plan](../active/IOP-287-sphere-integration-plan.md).
+[Integration plan](../completed/IOP-287-sphere-integration-plan.md).
