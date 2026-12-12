@@ -246,11 +246,13 @@ export function createSceneRenderer(container: HTMLElement, input: {
   }[];
 }): CameraControls {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.localClippingEnabled = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setClearColor(input.palette.canvas);
   container.appendChild(renderer.domElement);
   renderer.domElement.setAttribute('aria-hidden', 'true');
   const scene = new THREE.Scene(), depth = SCALE / Math.max(sceneUnits.minimumAspect, input.aspect);
+  const floorHeight = input.scene.content.widthMeters != null ? -.001 : -.15;
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 1500);
   camera.position.set(80, 95, 105);
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -329,7 +331,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
     scene.add(surface);
     selectEquipmentSurface(surface, new Set(input.selectedIds ?? [input.selectedId]), input.palette);
   }
-  const spheres = input.heat && !input.tiles ? createEquipmentSpheres(objects, input.heat, input.palette) : undefined;
+  const spheres = input.heat && !input.tiles ? createEquipmentSpheres(objects, input.heat, input.palette, floorHeight) : undefined;
   if (spheres) {
     scene.add(spheres);
     selectEquipmentSpheres(spheres, new Set(input.selectedIds ?? [input.selectedId]));
@@ -337,7 +339,7 @@ export function createSceneRenderer(container: HTMLElement, input: {
   const pickable = [...objects, ...(surface ? [surface] : []), ...(spheres ? [spheres] : [])];
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(SCALE, depth), new THREE.MeshStandardMaterial({ color: surface ? input.palette.locatorSurfaceLow : input.palette.surface, side: THREE.DoubleSide }));
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = input.scene.content.widthMeters != null ? -.001 : -.15;
+  floor.position.y = floorHeight;
   scene.add(floor);
   const grid = new THREE.GridHelper(SCALE, sceneUnits.gridDivisions, input.palette.line, input.palette.line);
   if (surface) grid.scale.z = depth / SCALE;

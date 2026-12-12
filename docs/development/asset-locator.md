@@ -633,6 +633,11 @@ halo without changing analytical color. Only the
 core or physical component is pickable, so a diffuse edge cannot capture a neighbor's
 source. Radius is a fixed visual aid, independent of physical dimensions.
 
+Under IOP-291, both sphere modes are cut at the horizontal floor surface: cloud,
+core and selection halo are invisible below it. Hiding the base plane or moving
+the camera underneath does not remove this cut. Hidden core regions cannot be
+selected or hovered; elevated spheres retain their actual component origin.
+
 The highlighted surface dot enlarges and turns gold with a contrasting halo above
 the terrain, so the selected sensor remains identifiable even when the surface
 covers its physical component. In **Data and model**, hovering an equipment bar

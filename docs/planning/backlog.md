@@ -4,6 +4,12 @@ This index records existing work; permanent contexts own scope and status.
 Execution plans live in `active/`, and completed evidence in `completed/`.
 See the [workflow](workflow.md).
 
+## Analytical sphere floor clipping
+
+| Task context | Status |
+| --- | --- |
+| [IOP-291 — Clip analytical spheres at the floor](items/IOP-291-sphere-floor-clipping.md) | Completed; validated locally, publication approval pending |
+
 ## Front inclined view and current preset selection
 
 | Task context | Status |

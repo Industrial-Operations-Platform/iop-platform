@@ -17,6 +17,46 @@ const heat: EquipmentHeat = { maximum: { frequency: 6, seconds: 90 }, total: { f
   ]) };
 
 for (const palette of [identity, darkIdentity]) for (const metric of ['frequency-spheres', 'seconds-spheres'] as const) {
+  test.each([-.15, -.001])(`${metric} clips cloud, core and halo at floor %f in ${palette.canvas}`, floorHeight => {
+    const source = new THREE.Group();
+    source.userData.componentId = 'A'; source.position.set(7, floorHeight, -3);
+    const spheres = createEquipmentSpheres([source], { ...heat, metric }, palette, floorHeight)!;
+    selectEquipmentSpheres(spheres, new Set(['A']));
+    const anchor = spheres.children[0];
+    expect(anchor.position.equals(source.position)).toBe(true);
+    for (const child of anchor.children) {
+      const material = (child as THREE.Mesh<THREE.SphereGeometry, THREE.Material>).material;
+      expect(material.clippingPlanes).toHaveLength(1);
+      const floor = material.clippingPlanes![0];
+      expect(floor.normal.equals(new THREE.Vector3(0, 1, 0))).toBe(true);
+      expect(floor.distanceToPoint(new THREE.Vector3(20, floorHeight, -8))).toBeCloseTo(0);
+      expect(floor.distanceToPoint(new THREE.Vector3(20, floorHeight - .01, -8))).toBeLessThan(0);
+      expect(floor.distanceToPoint(new THREE.Vector3(20, floorHeight + .01, -8))).toBeGreaterThan(0);
+    }
+    const cloud = anchor.children.find(child => child.name.endsWith('-sphere')) as THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
+    expect(cloud.material.clipping).toBe(true);
+    expect(cloud.material.vertexShader).toContain('#include <clipping_planes_pars_vertex>');
+    expect(cloud.material.vertexShader).toContain('#include <clipping_planes_vertex>');
+    expect(cloud.material.fragmentShader).toContain('#include <clipping_planes_pars_fragment>');
+    expect(cloud.material.fragmentShader).toContain('#include <clipping_planes_fragment>');
+    spheres.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(new THREE.Vector3(7, floorHeight - .1, 5), new THREE.Vector3(0, 0, -1));
+    expect(ray.intersectObject(spheres, true)).toHaveLength(0);
+    ray.ray.origin.y = floorHeight + .1;
+    const hits = ray.intersectObject(spheres, true);
+    expect(equipmentHitComponent(pickEquipmentIntersection(hits)!)).toBe('A');
+    expect(hits.every(hit => hit.point.y >= floorHeight)).toBe(true);
+    // Elevated sources keep their full core and source position; the cut is world-horizontal.
+    source.position.y += 4;
+    const elevated = createEquipmentSpheres([source], { ...heat, metric }, palette, floorHeight)!;
+    elevated.updateMatrixWorld(true);
+    expect(elevated.children[0].position.equals(source.position)).toBe(true);
+    ray.ray.origin.y = source.position.y - .1;
+    expect(equipmentHitComponent(pickEquipmentIntersection(ray.intersectObject(elevated, true))!)).toBe('A');
+  });
+}
+
+for (const palette of [identity, darkIdentity]) for (const metric of ['frequency-spheres', 'seconds-spheres'] as const) {
   test(`${metric} preserves exact origins, contribution and zero/missing semantics in ${palette.canvas}`, () => {
     const input = { ...heat, metric };
     const spheres = createEquipmentSpheres(objects, input, palette)!;

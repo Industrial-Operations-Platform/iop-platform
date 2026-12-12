@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { installDesktopConsistencyFixture } from './desktop-consistency-fixture';
 import { familyDates, familyReport, familySelection } from '../test/fixtures/equipment-family';
 import { equipmentLocations } from '../test/fixtures/equipment-location';
@@ -9,6 +10,7 @@ import { hoverTopView } from './locator-pointer';
 
 for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { width: 390, language: 'de', appearance: 'dark' }]) {
   test(`integrated charts and real 3D analysis at ${scenario.width}px`, async ({ page }, info) => {
+    test.setTimeout(60_000); // Includes both sphere floor cuts, camera movement and analytical drilldowns.
     const t = (value: string) => scenario.language === 'de' ? german[value] ?? value : value;
     await page.setViewportSize({ width: scenario.width, height: 1050 });
     await page.addInitScript(value => {
@@ -173,6 +175,40 @@ for (const scenario of [{ width: 1440, language: 'en', appearance: 'light' }, { 
       await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
       await captureSurface(`${metric}-focused.png`);
       await model.locator('.locator-heat-legend').screenshot({ path: info.outputPath(`${metric}-legend.png`) });
+      // Both fixture sources are centered at y=2.2; their 3.2-radius clouds cross the floor.
+      const sourceX = metric === 'frequency-spheres' ? -20 : 20;
+      if (metric === 'seconds-spheres') await table.getByRole('button', { name: '=ZONE-M1', exact: true }).click();
+      await model.getByRole('button', { name: t('Focus selected component'), exact: true }).click();
+      const base = model.getByRole('checkbox', { name: t('Show base plane'), exact: true });
+      await base.uncheck();
+      const preset = model.getByRole('combobox', { name: t('View preset'), exact: true });
+      await preset.selectOption('front');
+      const bounds = (await canvas.boundingBox())!;
+      const front = new PerspectiveCamera(45, bounds.width / bounds.height, .1, 1500);
+      front.position.set(sourceX, 2.2, 45); front.lookAt(sourceX, 2.2, 0); front.updateMatrixWorld();
+      const points = [-.65, .3].map(y => {
+        const point = new Vector3(sourceX, y, 0).project(front);
+        return [(point.x + 1) / 2, (point.y + 1) / 2];
+      });
+      const pixels = await canvas.evaluate((element, points) => {
+        // Read immediately after a synchronous render, before WebGL clears its drawing buffer.
+        window.dispatchEvent(new Event('resize'));
+        const gl = (element as HTMLCanvasElement).getContext('webgl2')!;
+        return points.map(([x, y]) => {
+          const pixel = new Uint8Array(4);
+          gl.readPixels(Math.floor(x * gl.drawingBufferWidth), Math.floor(y * gl.drawingBufferHeight), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+          return [...pixel].slice(0, 3);
+        });
+      }, points);
+      const background = palette.canvas.slice(1).match(/../g)!.map(channel => parseInt(channel, 16));
+      expect(pixels[0].every((channel, index) => Math.abs(channel - background[index]) <= 2), JSON.stringify(pixels)).toBe(true);
+      expect(pixels[1][0] - pixels[1][1], JSON.stringify(pixels)).toBeGreaterThan(10);
+      await captureSurface(`${metric}-front-floor-cut.png`);
+      await preset.selectOption('bottom');
+      await expect(base).not.toBeChecked();
+      await captureSurface(`${metric}-below-floor.png`);
+      await base.check();
+      await table.getByRole('button', { name: '=ZONE-S1', exact: true }).click();
     }
     expect(locationReads).toBe(readsBeforeSurface);
     await model.getByRole('button', { name: t('Reset view'), exact: true }).click();
